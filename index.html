@@ -195,16 +195,27 @@ const PRENDAS = [
     ["nothing-kills-negra", "Nothing Kills · Negra",     "DSSTR World. “Nothing kills you like your mind”, calaveras en rojo."],
     ["dept-lips-negra",     "Dept Lips · Negra",         "Labios rojos con las cuatro letras D·E·P·T de colores."],
   ].map(([id, nombre, desc]) => ({id, nombre, desc, cat: nombre.endsWith("Negra") ? "Negras" : "Blancas", vol:"Vol. 2", tallas:T, agotadas:[], fotos:[`fotos/vol2/${id}-espalda.jpg`]})),
+  // ---- Vol. 3 (solo hay foto de la espalda) ----
+  ...[
+    ["lighter-58-blanca",        "Lighter +58 · Blanca",        "Yesquero con “Make Venezuela D’pinga Again” y el +58."],
+    ["call-me-blanca",           "Call Me · Blanca",            "Cuadro azul “Call Me — VenezuelaDept +58”."],
+    ["dept-popsicle-negra",      "Dept Popsicle · Negra",       "Helado de fresa mordido con DEPT en relieve."],
+    ["all-we-love-negra",        "All We Love · Negra",         "Tipografía blanca desgastada con la firma VenezuelaDept en rojo."],
+    ["thinking-worldwide-negra", "Thinking Worldwide · Negra",  "Cenicero de corazón con humo y el logo Dept. Thinking worldwide."],
+    ["ice-dept-negra",           "Ice Dept · Negra",            "Cubo de hielo derritiéndose con Dept en letra cursiva."],
+    ["make-venezuela-negra",     "Make Venezuela · Negra",      "“Make Venezuela D’pinga Again” en letras gigantes."],
+  ].map(([id, nombre, desc]) => ({id, nombre, desc, cat: nombre.endsWith("Negra") ? "Negras" : "Blancas", vol:"Vol. 3", tallas:T, agotadas:[], fotos:[`fotos/vol3/${id}-espalda.jpg`]})),
 ];
 
-// Las 3 colecciones de la marca. Vol. 1 = 6 diseños, Vol. 2 = 8 diseños, Vol. 3 = próximamente.
+// Las 3 colecciones de la marca. Vol. 1 = 6 diseños, Vol. 2 = 8, Vol. 3 = 7.
 // pronto:true = aún no sale (muestra "Próximamente" y botón para pedir aviso por WhatsApp).
 const COLECCIONES = [
   {id:"vol1", nombre:"Vol. 1", desc:"6 diseños: Hearts (negra y blanca), Dept Studio, Gift Sunshine, Disaster Worldwide y Devil Heart. Tú eliges el corte.",
    prendas:PRENDAS.filter(p => p.vol === "Vol. 1").map(p => p.id), descuento:0, foto:"fotos/vol1/portada.jpg"},   // descuento en $ sobre la suma (0 = sin descuento)
   {id:"vol2", nombre:"Vol. 2", desc:"8 diseños: Dept Police, Reverse Card, This Is Art, Member Only, See No Mercy, Playas Club, Nothing Kills y Dept Lips. Tú eliges el corte.",
    prendas:PRENDAS.filter(p => p.vol === "Vol. 2").map(p => p.id), descuento:0, foto:"fotos/vol2/portada.jpg"},
-  {id:"vol3", nombre:"Vol. 3", pronto:true, desc:"Próximamente.", prendas:[], precio:0, color:"#1a1a1a"},
+  {id:"vol3", nombre:"Vol. 3", desc:"7 diseños: Lighter +58, Call Me, Dept Popsicle, All We Love, Thinking Worldwide, Ice Dept y Make Venezuela. Tú eliges el corte.",
+   prendas:PRENDAS.filter(p => p.vol === "Vol. 3").map(p => p.id), descuento:0, foto:"fotos/vol3/portada.jpg"},
 ];
 
 // Producción al mayor (se cotiza por WhatsApp)
@@ -240,7 +251,7 @@ const MAYOR = [
     <h1 id="titular" class="cond text-[13.5vw] sm:text-8xl lg:text-[5.4rem] xl:text-[6.2rem] font-black leading-[.86] mt-4 tracking-tight"></h1>
     <p data-r style="--d:.5s" class="text-neutral-400 mt-6 max-w-md">Piezas de estética urbana con confección de alto nivel. Llévate el volumen completo o arma tu pedido pieza por pieza.</p>
     <div data-r style="--d:.65s" class="flex flex-wrap gap-3 mt-7">
-      <button onclick="document.getElementById('secColecciones').scrollIntoView({behavior:'smooth'})" data-mag data-cur="Ver" class="btn brilla bg-ac font-bold rounded-full px-6 py-3.5 sm:px-7 sm:py-4 text-sm sm:text-base">Ver Vol. 1 y Vol. 2 →</button>
+      <button onclick="document.getElementById('secColecciones').scrollIntoView({behavior:'smooth'})" data-mag data-cur="Ver" class="btn brilla bg-ac font-bold rounded-full px-6 py-3.5 sm:px-7 sm:py-4 text-sm sm:text-base">Ver Vol. 1, 2 y 3 →</button>
       <button onclick="ir('mayor')" data-mag class="btn border border-white/30 font-bold rounded-full px-6 py-3.5 sm:px-7 sm:py-4 text-sm sm:text-base backdrop-blur">Producción al mayor</button>
     </div>
   </div>
@@ -931,7 +942,7 @@ function autoShow() { if (QUIETO) return; clearInterval(sAuto); sAuto = setInter
 
 // ---------- Cintas que reaccionan a la velocidad del scroll ----------
 (() => {
-  const t1 = "VOL. 2 YA DISPONIBLE ✦ DEPT POLICE ✦ REVERSE CARD ✦ THIS IS ART ✦ MEMBER ONLY ✦ SEE NO MERCY ✦ VOL. 1 ✦ HEARTS ✦ DEPT STUDIO ✦ ";
+  const t1 = "VOL. 3 YA DISPONIBLE ✦ MAKE VENEZUELA ✦ ICE DEPT ✦ CALL ME +58 ✦ DEPT POPSICLE ✦ VOL. 2 ✦ DEPT POLICE ✦ VOL. 1 ✦ HEARTS ✦ ";
   const t2 = "CLOTHING DEPARTEMENT ✦ BASED IN VENEZUELA ✦ CREATING AN INTERNATIONAL MOVEMENT ✦ AL MAYOR ✦ ";
   $("#cinta1").textContent = t1.repeat(6); $("#cinta2").textContent = t2.repeat(6);
   let x1 = 0, x2 = 0, vel = 0, yA = scrollY, cuadroS = 0, maxS = 1; const parEls = $$("[data-par]");
