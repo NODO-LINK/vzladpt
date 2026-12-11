@@ -160,6 +160,7 @@ const TIENDA = {
 // Prendas sueltas. fotos: [frente, espalda]. PRECIOS Y TALLAS POR CONFIRMAR (puestos de ejemplo).
 const F = n => [`fotos/vol1/${n}-frente.jpg`, `fotos/vol1/${n}-espalda.jpg`];
 const T = ["S","M","L","XL","XXL"];
+const CON_FRENTE = ["make-venezuela-negra","ice-dept-negra","dept-popsicle-negra","lighter-58-blanca","all-we-love-negra","thinking-worldwide-negra","call-me-blanca"];
 // Cortes: todos los diseños se hacen en cualquiera de estos cortes. El cliente elige el corte y la talla.
 const CORTES = [
   {id:"oversize", nombre:"Oversize", tab:"Oversize", prenda:"Franela", precio:22},
@@ -195,7 +196,7 @@ const PRENDAS = [
     ["nothing-kills-negra", "Nothing Kills · Negra",     "DSSTR World. “Nothing kills you like your mind”, calaveras en rojo."],
     ["dept-lips-negra",     "Dept Lips · Negra",         "Labios rojos con las cuatro letras D·E·P·T de colores."],
   ].map(([id, nombre, desc]) => ({id, nombre, desc, cat: nombre.endsWith("Negra") ? "Negras" : "Blancas", vol:"Vol. 2", tallas:T, agotadas:[], fotos:[`fotos/vol2/${id}-espalda.jpg`]})),
-  // ---- Vol. 3 (solo hay foto de la espalda) ----
+  // ---- Vol. 3 (frente + espalda en los que tienen foto del frente) ----
   ...[
     ["lighter-58-blanca",        "Lighter +58 · Blanca",        "Yesquero con “Make Venezuela D’pinga Again” y el +58."],
     ["call-me-blanca",           "Call Me · Blanca",            "Cuadro azul “Call Me — VenezuelaDept +58”."],
@@ -204,7 +205,7 @@ const PRENDAS = [
     ["thinking-worldwide-negra", "Thinking Worldwide · Negra",  "Cenicero de corazón con humo y el logo Dept. Thinking worldwide."],
     ["ice-dept-negra",           "Ice Dept · Negra",            "Cubo de hielo derritiéndose con Dept en letra cursiva."],
     ["make-venezuela-negra",     "Make Venezuela · Negra",      "“Make Venezuela D’pinga Again” en letras gigantes."],
-  ].map(([id, nombre, desc]) => ({id, nombre, desc, cat: nombre.endsWith("Negra") ? "Negras" : "Blancas", vol:"Vol. 3", tallas:T, agotadas:[], fotos:[`fotos/vol3/${id}-espalda.jpg`]})),
+  ].map(([id, nombre, desc]) => ({id, nombre, desc, cat: nombre.endsWith("Negra") ? "Negras" : "Blancas", vol:"Vol. 3", tallas:T, agotadas:[], fotos: CON_FRENTE.includes(id) ? [`fotos/vol3/${id}-frente.jpg`, `fotos/vol3/${id}-espalda.jpg`] : [`fotos/vol3/${id}-espalda.jpg`]})),
 ];
 
 // Las 3 colecciones de la marca. Vol. 1 = 6 diseños, Vol. 2 = 8, Vol. 3 = 7.
