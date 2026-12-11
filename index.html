@@ -155,6 +155,7 @@ const TIENDA = {
   pagos: ["Pago móvil", "Transferencia", "Zelle", "Binance USDT", "Efectivo $"],
   instagram: "",                      // ej. "venezueladept" (opcional)
   minimoMayor: 6,                     // piezas mínimas para pedido al mayor
+  precioMayor: 13.5,                  // precio por pieza al mayor ($)
 };
 
 // Prendas sueltas. fotos: [frente, espalda]. PRECIOS Y TALLAS POR CONFIRMAR (puestos de ejemplo).
@@ -298,6 +299,7 @@ const MAYOR = [
     <p class="text-[11px] font-bold uppercase tracking-[.35em] text-neutral-400">Para emprendedores, empresas y promociones</p>
     <h2 data-scr class="cond text-[13vw] sm:text-7xl font-black mt-2 leading-[.9]">Producción<br>al mayor</h2>
     <p class="text-neutral-400 mt-4 max-w-xl">Fabricamos para ti con el mismo estándar de nuestras piezas. Pedido mínimo <b class="text-white" id="minMayor"></b> piezas.</p>
+    <p class="mt-5 flex items-baseline gap-3"><span class="cond text-6xl sm:text-7xl font-black" id="precioMayor"></span><span class="text-neutral-400 text-sm">por pieza<br>al mayor</span></p>
     <div id="gridMayor" class="grid gap-2 sm:gap-3 grid-cols-2 mt-6 sm:mt-8"></div>
     <button onclick="ir('mayor')" data-mag class="btn mt-8 w-full sm:w-auto bg-ac font-bold rounded-full px-8 py-4">Solicitar cotización →</button>
   </section>
@@ -373,7 +375,7 @@ const sumaPrendas = (col, corte = "oversize") => col.prendas.length * precioCort
 // ---------- Render ----------
 function render() {
   $("#lema").textContent = TIENDA.lema;
-  $("#minMayor").textContent = TIENDA.minimoMayor; const cf = corteDeTab(filtro);
+  $("#minMayor").textContent = TIENDA.minimoMayor; $("#precioMayor").textContent = M(TIENDA.precioMayor); const cf = corteDeTab(filtro);
   $("#nPiezas").textContent = PRENDAS.length;
   $("#ig").innerHTML = TIENDA.instagram ? `<a class="underline" target="_blank" href="https://instagram.com/${esc(TIENDA.instagram)}">@${esc(TIENDA.instagram)}</a>` : "";
 
@@ -572,8 +574,9 @@ function verMayor(tipo) {
           <div class="peer-checked:border-white peer-checked:bg-white peer-checked:text-black border border-white/15 rounded-2xl p-3 text-sm font-bold h-full transition-all duration-300">${m.icono} ${esc(m.titulo)}</div></label>`).join("")}</div></div>
       <div><p class="text-sm font-bold mb-2">Prendas</p><div class="grid grid-cols-2 gap-2">${chk}</div></div>
       <div class="grid grid-cols-2 gap-3">
-        <div><p class="text-sm font-bold mb-2">Cantidad total</p><input name="cantidad" type="number" min="${TIENDA.minimoMayor}" required placeholder="Mín. ${TIENDA.minimoMayor}" class="campo"></div>
+        <div><p class="text-sm font-bold mb-2">Cantidad total</p><input name="cantidad" type="number" min="${TIENDA.minimoMayor}" max="100000" required placeholder="Mín. ${TIENDA.minimoMayor}" class="campo" oninput="estimadoMayor(this.value)"></div>
         <div><p class="text-sm font-bold mb-2">¿Para cuándo?</p><input name="fecha" type="date" class="campo"></div></div>
+      <p id="estMayor" class="text-sm text-neutral-400 -mt-2">Mínimo ${TIENDA.minimoMayor} piezas · ${M(TIENDA.precioMayor)} c/u</p>
       <div><p class="text-sm font-bold mb-2">Personalización</p>
         <select name="personalizacion" class="campo"><option>Sin personalizar (en crudo)</option><option>Estampado DTF</option><option>Bordado</option><option>Etiqueta / marquilla propia</option><option>No sé, necesito asesoría</option></select></div>
       <input name="tallas" placeholder="Tallas aprox. (ej. 10 M, 15 L, 5 XL)" class="campo">
@@ -587,6 +590,10 @@ function verMayor(tipo) {
       <button class="btn brilla w-full bg-white text-black rounded-2xl py-4 font-black flex items-center justify-center gap-2">${icoWA} Pedir cotización por WhatsApp</button>
     </form>`);
 }
+function estimadoMayor(n) {
+  n = Math.floor(+n) || 0; const e = $("#estMayor"); if (!e) return;
+  e.innerHTML = n >= TIENDA.minimoMayor ? `${n} × ${M(TIENDA.precioMayor)} = <b class="text-white text-lg">${M(n * TIENDA.precioMayor)}</b>` : `Mínimo ${TIENDA.minimoMayor} piezas · ${M(TIENDA.precioMayor)} c/u`;
+}
 function enviarMayor(e) {
   e.preventDefault();
   const fd = new FormData(e.target), f = Object.fromEntries(fd), prendas = fd.getAll("prendas");
@@ -594,7 +601,7 @@ function enviarMayor(e) {
   localStorage.setItem("vd_cliente", JSON.stringify({...JSON.parse(localStorage.getItem("vd_cliente")||"{}"), nombre:f.nombre, ciudad:f.ciudad}));
   const fecha = f.fecha ? new Date(f.fecha+"T12:00").toLocaleDateString("es-VE") : "";
   const t = `Hola *${TIENDA.nombre}* 👋\nQuiero una *cotización al mayor*:\n\n` +
-    `📌 *Para:* ${f.tipo}\n👕 *Prendas:* ${prendas.join(", ")}\n🔢 *Cantidad:* ${f.cantidad} piezas\n🎨 *Personalización:* ${f.personalizacion}` +
+    `📌 *Para:* ${f.tipo}\n👕 *Prendas:* ${prendas.join(", ")}\n🔢 *Cantidad:* ${f.cantidad} piezas\n💵 *Al mayor:* ${f.cantidad} × ${M(TIENDA.precioMayor)} = *${M(Math.floor(+f.cantidad) * TIENDA.precioMayor)}* (estimado)\n🎨 *Personalización:* ${f.personalizacion}` +
     (f.tallas ? `\n📏 *Tallas:* ${f.tallas}` : "") + (f.colores ? `\n🎨 *Colores:* ${f.colores}` : "") + (fecha ? `\n📅 *Lo necesito para:* ${fecha}` : "") +
     `\n\n${sep}\n*Mis datos*\n👤 ${f.nombre}` + (f.empresa ? `\n🏢 ${f.empresa}` : "") + (f.ciudad ? `\n📍 ${f.ciudad}` : "") +
     (f.nota ? `\n\n📝 *Mi idea:* ${f.nota}` : "") + `\n\n_Te envío el logo/diseño por aquí._`;
