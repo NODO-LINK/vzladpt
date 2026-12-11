@@ -369,7 +369,8 @@ function galPunto(g) {
   $$(".gp").forEach(b => { b.classList.toggle("text-white", +b.dataset.gp === i); b.classList.toggle("text-black", +b.dataset.gp !== i); });
 }
 const precioCorte = id => C(id).precio;
-const precioCol = (c, corte) => c.prendas.length * precioCorte(corte) - (c.descuento || 0);
+const precioCol = (c, corte) => (Array.isArray(corte) ? corte : c.prendas.map(() => corte)).reduce((s, k) => s + precioCorte(k || "oversize"), 0) - (c.descuento || 0);
+const cortesDe = i => Array.isArray(i.cortes) ? i.cortes : COLECCIONES.find(x => x.id === i.id)?.prendas.map(() => i.corte || "oversize") || [];
 const sumaPrendas = (col, corte = "oversize") => col.prendas.length * precioCorte(corte);
 
 // ---------- Render ----------
@@ -535,28 +536,38 @@ function verColeccion(id, corte) {
     <div class="p-5">
       <p class="text-sm text-neutral-400">${esc(c.desc)}</p>
       <p class="mt-3 flex items-baseline gap-2 flex-wrap"><span id="pCol" class="text-4xl font-black">${M(precio)}</span>
-        <span class="text-sm text-neutral-500">${piezas.length} piezas × ${M(precioCorte(sel || "oversize"))}</span>
+        <span class="text-sm text-neutral-500">${piezas.length} piezas</span>
         ${suma>precio?`<span class="bg-white text-black text-xs font-black px-2 py-1 rounded-full">Ahorras ${M(suma-precio)}</span>`:''}</p>
-      <p class="text-sm font-bold mt-6 mb-2">¿En qué corte quieres la colección?</p>
-      <div class="flex flex-wrap gap-2">${botonesCorte("k", sel, `pCol.textContent=M(precioCol_(\'${c.id}\',this.dataset.t));btnCol.textContent='Llevar colección completa · '+pCol.textContent`)}</div>
-      <p class="text-sm font-bold mt-6">Elige la talla de cada pieza</p>
+      <p class="text-sm font-bold mt-6">Elige el corte y la talla de cada pieza</p>
+      <div class="flex flex-wrap items-center gap-1.5 mt-2"><span class="text-xs text-neutral-500 mr-1">Todas en:</span>${CORTES.map(k => `<button onclick="todasCorte('${c.id}','${k.id}')" class="text-xs border border-white/20 rounded-full px-2.5 py-1 hover:bg-white hover:text-black transition-colors">${esc(k.nombre)}</button>`).join("")}</div>
       <div class="mt-3 space-y-3">${piezas.map((p,i) => `
-        <div class="flex gap-3 bg-white/[.03] border border-white/5 rounded-2xl p-2"><div class="w-16 shrink-0 rounded-xl overflow-hidden">${img(mini(p), "aspect-square")}</div>
-          <div class="flex-1"><p class="text-sm font-bold">${esc(p.nombre)}</p>
-            <div class="flex flex-wrap gap-1.5 mt-2">${botonesTalla(p, "c"+i, unica(p))}</div></div></div>`).join("")}</div>
+        <div class="flex gap-3 bg-white/[.03] border border-white/5 rounded-2xl p-2.5"><div class="w-16 sm:w-20 shrink-0 rounded-xl overflow-hidden self-start">${img(mini(p), "aspect-square")}</div>
+          <div class="flex-1 min-w-0"><p class="text-sm font-bold">${esc(p.nombre)}</p>
+            <p class="text-[10px] uppercase tracking-widest text-neutral-500 mt-2 mb-1">Corte</p>
+            <div class="flex flex-wrap gap-1.5">${CORTES.map(k => `<button data-g="k${i}" data-t="${k.id}" onclick="elegirTalla(this);recalcCol('${c.id}')" class="talla ${sel===k.id?'on':''} px-2.5 py-1.5 rounded-lg text-xs font-bold">${esc(k.nombre)}</button>`).join("")}</div>
+            <p class="text-[10px] uppercase tracking-widest text-neutral-500 mt-2 mb-1">Talla</p>
+            <div class="flex flex-wrap gap-1.5">${botonesTalla(p, "c"+i, unica(p))}</div></div></div>`).join("")}</div>
       <button id="btnCol" onclick="agregarColeccion('${c.id}')" class="btn brilla w-full mt-7 bg-ac rounded-2xl py-4 font-black">Llevar colección completa · ${M(precio)}</button>
       <p class="text-center text-xs text-neutral-500 mt-4">¿Solo quieres una pieza? Tócala para comprarla por separado:</p>
       <div class="flex gap-2 mt-2 flex-wrap justify-center">${piezas.map(p=>`<button onclick="ir('p/${p.id}')" class="text-xs border border-white/20 rounded-full px-3 py-1.5 hover:bg-white hover:text-black transition-colors">${esc(p.nombre)}</button>`).join("")}</div>
       <button onclick="compartir('c/${c.id}', '${esc(c.nombre)}')" class="w-full mt-4 text-sm text-neutral-400 py-2">Compartir esta colección ↗</button>
     </div>`);
 }
-const precioCol_ = (id, corte) => precioCol(COLECCIONES.find(x => x.id === id), corte);
+function recalcCol(id) {
+  const c = COLECCIONES.find(x => x.id === id), ks = c.prendas.map((_, i) => tallaDe("k" + i) || "oversize");
+  $("#pCol").textContent = M(precioCol(c, ks)); $("#btnCol").textContent = "Llevar colección completa · " + $("#pCol").textContent;
+}
+function todasCorte(id, k) {
+  COLECCIONES.find(x => x.id === id).prendas.forEach((_, i) => { const b = document.querySelector(`[data-g="k${i}"][data-t="${k}"]`); if (b) { $$(`[data-g="k${i}"]`).forEach(x => x.classList.remove("on")); b.classList.add("on"); } });
+  recalcCol(id); vibrar(8);
+}
 function agregarColeccion(id) {
   const c = COLECCIONES.find(x => x.id === id);
-  const k = tallaDe("k"); if (!k) { sacudir($$('[data-g="k"]')); return toast("Elige Oversize, Boxy Fit, NFL…"); }
+  const cortes = c.prendas.map((_, i) => tallaDe("k" + i));
+  if (cortes.some(k => !k)) { sacudir(c.prendas.map((_, i) => cortes[i] ? [] : $$(`[data-g="k${i}"]`)).flat()); return toast("Elige el corte de cada pieza"); }
   const tallas = c.prendas.map((_, i) => tallaDe("c"+i));
   if (tallas.some(t => !t)) { sacudir(c.prendas.map((_, i) => tallas[i] ? null : $$(`[data-g="c${i}"]`)).flat().filter(Boolean)); return toast("Elige la talla de todas las piezas"); }
-  carrito.push({tipo:"c", id, corte:k, tallas, cant:1});
+  carrito.push({tipo:"c", id, cortes, tallas, cant:1});
   volar(document.querySelector("#modalBox img"));
   guardar(); toast("Colección agregada ✓"); cerrar();
 }
@@ -613,7 +624,8 @@ function linea(i) {
   const k = C(i.corte);
   if (i.tipo === "p") { const p = P(i.id); return p && {nombre:p.nombre, det:`${k.nombre} · Talla ${i.talla}`, precio:k.precio, item:p}; }
   const c = COLECCIONES.find(x => x.id === i.id);
-  return c && {nombre:`${c.nombre} · ${k.nombre}`, det:c.prendas.map((id,j) => `${P(id)?.nombre} (${i.tallas[j]})`).join(" · "), precio:precioCol(c, k.id), item:c};
+  if (!c) return null; const ks = cortesDe(i);
+  return {nombre:c.nombre, det:c.prendas.map((id,j) => `${P(id)?.nombre} (${C(ks[j]).nombre}, ${i.tallas[j]})`).join(" · "), precio:precioCol(c, ks), item:c};
 }
 const total = () => carrito.reduce((s, i) => s + (linea(i)?.precio || 0) * i.cant, 0);
 const nItems = () => carrito.reduce((s, i) => s + i.cant, 0);
@@ -668,8 +680,8 @@ function textoPedido(f) {
     if (i.tipo === "c") {
       const c = COLECCIONES.find(x => x.id === i.id);
       piezas += c.prendas.length * i.cant;
-      t += `*${n+1}. ${c.nombre} completo* (${c.prendas.length} piezas)\n    Corte: *${C(i.corte).nombre}*\n`;
-      t += c.prendas.map((id, k) => `    ▫️ ${P(id).nombre.split(" · ")[0]} (${(P(id).nombre.split(" · ")[1] || "").toLowerCase()}) — talla *${i.tallas[k]}*`).join("\n") + "\n";
+      t += `*${n+1}. ${c.nombre} completo* (${c.prendas.length} piezas)\n`;
+      t += c.prendas.map((id, k) => `    ▫️ ${P(id).nombre.split(" · ")[0]} (${(P(id).nombre.split(" · ")[1] || "").toLowerCase()}) — ${C(cortesDe(i)[k]).nombre} — talla *${i.tallas[k]}*`).join("\n") + "\n";
       t += i.cant > 1 ? `    ${i.cant} juegos × ${M(l.precio)} = *${M(sub)}*\n\n` : `    Precio: *${M(sub)}*\n\n`;
     } else {
       piezas += i.cant;
@@ -698,7 +710,7 @@ function recortar(ctx, t, max) { if (ctx.measureText(t).width <= max) return t; 
 const F1 = (px, w = 700) => `${w} ${px}px "Archivo Narrow", Archivo, sans-serif`;
 const F2 = (px, w = 500) => `${w} ${px}px Archivo, sans-serif`;
 
-async function dibujarTicket(f, nro) {
+async function dibujarTicket(f, nro, verif) {
   await document.fonts.ready;
   const W = 1080, PAD = 64, FILA = (1080 - 128 - 48) / 3 + 140, fecha = new Date().toLocaleString("es-VE", {dateStyle:"medium", timeStyle:"short"});
   const flor = await cargarImg("assets/flor-256.png");
@@ -726,7 +738,8 @@ async function dibujarTicket(f, nro) {
     if (i.tipo === "c") {
       const c = l.item, ps = c.prendas.map(P); piezas += ps.length * i.cant;
       ctx.fillStyle = "#fff"; ctx.font = F1(56); ctx.fillText(`${c.nombre.toUpperCase()} COMPLETO`, PAD, y + 56);
-      ctx.fillStyle = "#000"; ctx.font = F2(26, 800); const tx = `${k.nombre.toUpperCase()}`, tw = ctx.measureText(tx).width + 40;
+      const ks = cortesDe(i), unic = [...new Set(ks)];
+      ctx.fillStyle = "#000"; ctx.font = F2(26, 800); const tx = unic.length === 1 ? C(unic[0]).nombre.toUpperCase() : "CORTES MIXTOS", tw = ctx.measureText(tx).width + 40;
       ctx.fillStyle = "#fff"; rr(ctx, PAD, y + 82, tw, 48, 24); ctx.fill(); ctx.fillStyle = "#000"; ctx.fillText(tx, PAD + 20, y + 116);
       ctx.fillStyle = "#aaa"; ctx.font = F2(28); ctx.fillText(`${ps.length} piezas${i.cant > 1 ? ` · ${i.cant} juegos` : ""}`, PAD + tw + 20, y + 116);
       y += 160;
@@ -738,11 +751,11 @@ async function dibujarTicket(f, nro) {
         ctx.fillStyle = "#fff"; ctx.font = F2(26, 800); ctx.textAlign = "center"; ctx.fillText(i.tallas[j], x + 62, yy + 49); ctx.textAlign = "left";
         const [dn, dc] = ps[j].nombre.split(" · ");
         ctx.fillStyle = "#fff"; ctx.font = F1(30); ctx.fillText(recortar(ctx, dn.toUpperCase(), cw), x, yy + cw + 44);
-        ctx.fillStyle = "#888"; ctx.font = F2(24); ctx.fillText(`${dc || ""} · Talla ${i.tallas[j]}`, x, yy + cw + 76);
+        ctx.fillStyle = "#888"; ctx.font = F2(24); ctx.fillText(recortar(ctx, `${dc || ""} · ${C(ks[j]).nombre} · ${i.tallas[j]}`, cw), x, yy + cw + 76);
       }
       y += Math.ceil(ps.length / 3) * FILA + 10;
       ctx.fillStyle = "#fff"; ctx.font = F2(40, 900); ctx.textAlign = "right"; ctx.fillText(M(sub), W - PAD, y + 30); ctx.textAlign = "left";
-      ctx.fillStyle = "#888"; ctx.font = F2(26); ctx.fillText(i.cant > 1 ? `${i.cant} × ${M(l.precio)}` : `${ps.length} × ${M(k.precio)}`, PAD, y + 30);
+      ctx.fillStyle = "#888"; ctx.font = F2(26); ctx.fillText(i.cant > 1 ? `${i.cant} × ${M(l.precio)}` : `${ps.length} piezas`, PAD, y + 30);
       y += 100;
     } else {
       const p = l.item, [dn, dc] = p.nombre.split(" · "); piezas += i.cant;
@@ -772,7 +785,7 @@ async function dibujarTicket(f, nro) {
   }
   // Pie
   ctx.fillStyle = "rgba(255,255,255,.14)"; ctx.fillRect(PAD, H - 110, W - PAD*2, 2);
-  ctx.fillStyle = "#666"; ctx.font = F2(24); ctx.textAlign = "center"; ctx.fillText("VenezuelaDept · Clothing Departement · Based in Venezuela", W/2, H - 56); ctx.textAlign = "left";
+  ctx.fillStyle = "#666"; ctx.font = F2(24); ctx.textAlign = "center"; ctx.fillText(verif ? `✓ Total verificado por el catálogo · código ${verif}` : "VenezuelaDept · Clothing Departement · Based in Venezuela", W/2, H - 56); ctx.textAlign = "left";
   return {cv, piezas};
 }
 // Vista previa horizontal (la que muestra WhatsApp en el chat)
@@ -794,56 +807,64 @@ async function dibujarPreview(nro, piezas, nombre) {
 }
 
 let pedidoListo = null;
+const telTienda = () => { const n = String(TIENDA.whatsapp); return n.startsWith("58") ? `+58 ${n.slice(2, 5)}-${n.slice(5)}` : "+" + n; };
 async function enviar(e) {
   e.preventDefault();
   const f = Object.fromEntries(new FormData(e.target));
   localStorage.setItem("vd_cliente", JSON.stringify({...JSON.parse(localStorage.getItem("vd_cliente")||"{}"), nombre:f.nombre, cedula:f.cedula, envio:f.envio, direccion:f.direccion, pago:f.pago}));
   const btn = e.target.querySelector("button"); btn.disabled = true; btn.innerHTML = "Creando la imagen de tu pedido…";
   const nro = Date.now().toString(36).slice(-5).toUpperCase();
+  const items = carrito.map(i => ({tipo:i.tipo, id:i.id, corte:i.corte || "oversize", cortes: i.tipo === "c" ? cortesDe(i) : undefined, talla:i.talla, tallas:i.tallas, cant:i.cant}));
   try {
-    const {cv, piezas} = await dibujarTicket(f, nro);
-    const pv = await dibujarPreview(nro, piezas, f.nombre);
-    const ticket = cv.toDataURL("image/jpeg", .86), preview = pv.toDataURL("image/jpeg", .82);
-    let url = null, totalOk = null;
+    // 1) el servidor recalcula el total con la lista oficial y da un código de verificación
+    let codigo = null, totalOk = null, url = null;
     try {
-      const r = await fetch(API_PEDIDOS, {method:"POST", headers:{"Content-Type":"application/json"},
-        body: JSON.stringify({nro, ticket, preview, w:cv.width, h:cv.height, nombre:f.nombre,
-          items: carrito.map(i => ({tipo:i.tipo, id:i.id, corte:i.corte || "oversize", talla:i.talla, tallas:i.tallas, cant:i.cant}))})});
-      if (r.ok) { const j = await r.json(); url = j.url; totalOk = j.total; }
+      const r = await fetch(API_PEDIDOS, {method:"POST", headers:{"Content-Type":"application/json"}, body: JSON.stringify({nro, nombre:f.nombre, items})});
+      if (r.ok) { const j = await r.json(); codigo = j.codigo; totalOk = j.total; url = j.url; }
     } catch (er) {}
-    const blob = await new Promise(ok => cv.toBlob(ok, "image/jpeg", .86));
-    pedidoListo = {nro, url, blob, f, piezas, ticket, totalOk};
-    window.registrarPedido?.({nro, url, f, piezas, total: totalOk ?? total(), items: carrito});
+    // 2) la imagen del pedido (con los datos dentro)
+    const {cv, piezas} = await dibujarTicket(f, nro, codigo);
+    const blob = await new Promise(ok => cv.toBlob(ok, "image/jpeg", .9));
+    pedidoListo = {nro, blob, f, piezas, ticket: URL.createObjectURL(blob), codigo};
+    window.registrarPedido?.({nro, url: url || "", f, piezas, total: totalOk ?? total(), items});
     verPedidoListo();
   } catch (er) {
     console.warn(er); abrirWA(textoPedido(f));          // si algo falla, se manda como texto
   }
 }
-function textoCorto() {
-  const {nro, url, f, piezas} = pedidoListo;
-  return `Hola *${TIENDA.nombre}* 👋\nTe envío mi pedido *#${nro}* 🧾\n${url}\n\n💰 Total: *${M(pedidoListo.totalOk ?? total())}* · ${piezas} piezas\n👤 ${f.nombre}`;
-}
+const archivoPedido = () => new File([pedidoListo.blob], `pedido-${pedidoListo.nro}.jpg`, {type:"image/jpeg"});
 function verPedidoListo() {
-  const {nro, url, ticket} = pedidoListo, compartible = navigator.canShare?.({files:[new File([pedidoListo.blob], "x.jpg", {type:"image/jpeg"})]});
+  const {nro, ticket} = pedidoListo, movil = navigator.canShare?.({files:[archivoPedido()]});
   abrirModal(`${cabecera("Pedido #" + nro)}
     <div class="p-4">
       <img src="${ticket}" alt="Pedido ${nro}" class="w-full rounded-2xl border border-white/10">
-      <button onclick="enviarImagenWA()" class="btn brilla w-full mt-5 bg-white text-black rounded-2xl py-4 font-black flex items-center justify-center gap-2">${icoWA} Enviar pedido por WhatsApp</button>
-      <p class="text-xs text-neutral-500 text-center mt-2">${url ? "La tienda recibe tu pedido como imagen." : "Se enviará como texto (no se pudo subir la imagen)."}</p>
-      ${compartible ? `<button onclick="compartirImagen()" class="w-full mt-3 border border-white/20 rounded-2xl py-3.5 font-bold">Compartir la imagen ↗</button>` : ""}
+      <div class="mt-5 rounded-2xl bg-white/[.06] border border-white/10 p-4 text-sm">
+        <p class="font-bold">${movil ? "Último paso:" : "Último paso (en computadora):"}</p>
+        <p class="text-neutral-400 mt-1">${movil
+          ? `Toca el botón, elige <b class="text-white">WhatsApp</b> y el chat de <b class="text-white">${esc(TIENDA.nombre)} (${telTienda()})</b>. Se envía solo la imagen de tu pedido.`
+          : `Toca el botón: se copia la imagen y se abre el chat de ${esc(TIENDA.nombre)}. Ahí <b class="text-white">pégala (Ctrl+V)</b> y envía.`}</p>
+      </div>
+      <button onclick="enviarImagenWA()" class="btn brilla w-full mt-4 bg-white text-black rounded-2xl py-4 font-black flex items-center justify-center gap-2">${icoWA} Enviar imagen por WhatsApp</button>
       <button onclick="descargarImagen()" class="w-full mt-2 text-sm text-neutral-400 py-2">Descargar imagen</button>
     </div>`);
 }
-function enviarImagenWA() {
+async function enviarImagenWA() {
   if (!pedidoListo) return;
-  abrirWA(pedidoListo.url ? textoCorto() : textoPedido(pedidoListo.f));
-}
-async function compartirImagen() {
-  const file = new File([pedidoListo.blob], `pedido-${pedidoListo.nro}.jpg`, {type:"image/jpeg"});
-  try { await navigator.share({files:[file], title:`Pedido #${pedidoListo.nro}`, text:`Pedido #${pedidoListo.nro} · ${TIENDA.nombre}`}); } catch (er) {}
+  const file = archivoPedido();
+  if (navigator.canShare?.({files:[file]})) {                // celular: se comparte la imagen sola
+    try { await navigator.share({files:[file]}); } catch (er) {}
+    return;
+  }
+  // computadora: copiar la imagen, abrir el chat de la tienda y pegar
+  try {
+    const png = await new Promise(ok => { const im = new Image(); im.onload = () => { const c = document.createElement("canvas"); c.width = im.width; c.height = im.height; c.getContext("2d").drawImage(im, 0, 0); c.toBlob(ok, "image/png"); }; im.src = pedidoListo.ticket; });
+    await navigator.clipboard.write([new ClipboardItem({"image/png": png})]);
+    toast("Imagen copiada · pégala en el chat (Ctrl+V)");
+  } catch (er) { descargarImagen(); toast("Imagen descargada · adjúntala en el chat"); }
+  window.open(`https://api.whatsapp.com/send?phone=${TIENDA.whatsapp}`, "_blank", "noopener");
 }
 function descargarImagen() {
-  const a = document.createElement("a"); a.href = URL.createObjectURL(pedidoListo.blob); a.download = `pedido-${pedidoListo.nro}.jpg`; a.click();
+  const a = document.createElement("a"); a.href = pedidoListo.ticket; a.download = `pedido-${pedidoListo.nro}.jpg`; a.click();
 }
 
 // api.whatsapp.com (no wa.me): wa.me daña los emojis
@@ -1165,7 +1186,7 @@ window.registrarPedido = async ({nro, url, f, piezas, total, items}) => {
       nombre: corto(f.nombre, 80), cedula: corto(f.cedula, 20), envio: corto(f.envio, 60), direccion: corto(f.direccion, 200),
       pago: corto(f.pago, 40), nota: corto(f.nota, 300),
       items: items.slice(0, 50).map(i => ({tipo: corto(i.tipo, 1), id: corto(i.id, 40), corte: corto(i.corte || "oversize", 12),
-        talla: corto(i.talla, 4), tallas: (i.tallas || []).slice(0, 12).map(t => corto(t, 4)), cant: Number(i.cant) || 1})),
+        talla: corto(i.talla, 4), tallas: (i.tallas || []).slice(0, 12).map(t => corto(t, 4)), cortes: (i.cortes || []).slice(0, 12).map(t => corto(t, 12)), cant: Number(i.cant) || 1})),
       estado: "nuevo", creado: serverTimestamp()
     });
   } catch (e) { console.warn("Firebase:", e.code || e.message); }
