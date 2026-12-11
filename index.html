@@ -184,14 +184,26 @@ const PRENDAS = [
    desc:"Gráfico espejado “Disaster Worldwide” en negro y rojo."},
   {id:"devil-blanca",       nombre:"Devil Heart · Blanca",      cat:"Blancas", vol:"Vol. 1", tallas:T, agotadas:[], fotos:F("devil-blanca"),
    desc:"Corazón diablo con la D en llamas®."},
+  // ---- Vol. 2 (solo hay foto de la espalda) ----
+  ...[
+    ["dept-police-negra",   "Dept Police · Negra",       "Patrulla en llamas con mira y sello Parental Advisory."],
+    ["reverse-card-blanca", "Reverse Card · Blanca",     "Las cartas en la mano: tarjeta, Blue Eyes y la carta reverse. VenezuelaDept Worldwide Clothing ©2026."],
+    ["this-is-art-blanca",  "This Is Art · Blanca",      "Dos figuras con doberman frente a la reja, flor roja y firma Dept."],
+    ["member-only-negra",   "Member Only · Negra",       "Nueve chapas Dept de colores. VenezuelaDept Member Only 2026."],
+    ["see-no-mercy-blanca", "See No Mercy · Blanca",     "See no mercy, hear no sympathy, feel no regret. Tres diablitos en rojo."],
+    ["playas-club-blanca",  "Playas Club · Blanca",      "Collage Disaster: labios, Playas Club, “Crafted with pleasure”."],
+    ["nothing-kills-negra", "Nothing Kills · Negra",     "DSSTR World. “Nothing kills you like your mind”, calaveras en rojo."],
+    ["dept-lips-negra",     "Dept Lips · Negra",         "Labios rojos con las cuatro letras D·E·P·T de colores."],
+  ].map(([id, nombre, desc]) => ({id, nombre, desc, cat: nombre.endsWith("Negra") ? "Negras" : "Blancas", vol:"Vol. 2", tallas:T, agotadas:[], fotos:[`fotos/vol2/${id}-espalda.jpg`]})),
 ];
 
-// Las 3 colecciones de la marca. Vol. 1 = las 6 franelas (PRECIO DEL VOLUMEN POR CONFIRMAR).
+// Las 3 colecciones de la marca. Vol. 1 = 6 diseños, Vol. 2 = 8 diseños, Vol. 3 = próximamente.
 // pronto:true = aún no sale (muestra "Próximamente" y botón para pedir aviso por WhatsApp).
 const COLECCIONES = [
   {id:"vol1", nombre:"Vol. 1", desc:"6 diseños: Hearts (negra y blanca), Dept Studio, Gift Sunshine, Disaster Worldwide y Devil Heart. Tú eliges el corte.",
    prendas:PRENDAS.filter(p => p.vol === "Vol. 1").map(p => p.id), descuento:0, foto:"fotos/vol1/portada.jpg"},   // descuento en $ sobre la suma (0 = sin descuento)
-  {id:"vol2", nombre:"Vol. 2", pronto:true, desc:"Próximamente.", prendas:[], precio:0, color:"#1a1a1a"},
+  {id:"vol2", nombre:"Vol. 2", desc:"8 diseños: Dept Police, Reverse Card, This Is Art, Member Only, See No Mercy, Playas Club, Nothing Kills y Dept Lips. Tú eliges el corte.",
+   prendas:PRENDAS.filter(p => p.vol === "Vol. 2").map(p => p.id), descuento:0, foto:"fotos/vol2/portada.jpg"},
   {id:"vol3", nombre:"Vol. 3", pronto:true, desc:"Próximamente.", prendas:[], precio:0, color:"#1a1a1a"},
 ];
 
@@ -228,7 +240,7 @@ const MAYOR = [
     <h1 id="titular" class="cond text-[13.5vw] sm:text-8xl lg:text-[5.4rem] xl:text-[6.2rem] font-black leading-[.86] mt-4 tracking-tight"></h1>
     <p data-r style="--d:.5s" class="text-neutral-400 mt-6 max-w-md">Piezas de estética urbana con confección de alto nivel. Llévate el volumen completo o arma tu pedido pieza por pieza.</p>
     <div data-r style="--d:.65s" class="flex flex-wrap gap-3 mt-7">
-      <button onclick="ir('c/vol1')" data-mag data-cur="Vol. 1" class="btn brilla bg-ac font-bold rounded-full px-6 py-3.5 sm:px-7 sm:py-4 text-sm sm:text-base">Comprar Vol. 1 →</button>
+      <button onclick="document.getElementById('secColecciones').scrollIntoView({behavior:'smooth'})" data-mag data-cur="Ver" class="btn brilla bg-ac font-bold rounded-full px-6 py-3.5 sm:px-7 sm:py-4 text-sm sm:text-base">Ver Vol. 1 y Vol. 2 →</button>
       <button onclick="ir('mayor')" data-mag class="btn border border-white/30 font-bold rounded-full px-6 py-3.5 sm:px-7 sm:py-4 text-sm sm:text-base backdrop-blur">Producción al mayor</button>
     </div>
   </div>
@@ -262,7 +274,7 @@ const MAYOR = [
   </section>
 
   <section id="secPrendas" class="mb-24">
-    <p class="text-[11px] font-bold uppercase tracking-[.35em] text-neutral-500">Vol. 1 · <span id="nPiezas"></span> diseños</p>
+    <p class="text-[11px] font-bold uppercase tracking-[.35em] text-neutral-500"><span id="nPiezas"></span> diseños</p>
     <h2 id="tituloPrendas" data-scr class="cond text-5xl sm:text-7xl font-black mt-2 mb-8">Piezas</h2>
     <p id="subPrendas" class="text-sm text-neutral-400 -mt-5 mb-7"></p>
     <div id="gridPrendas" class="grid gap-3 sm:gap-5 grid-cols-2 lg:grid-cols-3"></div>
@@ -382,8 +394,12 @@ function render() {
           <span class="text-xs text-neutral-500 ml-auto">${c.prendas.length} piezas</span></p></div></button>`;
   }).join("");
 
-  const lista = PRENDAS;
-  $("#gridPrendas").innerHTML = lista.map((p, k) => {
+  const vols = [...new Set(PRENDAS.map(p => p.vol))];
+  $("#gridPrendas").innerHTML = vols.map(v => { const lista = PRENDAS.filter(p => p.vol === v); return `
+    <div data-r class="col-span-full flex items-end justify-between gap-3 ${v === vols[0] ? '' : 'mt-10'} pb-1 border-b border-white/10">
+      <p class="cond text-4xl sm:text-5xl font-black">${esc(v)}</p>
+      <button onclick="ir('c/${COLECCIONES.find(c => c.nombre === v)?.id}${cf ? '/' + cf.id : ''}')" class="text-xs sm:text-sm font-bold underline underline-offset-4 pb-2">${lista.length} diseños · llevar todo →</button></div>` +
+    lista.map((p, k) => {
     const agotado = p.tallas.every(t => (p.agotadas || []).includes(t));
     return `<button data-r style="--d:${(k%3)*.08}s" data-cur="Ver" onclick="ir('p/${p.id}${cf ? '/' + cf.id : ''}')" class="tilt group relative text-left rounded-[1.5rem] overflow-hidden border border-white/10 bg-[#0d0d0d] hover:border-white/40 ${agotado?'opacity-40':''}">
       <span class="brillo"></span>
@@ -394,7 +410,7 @@ function render() {
       <div class="p-3 sm:p-4"><p class="text-[10px] uppercase tracking-[.25em] text-neutral-500">${esc(cf ? cf.nombre : p.vol)}</p>
         <p class="cond text-lg sm:text-xl font-black leading-tight mt-0.5">${esc(p.nombre.split(" · ")[0])}</p>
         <p class="mt-1 flex items-center justify-between"><span class="font-black">${M(cf ? cf.precio : Math.min(...CORTES.map(c => c.precio)))}</span><span class="text-xs text-neutral-500">${esc(p.nombre.split(" · ")[1]||"")}</span></p></div></button>`;
-  }).join("");
+  }).join(""); }).join("");
 
   $("#gridMayor").innerHTML = MAYOR.map((m, k) => `<button data-r style="--d:${k*.08}s" onclick="ir('mayor/${m.id}')" class="tilt relative text-left rounded-2xl border border-white/10 bg-black/50 p-4 sm:p-5 overflow-hidden hover:border-white/40">
     <span class="brillo"></span><p class="text-xl sm:text-2xl">${m.icono}</p><p class="font-black text-sm sm:text-lg leading-tight mt-2">${esc(m.titulo)}</p><p class="hidden sm:block text-sm text-neutral-400 mt-1">${esc(m.texto)}</p></button>`).join("");
@@ -871,8 +887,8 @@ let sIdx = 0, sAuto, sTocado = 0;
 function armarShow() {
   const sh = $("#show");
   sh.innerHTML = PRENDAS.map((p, k) => `<div class="carta" data-k="${k}">
-    <div class="giro"><div class="cara"><img src="${esc(p.fotos[1])}" alt="${esc(p.nombre)}" draggable="false"><span class="reflejo"></span></div>
-    <div class="cara dorso"><img src="${esc(p.fotos[0])}" alt="" draggable="false"><span class="reflejo"></span></div></div></div>`).join("");
+    <div class="giro"><div class="cara"><img src="${esc(p.fotos[1] || p.fotos[0])}" alt="${esc(p.nombre)}" loading="lazy" draggable="false"><span class="reflejo"></span></div>
+    ${p.fotos[1] ? `<div class="cara dorso"><img src="${esc(p.fotos[0])}" alt="" loading="lazy" draggable="false"><span class="reflejo"></span></div>` : ""}</div></div>`).join("");
   $("#showPuntos").innerHTML = PRENDAS.map((_, k) => `<button onclick="irShow(${k})" aria-label="Franela ${k+1}" class="h-1.5 rounded-full transition-all duration-500 bg-white/30"></button>`).join("");
   sh.querySelectorAll(".carta").forEach(c => c.addEventListener("click", () => {
     if (sArr.movido) return;
@@ -903,19 +919,19 @@ function pintarShow(drag = 0) {
   });
   const p = PRENDAS[sIdx], volt = $(`#show .carta[data-k="${sIdx}"]`)?.classList.contains("volteada");
   $("#showNombre").textContent = p.nombre; $("#showPrecio").textContent = "desde " + M(Math.min(...CORTES.map(c => c.precio)));
-  $("#showLado").textContent = volt ? "detrás" : "delante";
+  $("#showLado").textContent = volt ? "detrás" : "delante"; $("#showLado").parentElement.style.display = p.fotos[1] ? "" : "none"; $("#showLado").parentElement.previousSibling.textContent = p.fotos[1] ? " · " : " ";
   $$("#showPuntos button").forEach((b, k) => { b.style.width = k === sIdx ? "24px" : "6px"; b.style.background = k === sIdx ? "#fff" : ""; });
 }
 function irShow(k) {
   const n = PRENDAS.length; $$("#show .carta.volteada").forEach(c => c.classList.remove("volteada"));
   sIdx = ((k % n) + n) % n; sTocado = Date.now(); pintarShow(); vibrar(5);
 }
-function voltearActual() { $(`#show .carta[data-k="${sIdx}"]`)?.classList.toggle("volteada"); sTocado = Date.now(); pintarShow(); vibrar(8); }
+function voltearActual() { if (!PRENDAS[sIdx].fotos[1]) return ir('p/' + PRENDAS[sIdx].id); $(`#show .carta[data-k="${sIdx}"]`)?.classList.toggle("volteada"); sTocado = Date.now(); pintarShow(); vibrar(8); }
 function autoShow() { if (QUIETO) return; clearInterval(sAuto); sAuto = setInterval(() => { if (Date.now() - sTocado > 5000 && !document.hidden) { sIdx = (sIdx + 1) % PRENDAS.length; $$("#show .carta.volteada").forEach(c => c.classList.remove("volteada")); pintarShow(); } }, 3200); }
 
 // ---------- Cintas que reaccionan a la velocidad del scroll ----------
 (() => {
-  const t1 = "VOL. 1 DISPONIBLE ✦ HEARTS ✦ DEPT STUDIO ✦ GIFT SUNSHINE ✦ DISASTER WORLDWIDE ✦ DEVIL HEART ✦ ";
+  const t1 = "VOL. 2 YA DISPONIBLE ✦ DEPT POLICE ✦ REVERSE CARD ✦ THIS IS ART ✦ MEMBER ONLY ✦ SEE NO MERCY ✦ VOL. 1 ✦ HEARTS ✦ DEPT STUDIO ✦ ";
   const t2 = "CLOTHING DEPARTEMENT ✦ BASED IN VENEZUELA ✦ CREATING AN INTERNATIONAL MOVEMENT ✦ AL MAYOR ✦ ";
   $("#cinta1").textContent = t1.repeat(6); $("#cinta2").textContent = t2.repeat(6);
   let x1 = 0, x2 = 0, vel = 0, yA = scrollY, cuadroS = 0, maxS = 1; const parEls = $$("[data-par]");
