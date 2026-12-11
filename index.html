@@ -369,7 +369,13 @@ function galPunto(g) {
   $$(".gp").forEach(b => { b.classList.toggle("text-white", +b.dataset.gp === i); b.classList.toggle("text-black", +b.dataset.gp !== i); });
 }
 const precioCorte = id => C(id).precio;
-const precioCol = (c, corte) => (Array.isArray(corte) ? corte : c.prendas.map(() => corte)).reduce((s, k) => s + precioCorte(k || "oversize"), 0) - (c.descuento || 0);
+// ---- Precio al mayor: si el pedido suma TIENDA.minimoMayor piezas o más, cada pieza vale TIENDA.precioMayor ----
+const piezasDe = i => i.tipo === "c" ? (COLECCIONES.find(x => x.id === i.id)?.prendas.length || 0) * i.cant : i.cant;
+const piezasCarrito = () => carrito.reduce((s, i) => s + piezasDe(i), 0);
+const esMayor = (extra = 0) => piezasCarrito() + extra >= TIENDA.minimoMayor;
+const precioColNormal = (c, corte) => (Array.isArray(corte) ? corte : c.prendas.map(() => corte)).reduce((s, k) => s + precioCorte(k || "oversize"), 0) - (c.descuento || 0);
+const precioCol = (c, corte) => c.prendas.length >= TIENDA.minimoMayor ? c.prendas.length * TIENDA.precioMayor : precioColNormal(c, corte);
+const precioColViejo = (c, corte) => (Array.isArray(corte) ? corte : c.prendas.map(() => corte)).reduce((s, k) => s + precioCorte(k || "oversize"), 0) - (c.descuento || 0);
 const cortesDe = i => Array.isArray(i.cortes) ? i.cortes : COLECCIONES.find(x => x.id === i.id)?.prendas.map(() => i.corte || "oversize") || [];
 const sumaPrendas = (col, corte = "oversize") => col.prendas.length * precioCorte(corte);
 
@@ -396,7 +402,7 @@ function render() {
       <p class="cond text-4xl sm:text-6xl font-black outline-txt leading-none">${esc(c.nombre)}</p>
       <p class="text-[10px] uppercase tracking-[.25em] text-neutral-500 mt-3">Próximamente</p>
       <span class="inline-block mt-3 text-xs font-bold bg-white text-black rounded-full px-3 py-1.5">Avísame</span></button>`;
-    const suma = sumaPrendas(c), precio = precioCol(c, cf?.id || "oversize"), ahorro = suma - precio;
+    const suma = precioColNormal(c, cf?.id || "oversize"), precio = precioCol(c, cf?.id || "oversize"), ahorro = suma - precio;
     return `<button data-r style="--d:${k*.1}s" data-cur="Abrir" onclick="ir('c/${c.id}')" class="tilt relative text-left rounded-[1.75rem] overflow-hidden border border-white/10 bg-[#0d0d0d] col-span-2 lg:col-span-1 hover:border-white/40">
       <span class="brillo"></span>
       <div class="relative overflow-hidden">${img(c, "aspect-[16/11]", "zoom")}
@@ -501,6 +507,7 @@ function verPrenda(id, corte) {
     <div class="p-5">
       <p class="text-[11px] uppercase tracking-[.3em] text-neutral-500">${esc([p.vol, p.cat].filter(Boolean).join(" · "))}</p>
       <p class="mt-1 flex items-baseline gap-2"><span id="precioFicha" class="text-4xl font-black">${M(precioCorte(sel || "oversize"))}</span></p>
+      <p class="mt-2 text-xs font-bold inline-block bg-white text-black rounded-full px-3 py-1.5">${esMayor(1) ? `Precio al mayor: ${M(TIENDA.precioMayor)} c/u en tu pedido` : `Desde ${TIENDA.minimoMayor} piezas (variadas): ${M(TIENDA.precioMayor)} c/u`}</p>
       ${p.desc?`<p class="text-sm text-neutral-400 mt-2">${esc(p.desc)}</p>`:''}
       <p class="text-sm font-bold mt-6 mb-2">¿Cómo la quieres? <span class="text-neutral-500 font-normal">· mismo diseño, tú eliges la prenda</span></p>
       <div class="flex flex-wrap gap-2">${botonesCorte("k", sel, "precioFicha.textContent=M(precioCorte(this.dataset.t))")}</div>
@@ -526,7 +533,7 @@ function agregarPrenda(id) {
 
 function verColeccion(id, corte) {
   const c = COLECCIONES.find(x => x.id === id), piezas = c.prendas.map(P).filter(Boolean);
-  const sel = CORTES.find(x => x.id === corte)?.id || corteDeTab(filtro)?.id || "", suma = sumaPrendas(c, sel || "oversize"), precio = precioCol(c, sel || "oversize");
+  const sel = CORTES.find(x => x.id === corte)?.id || corteDeTab(filtro)?.id || "", suma = precioColNormal(c, sel || "oversize"), precio = precioCol(c, sel || "oversize");
   if (c.pronto) return abrirModal(`${cabecera(esc(c.nombre))}<div class="p-8 text-center">
     <img src="assets/flor.png" alt="" class="w-28 mx-auto mb-4 flota"><p class="cond text-4xl font-black">Próximamente</p>
     <p class="text-neutral-400 mt-2">El ${esc(c.nombre)} todavía no sale. Escríbenos y te avisamos primero.</p>
@@ -536,7 +543,7 @@ function verColeccion(id, corte) {
     <div class="p-5">
       <p class="text-sm text-neutral-400">${esc(c.desc)}</p>
       <p class="mt-3 flex items-baseline gap-2 flex-wrap"><span id="pCol" class="text-4xl font-black">${M(precio)}</span>
-        <span class="text-sm text-neutral-500">${piezas.length} piezas</span>
+        <span class="text-sm text-neutral-500">${piezas.length} piezas${piezas.length >= TIENDA.minimoMayor ? ` · precio al mayor ${M(TIENDA.precioMayor)} c/u` : ""}</span>
         ${suma>precio?`<span class="bg-white text-black text-xs font-black px-2 py-1 rounded-full">Ahorras ${M(suma-precio)}</span>`:''}</p>
       <p class="text-sm font-bold mt-6">Elige el corte y la talla de cada pieza</p>
       <div class="flex flex-wrap items-center gap-1.5 mt-2"><span class="text-xs text-neutral-500 mr-1">Todas en:</span>${CORTES.map(k => `<button onclick="todasCorte('${c.id}','${k.id}')" class="text-xs border border-white/20 rounded-full px-2.5 py-1 hover:bg-white hover:text-black transition-colors">${esc(k.nombre)}</button>`).join("")}</div>
@@ -622,10 +629,11 @@ function enviarMayor(e) {
 // ---------- Pedido ----------
 function linea(i) {
   const k = C(i.corte);
-  if (i.tipo === "p") { const p = P(i.id); return p && {nombre:p.nombre, det:`${k.nombre} · Talla ${i.talla}`, precio:k.precio, item:p}; }
+  const may = esMayor();
+  if (i.tipo === "p") { const p = P(i.id); return p && {nombre:p.nombre, det:`${k.nombre} · Talla ${i.talla}`, precio: may ? TIENDA.precioMayor : k.precio, item:p}; }
   const c = COLECCIONES.find(x => x.id === i.id);
   if (!c) return null; const ks = cortesDe(i);
-  return {nombre:c.nombre, det:c.prendas.map((id,j) => `${P(id)?.nombre} (${C(ks[j]).nombre}, ${i.tallas[j]})`).join(" · "), precio:precioCol(c, ks), item:c};
+  return {nombre:c.nombre, det:c.prendas.map((id,j) => `${P(id)?.nombre} (${C(ks[j]).nombre}, ${i.tallas[j]})`).join(" · "), precio: may ? c.prendas.length * TIENDA.precioMayor : precioColNormal(c, ks), item:c};
 }
 const total = () => carrito.reduce((s, i) => s + (linea(i)?.precio || 0) * i.cant, 0);
 const nItems = () => carrito.reduce((s, i) => s + i.cant, 0);
@@ -653,7 +661,11 @@ function verCarrito() {
         <div class="flex-1 min-w-0"><p class="text-sm font-bold">${i.tipo==='c'?'◆ ':''}${esc(l.nombre)}</p><p class="text-xs text-neutral-500">${esc(l.det)}</p>
           <div class="flex items-center justify-between mt-1"><span class="font-black">${M(l.precio*i.cant)}</span>
             <div class="flex items-center border border-white/20 rounded-xl"><button onclick="mover(${k},-1)" class="w-9 h-9">−</button><span class="w-6 text-center text-sm font-black">${i.cant}</span><button onclick="mover(${k},1)" class="w-9 h-9">+</button></div></div></div></div>`; }).join("")}
-      <div class="flex justify-between items-baseline pt-3"><span class="text-neutral-400">Total</span><span class="text-3xl font-black">${M(total())}</span></div>
+      ${(() => { const n = piezasCarrito(), m = TIENDA.minimoMayor, ok = n >= m;
+        return `<div class="rounded-2xl ${ok ? 'bg-white text-black' : 'bg-white/[.06] border border-white/10'} p-3 mt-2">
+          <p class="text-sm font-bold">${ok ? `✓ Precio al mayor aplicado: ${M(TIENDA.precioMayor)} c/u` : `Te ${m - n === 1 ? "falta 1 pieza" : `faltan ${m - n} piezas`} para el precio al mayor (${M(TIENDA.precioMayor)} c/u)`}</p>
+          <div class="h-1.5 rounded-full ${ok ? 'bg-black/15' : 'bg-white/10'} mt-2 overflow-hidden"><div class="h-full rounded-full ${ok ? 'bg-black' : 'bg-white'}" style="width:${Math.min(100, n / m * 100)}%"></div></div></div>`; })()}
+      <div class="flex justify-between items-baseline pt-3"><span class="text-neutral-400">Total · ${piezasCarrito()} piezas</span><span class="text-3xl font-black">${M(total())}</span></div>
     </div>
     <form onsubmit="enviar(event)" class="p-4 pt-0 space-y-3">
       <p class="font-bold pt-2">Tus datos</p>
@@ -773,7 +785,7 @@ async function dibujarTicket(f, nro, verif) {
   }
   // Total
   y += 20; ctx.fillStyle = "#fff"; rr(ctx, PAD, y, W - PAD*2, 200, 40); ctx.fill();
-  ctx.fillStyle = "#000"; ctx.font = F2(30, 800); ctx.fillText("TOTAL", PAD + 48, y + 80);
+  ctx.fillStyle = "#000"; ctx.font = F2(30, 800); ctx.fillText(esMayor() ? `TOTAL · AL MAYOR ${M(TIENDA.precioMayor)} c/u` : "TOTAL", PAD + 48, y + 80);
   ctx.fillStyle = "#555"; ctx.font = F2(28); ctx.fillText(`${piezas} ${piezas === 1 ? "pieza" : "piezas"}`, PAD + 48, y + 130);
   ctx.fillStyle = "#000"; ctx.font = F1(120); ctx.textAlign = "right"; ctx.fillText(M(total()), W - PAD - 48, y + 145); ctx.textAlign = "left";
   y += 280;
