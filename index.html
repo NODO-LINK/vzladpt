@@ -17,7 +17,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Archivo:wght@400;500;600;700;800;900&family=Archivo+Narrow:wght@700&display=swap" rel="stylesheet">
 <style>
-  :root{--ease:cubic-bezier(.16,1,.3,1);--spring:cubic-bezier(.34,1.56,.64,1)}
+  :root{--ease:cubic-bezier(.16,1,.3,1);--spring:cubic-bezier(.34,1.56,.64,1);--ease-out:cubic-bezier(.23,1,.32,1);--drawer:cubic-bezier(.32,.72,0,1)}
   html,body{overflow-x:hidden}
   body{font-family:Archivo,system-ui,sans-serif;background:#000;color:#f2f2f2;-webkit-tap-highlight-color:transparent}
   ::selection{background:#fff;color:#000}
@@ -40,14 +40,15 @@
   #intro.fuera .arriba{transform:translateY(-100%)}#intro.fuera .abajo{transform:translateY(100%)}
   #intro.fuera .centro{opacity:0;transform:scale(.8)}
   #intro .centro{position:relative;z-index:2;text-align:center;transition:opacity .4s,transform .6s var(--ease)}
-  #intro img{width:110px;animation:introFlor 1.4s var(--ease) both}
-  @keyframes introFlor{from{transform:rotate(-200deg) scale(0);filter:blur(10px)}to{transform:none;filter:none}}
+  #intro img{width:110px;animation:introFlor .9s var(--ease-out) both}
+  @keyframes introFlor{from{transform:rotate(-90deg) scale(.6);opacity:0}to{transform:none;opacity:1}}
   #intro .letras span{display:inline-block;opacity:0;transform:translateY(100%);animation:sube .7s var(--ease) forwards}
   @keyframes sube{to{opacity:1;transform:none}}
 
   /* Aparecer al hacer scroll */
-  [data-r]{opacity:0;transform:translateY(40px) scale(.98);filter:blur(8px);transition:opacity .9s var(--ease),transform .9s var(--ease),filter .9s var(--ease);transition-delay:var(--d,0s)}
-  [data-r].in{opacity:1;transform:none;filter:none}
+  [data-r]{opacity:0;transform:translateY(12px);transition:opacity .45s var(--ease-out),transform .45s var(--ease-out);transition-delay:var(--d,0s)}
+  [data-r].in{opacity:1;transform:none}
+  @media (hover:hover) and (pointer:fine){[data-r]{filter:blur(6px);transition:opacity .5s var(--ease-out),transform .5s var(--ease-out),filter .5s var(--ease-out);transition-delay:var(--d,0s)}[data-r].in{filter:none}}
 
   /* Titular por palabras */
   .pal{display:inline-block;overflow:hidden;vertical-align:top;padding:.14em 0 .04em;margin-top:-.14em}
@@ -55,43 +56,54 @@
   .listo .pal>span{transform:none}
 
   /* Tarjetas con inclinación y brillo */
-  .tilt{transform-style:preserve-3d;transition:transform .5s var(--ease),border-color .3s;will-change:transform}
+  .tilt{transform-style:preserve-3d;transition:transform .5s var(--ease),border-color .3s}
+  @media (hover:hover) and (pointer:fine){.tilt{will-change:transform}}
+  @media (pointer:coarse){.tilt{transition:transform 160ms var(--ease-out),border-color .3s}}
   .tilt .brillo{position:absolute;inset:0;pointer-events:none;opacity:0;transition:opacity .4s;mix-blend-mode:soft-light;
     background:radial-gradient(500px circle at var(--gx,50%) var(--gy,50%),rgba(255,255,255,.55),transparent 40%);z-index:3}
-  .tilt:hover .brillo{opacity:1}
+  @media (hover:hover) and (pointer:fine){.tilt:hover .brillo{opacity:1}}
   .tilt:active{transform:scale(.97)}
   /* Cambio espalda → frente con círculo que sale del cursor */
   .revela{clip-path:circle(0% at var(--mx,50%) var(--my,50%));transition:clip-path .7s var(--ease)}
-  .tilt:hover .revela{clip-path:circle(150% at var(--mx,50%) var(--my,50%))}
-  .zoom{transition:transform 1.2s var(--ease)}.tilt:hover .zoom{transform:scale(1.06)}
+  .zoom{transition:transform 1.2s var(--ease)}
+  @media (hover:hover) and (pointer:fine){.tilt:hover .revela{clip-path:circle(150% at var(--mx,50%) var(--my,50%))}.tilt:hover .zoom{transform:scale(1.06)}}
+  @media (hover:none){.mas-btn{display:none!important}}
 
   /* Botones */
-  .btn{position:relative;overflow:hidden;isolation:isolate;transition:transform .4s var(--spring)}
+  .btn{position:relative;overflow:hidden;isolation:isolate;transition:transform 160ms var(--ease-out)}
   .btn::after{content:"";position:absolute;inset:0;background:linear-gradient(110deg,transparent 30%,rgba(255,255,255,.55) 50%,transparent 70%);transform:translateX(-120%);z-index:-1}
   .btn.bg-ac::after{background:linear-gradient(110deg,transparent 30%,rgba(0,0,0,.12) 50%,transparent 70%)}
-  .btn:hover::after,.btn.brilla::after{transition:transform .9s var(--ease);transform:translateX(120%)}
-  .btn:active{transform:scale(.95)}
+  .btn.brilla::after{transition:transform .9s var(--ease);transform:translateX(120%)}
+  @media (hover:hover) and (pointer:fine){.btn:hover::after{transition:transform .9s var(--ease);transform:translateX(120%)}}
+  .btn:active{transform:scale(.97)}
 
   /* Tallas */
-  .talla{border:1px solid #3a3a3a;transition:all .35s var(--spring)}
-  .talla.on{background:#fff;color:#0a0a0a;border-color:#fff;transform:scale(1.08)}
-  .talla:disabled{opacity:.25;text-decoration:line-through}
+  .talla{border:1px solid #3a3a3a;transition:background-color .15s ease,color .15s ease,border-color .15s ease,transform .16s var(--ease-out)}
+  .talla.on{background:#fff;color:#0a0a0a;border-color:#fff}
+  .talla:active{transform:scale(.97)}
+  .talla:disabled{opacity:.4;text-decoration:line-through}
+  /* 10) foco visible para teclado */
+  :focus-visible{outline:2px solid #fff;outline-offset:3px}
+  .campo:focus-visible{outline:none}
   .campo{font-size:16px;width:100%;background:rgba(255,255,255,.04);border:1px solid #2e2e2e;border-radius:.9rem;padding:.85rem 1rem;color:#f2f2f2;transition:border-color .3s,background .3s}
   .campo:focus{outline:none;border-color:#fff;background:rgba(255,255,255,.07)}
   select.campo option{background:#111}
 
   /* Panel (bottom sheet) */
-  #modal{transition:background .4s,backdrop-filter .4s;background:rgba(0,0,0,0);backdrop-filter:blur(0)}
+  #modal{transition:background-color .3s ease;background:rgba(0,0,0,0)}
   #modal.abierto{background:rgba(0,0,0,.6);backdrop-filter:blur(10px)}
-  #modalBox{transform:translateY(105%);transition:transform .6s var(--ease)}
+  #modalBox{transform:translateY(105%);transition:transform 420ms var(--drawer)}
   #modal.abierto #modalBox{transform:none}
-  @media (min-width:640px){#modalBox{transform:translateY(40px) scale(.94);opacity:0;transition:transform .6s var(--ease),opacity .4s}#modal.abierto #modalBox{opacity:1}}
+  #modal:not(.abierto) #modalBox{transition-duration:260ms}
+  @media (min-width:640px){#modalBox{transform:translateY(16px) scale(.97);opacity:0;transition:transform 300ms var(--ease-out),opacity 200ms ease}#modal.abierto #modalBox{opacity:1}#modal:not(.abierto) #modalBox{transition-duration:180ms}}
   #modalBox.arrastrando{transition:none}
 
   /* Carrusel 3D */
   #show{perspective:1400px;touch-action:pan-y}
   .carta{position:absolute;left:50%;top:50%;width:var(--cw);aspect-ratio:1;margin-left:calc(var(--cw)/-2);margin-top:calc(var(--cw)/-2);
-    transform-style:preserve-3d;transition:transform .9s var(--ease),opacity .6s,filter .6s;cursor:pointer}
+    transform-style:preserve-3d;transition:transform .6s var(--ease-out),opacity .3s;cursor:pointer}
+  @media (pointer:fine){.carta{transition:transform .6s var(--ease-out),opacity .3s,filter .4s}}
+  .carta::after{content:"";position:absolute;inset:0;border-radius:1.5rem;background:#000;opacity:var(--dim,0);pointer-events:none;transition:opacity .3s}
   .carta .giro{position:absolute;inset:0;transform-style:preserve-3d;transition:transform .9s var(--ease)}
   .carta.volteada .giro{transform:rotateY(180deg)}
   .carta .cara{position:absolute;inset:0;backface-visibility:hidden;-webkit-backface-visibility:hidden;border-radius:1.5rem;overflow:hidden;background:#fff;box-shadow:0 40px 80px -20px rgba(0,0,0,.8),0 0 0 1px rgba(255,255,255,.08)}
@@ -101,7 +113,7 @@
 
   /* Pestañas con indicador */
   #tabs button{position:relative;z-index:1;transition:color .4s}
-  #pill{position:absolute;top:0;left:0;height:100%;background:#fff;border-radius:9999px;transition:transform .6s var(--spring),width .6s var(--spring);z-index:0}
+  #pill{position:absolute;top:0;left:0;height:100%;background:#fff;border-radius:9999px;transition:transform 280ms var(--ease-out),width 280ms var(--ease-out);z-index:0}
 
   /* Cursor propio (solo ratón) */
   #cur,#curA{position:fixed;left:0;top:0;pointer-events:none;z-index:90;mix-blend-mode:difference;display:none}
@@ -111,7 +123,9 @@
   @media (pointer:fine){#cur{display:block}#curA{display:grid}}
 
   #barraP{position:fixed;top:0;left:0;height:2px;background:#fff;z-index:70;transform-origin:0 50%;transform:scaleX(0)}
-  #header{transition:transform .5s var(--ease)}#header.oculto{transform:translateY(-100%)}
+  #header{transition:transform .5s var(--ease),background-color .3s}#header.oculto{transform:translateY(-100%)}
+  #header.solido{background:rgba(0,0,0,.6);backdrop-filter:blur(16px)}
+  @media (pointer:coarse){#header.solido{background:rgba(0,0,0,.92);backdrop-filter:none}}
   .pop{animation:pop .5s var(--spring)}@keyframes pop{50%{transform:scale(1.5)}}
   .flota{animation:flota 6s ease-in-out infinite}@keyframes flota{50%{transform:translateY(-14px) rotate(4deg)}}
   .gira{animation:gira 40s linear infinite}@keyframes gira{to{transform:rotate(360deg)}}
@@ -123,7 +137,7 @@
     #modalBox{background:#0d0d0d}
     #tabs{background:#000}
   }
-  @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}[data-r]{opacity:1;transform:none;filter:none}.pal>span{transform:none}}
+  @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition-property:opacity,color,background-color,border-color!important;transition-duration:150ms!important}[data-r]{opacity:1;transform:none;filter:none}.pal>span{transform:none}#modalBox{transform:none!important}#modal:not(.abierto) #modalBox{opacity:0}}
 </style>
 </head>
 <body>
@@ -136,9 +150,9 @@
 <div id="intro" aria-hidden="true">
   <div class="mitad arriba"></div><div class="mitad abajo"></div>
   <div class="centro">
-    <img src="assets/flor.png" alt="">
+    <img src="assets/flor-256.png" alt="">
     <p class="letras cond text-3xl font-black mt-5 tracking-tight" id="introTxt"></p>
-    <p class="text-xs text-neutral-500 mt-2 tracking-[.4em]"><span id="introN">0</span>%</p>
+    <p class="text-xs text-neutral-400 mt-2 tracking-[.4em]"><span id="introN">0</span>%</p>
   </div>
 </div>
 
@@ -241,7 +255,7 @@ const MAYOR = [
 <header id="header" class="fixed top-0 inset-x-0 z-30">
   <div class="max-w-6xl mx-auto px-4 h-16 flex items-center justify-between">
     <a href="#" onclick="ir('');scrollTo({top:0,behavior:'smooth'});return false" data-mag class="flex items-center gap-2 cond text-xl font-black tracking-tight">
-      <img src="assets/flor-256.png" alt="" class="w-9 h-9 object-contain gira">Venezuela<span class="text-neutral-500">Dept</span></a>
+      <img src="assets/flor-256.png" alt="" class="w-9 h-9 object-contain gira">Venezuela<span class="text-neutral-400">Dept</span></a>
     <div class="flex items-center gap-2">
       <button onclick="ir('mayor')" data-mag class="hidden sm:block text-sm font-semibold px-4 py-2 text-neutral-300 hover:text-white">Al mayor</button>
       <button id="btnPedido" onclick="abrirCarrito()" data-mag class="btn relative flex items-center gap-2 bg-white text-black rounded-full px-4 py-2.5 text-sm font-bold">
@@ -269,7 +283,7 @@ const MAYOR = [
     <div id="show" class="relative h-[360px] sm:h-[520px]" style="--cw:min(68vw,300px)"></div>
     <div class="text-center -mt-2 sm:-mt-6 relative z-10">
       <p id="showNombre" class="cond text-2xl font-black transition-all"></p>
-      <p class="text-sm text-neutral-400 mt-1"><span id="showPrecio"></span> · <button onclick="voltearActual()" class="underline underline-offset-4">ver <span id="showLado">delante</span></button> · <button onclick="ir('p/'+PRENDAS[sIdx].id)" class="underline underline-offset-4 text-white">comprar</button></p>
+      <p class="text-sm text-neutral-400 mt-1"><span id="showPrecio"></span> · <button onclick="voltearActual()" class="inline-block py-3 underline underline-offset-4">ver <span id="showLado">delante</span></button> · <button onclick="ir('p/'+PRENDAS[sIdx].id)" class="inline-block py-3 underline underline-offset-4 text-white">comprar</button></p>
       <div id="showPuntos" class="flex justify-center gap-1.5 mt-3"></div>
     </div>
   </div>
@@ -288,13 +302,13 @@ const MAYOR = [
 
   <section id="secColecciones" class="relative mt-10 mb-20">
     <p class="hidden sm:block absolute -top-10 right-0 cond text-[14rem] font-black leading-none outline-txt pointer-events-none select-none" data-par=".15" aria-hidden="true">VOL</p>
-    <p class="text-[11px] font-bold uppercase tracking-[.35em] text-neutral-500">Colecciones</p>
+    <p class="text-[11px] font-bold uppercase tracking-[.35em] text-neutral-400">Colecciones</p>
     <h2 data-scr class="cond text-5xl sm:text-7xl font-black mt-2 mb-8">Volúmenes</h2>
     <div id="gridColecciones" class="relative grid gap-3 sm:gap-5 grid-cols-2 lg:grid-cols-3"></div>
   </section>
 
   <section id="secPrendas" class="mb-24">
-    <p class="text-[11px] font-bold uppercase tracking-[.35em] text-neutral-500"><span id="nPiezas"></span> diseños</p>
+    <p class="text-[11px] font-bold uppercase tracking-[.35em] text-neutral-400"><span id="nPiezas"></span> diseños</p>
     <h2 id="tituloPrendas" data-scr class="cond text-5xl sm:text-7xl font-black mt-2 mb-8">Piezas</h2>
     <p id="subPrendas" class="text-sm text-neutral-400 -mt-5 mb-7"></p>
     <div id="gridPrendas" class="grid gap-3 sm:gap-5 grid-cols-2 lg:grid-cols-3"></div>
@@ -315,7 +329,7 @@ const MAYOR = [
 <footer class="relative border-t border-white/10 pt-16 pb-28 overflow-hidden text-center">
   <img src="assets/flor.png" alt="" onclick="florTap(event)" class="w-20 mx-auto mb-4 cursor-pointer flota">
   <p class="cond font-black leading-none text-[12vw] sm:text-[9rem] outline-txt hover:text-white transition-colors duration-700 select-none">VenezuelaDept</p>
-  <p class="mt-4 text-sm text-neutral-500">Clothing Departement · Based in Venezuela 🇻🇪</p>
+  <p class="mt-4 text-sm text-neutral-400">Clothing Departement · Based in Venezuela 🇻🇪</p>
   <p id="ig" class="mt-2 text-sm"></p>
   <button onclick="ir('pago')" class="mt-5 text-sm font-bold border border-white/25 rounded-full px-5 py-2.5 hover:bg-white hover:text-black transition-colors">Reportar un pago</button>
 </footer>
@@ -332,7 +346,7 @@ const MAYOR = [
   <div id="modalBox" style="padding-bottom:env(safe-area-inset-bottom)" class="bg-[#0d0d0d]/95 backdrop-blur-2xl border border-white/10 w-full sm:max-w-lg max-h-[92dvh] overflow-y-auto overscroll-contain rounded-t-[1.75rem] sm:rounded-[1.75rem]"></div>
 </div>
 
-<div id="toast" class="whitespace-nowrap fixed top-20 left-1/2 z-50 bg-white text-black text-sm font-bold px-5 py-2.5 rounded-full shadow-2xl pointer-events-none" style="transform:translate(-50%,-150%);opacity:0;transition:transform .6s var(--spring),opacity .3s"></div>
+<div id="toast" role="status" aria-live="polite" class="whitespace-nowrap fixed top-20 left-1/2 z-50 bg-white text-black text-sm font-bold px-5 py-2.5 rounded-full shadow-2xl pointer-events-none" style="transform:translate(-50%,-150%);opacity:0;transition:transform .6s var(--spring),opacity .3s"></div>
 
 </div>
 
@@ -369,7 +383,7 @@ function galeria(p) {
     ${fs.map((f,i) => `<img src="${esc(f)}" alt="${esc(p.nombre)} ${i?'espalda':'frente'}" class="w-full shrink-0 snap-center aspect-square object-cover">`).join("")}</div>
     <div class="absolute bottom-3 inset-x-0 flex justify-center"><div class="relative flex bg-black/10 backdrop-blur rounded-full p-1">
       <span id="galPill" class="absolute top-1 bottom-1 left-1 w-[calc(50%-4px)] bg-black rounded-full transition-transform duration-500" style="transition-timing-function:var(--spring)"></span>
-      ${fs.map((_,i) => `<button onclick="galIr(${i})" data-gp="${i}" class="gp relative z-10 w-20 text-xs font-bold py-1.5 rounded-full transition-colors ${i?'text-black':'text-white'}">${i?'Detrás':'Delante'}</button>`).join("")}</div></div></div>`;
+      ${fs.map((_,i) => `<button onclick="galIr(${i})" data-gp="${i}" class="gp relative z-10 w-20 text-xs font-bold py-2.5 rounded-full transition-colors ${i?'text-black':'text-white'}">${i?'Detrás':'Delante'}</button>`).join("")}</div></div></div>`;
 }
 function galIr(i) { const g = $("#gal"); g.scrollTo({left: g.clientWidth*i, behavior:"smooth"}); }
 function galPunto(g) {
@@ -398,7 +412,8 @@ function render() {
   $("#ig").innerHTML = TIENDA.instagram ? `<a class="underline" target="_blank" href="https://instagram.com/${esc(TIENDA.instagram)}">@${esc(TIENDA.instagram)}</a>` : "";
 
   const cats = ["Todo", "Colecciones", ...CORTES.map(c => c.tab)];
-  $("#tabs").innerHTML = `<span id="pill"></span>` + cats.map(c => `<button onclick="filtrar('${esc(c)}')" data-tab="${esc(c)}" class="shrink-0 px-4 py-2 rounded-full text-sm font-bold ${filtro===c?'text-black':'text-neutral-300'}">${esc(c)}</button>`).join("");
+  if (!$("#tabs").dataset.hecho) { $("#tabs").dataset.hecho = 1; $("#tabs").innerHTML = `<span id="pill"></span>` + cats.map(c => `<button onclick="filtrar('${esc(c)}')" data-tab="${esc(c)}" class="shrink-0 px-4 py-2 rounded-full text-sm font-bold ${filtro===c?'text-black':'text-neutral-300'}">${esc(c)}</button>`).join(""); }
+  $$("#tabs button").forEach(b => { b.classList.toggle("text-black", b.dataset.tab === filtro); b.classList.toggle("text-neutral-300", b.dataset.tab !== filtro); });
   requestAnimationFrame(moverPill);
 
   $("#secColecciones").style.display = (filtro === "Todo" || filtro === "Colecciones") ? "" : "none";
@@ -407,14 +422,14 @@ function render() {
   $("#subPrendas").textContent = cf ? `Todos los diseños en corte ${cf.nombre} · ${M(cf.precio)} c/u` : "Cada diseño viene en " + CORTES.map(c => c.nombre).join(", ").replace(/, ([^,]*)$/, " o $1");
 
   $("#gridColecciones").innerHTML = COLECCIONES.map((c, k) => {
-    if (c.pronto) return `<button data-r style="--d:${k*.1}s" data-cur="Pronto" onclick="ir('c/${c.id}')" class="tilt relative text-left rounded-[1.5rem] overflow-hidden border border-white/10 bg-[#0b0b0b] p-4 sm:p-6 lg:min-h-[100%]">
+    if (c.pronto) return `<button data-r style="--d:${k*.05}s" data-cur="Pronto" onclick="ir('c/${c.id}')" class="tilt relative text-left rounded-[1.5rem] overflow-hidden border border-white/10 bg-[#0b0b0b] p-4 sm:p-6 lg:min-h-[100%]">
       <span class="brillo"></span>
       <img src="assets/flor.png" alt="" class="absolute -right-6 -bottom-6 w-24 opacity-[.08] gira">
       <p class="cond text-4xl sm:text-6xl font-black outline-txt leading-none">${esc(c.nombre)}</p>
-      <p class="text-[10px] uppercase tracking-[.25em] text-neutral-500 mt-3">Próximamente</p>
+      <p class="text-[10px] uppercase tracking-[.25em] text-neutral-400 mt-3">Próximamente</p>
       <span class="inline-block mt-3 text-xs font-bold bg-white text-black rounded-full px-3 py-1.5">Avísame</span></button>`;
     const suma = precioColNormal(c, cf?.id || "oversize"), precio = precioCol(c, cf?.id || "oversize"), ahorro = suma - precio;
-    return `<button data-r style="--d:${k*.1}s" data-cur="Abrir" onclick="ir('c/${c.id}')" class="tilt relative text-left rounded-[1.75rem] overflow-hidden border border-white/10 bg-[#0d0d0d] col-span-2 lg:col-span-1 hover:border-white/40">
+    return `<button data-r style="--d:${k*.05}s" data-cur="Abrir" onclick="ir('c/${c.id}')" class="tilt relative text-left rounded-[1.75rem] overflow-hidden border border-white/10 bg-[#0d0d0d] col-span-2 lg:col-span-1 hover:border-white/40">
       <span class="brillo"></span>
       <div class="relative overflow-hidden">${img(c, "aspect-[16/11]", "zoom")}
         ${ahorro > 0 ? `<span class="absolute top-4 left-4 bg-black text-white text-xs font-black px-3 py-1.5 rounded-full">Ahorras ${M(ahorro)}</span>` : ""}
@@ -422,8 +437,8 @@ function render() {
       <div class="p-5"><h3 class="cond text-4xl font-black">${esc(c.nombre)}</h3>
         <p class="text-sm text-neutral-400 mt-1">${esc(c.desc)}</p>
         <p class="mt-4 flex items-baseline gap-2"><span class="text-3xl font-black">${M(precio)}</span>
-          ${ahorro > 0 ? `<span class="text-sm text-neutral-500 line-through">${M(suma)}</span>` : ""}
-          <span class="text-xs text-neutral-500 ml-auto">${c.prendas.length} piezas</span></p></div></button>`;
+          ${ahorro > 0 ? `<span class="text-sm text-neutral-400 line-through">${M(suma)}</span>` : ""}
+          <span class="text-xs text-neutral-400 ml-auto">${c.prendas.length} piezas</span></p></div></button>`;
   }).join("");
 
   const vols = [...new Set(PRENDAS.map(p => p.vol))];
@@ -433,18 +448,18 @@ function render() {
       <button onclick="ir('c/${COLECCIONES.find(c => c.nombre === v)?.id}${cf ? '/' + cf.id : ''}')" class="text-xs sm:text-sm font-bold underline underline-offset-4 pb-2">${lista.length} diseños · llevar todo →</button></div>` +
     lista.map((p, k) => {
     const agotado = p.tallas.every(t => (p.agotadas || []).includes(t));
-    return `<button data-r style="--d:${(k%3)*.08}s" data-cur="Ver" onclick="ir('p/${p.id}${cf ? '/' + cf.id : ''}')" class="tilt group relative text-left rounded-[1.5rem] overflow-hidden border border-white/10 bg-[#0d0d0d] hover:border-white/40 ${agotado?'opacity-40':''}">
+    return `<button data-r style="--d:${(k%3)*.05}s" data-cur="Ver" onclick="ir('p/${p.id}${cf ? '/' + cf.id : ''}')" class="tilt group relative text-left rounded-[1.5rem] overflow-hidden border border-white/10 bg-[#0d0d0d] hover:border-white/40 ${agotado?'opacity-40':''}">
       <span class="brillo"></span>
       <div class="relative overflow-hidden">${imgCard(p)}
         <span class="absolute top-3 left-3 bg-black/80 text-white text-[10px] font-black uppercase tracking-widest px-2.5 py-1 rounded-full">${String(k+1).padStart(2,"0")}</span>
         ${agotado?'<span class="absolute top-3 right-3 bg-white text-black text-xs font-bold px-2 py-1 rounded-full">Agotado</span>':''}
-        <span class="absolute bottom-3 right-3 bg-white text-black w-9 h-9 rounded-full grid place-items-center text-lg font-black translate-y-14 group-hover:translate-y-0 transition-transform duration-500" style="transition-timing-function:var(--spring)">+</span></div>
-      <div class="p-3 sm:p-4"><p class="text-[10px] uppercase tracking-[.25em] text-neutral-500">${esc(cf ? cf.nombre : p.vol)}</p>
+        <span class="mas-btn absolute bottom-3 right-3 bg-white text-black w-9 h-9 rounded-full grid place-items-center text-lg font-black translate-y-14 group-hover:translate-y-0 transition-transform duration-500" style="transition-timing-function:var(--spring)">+</span></div>
+      <div class="p-3 sm:p-4"><p class="text-[10px] uppercase tracking-[.25em] text-neutral-400">${esc(cf ? cf.nombre : p.vol)}</p>
         <p class="cond text-lg sm:text-xl font-black leading-tight mt-0.5">${esc(p.nombre.split(" · ")[0])}</p>
-        <p class="mt-1 flex items-center justify-between"><span class="font-black">${M(cf ? cf.precio : Math.min(...CORTES.map(c => c.precio)))}</span><span class="text-xs text-neutral-500">${esc(p.nombre.split(" · ")[1]||"")}</span></p></div></button>`;
+        <p class="mt-1 flex items-center justify-between"><span class="font-black">${M(cf ? cf.precio : Math.min(...CORTES.map(c => c.precio)))}</span><span class="text-xs text-neutral-400">${esc(p.nombre.split(" · ")[1]||"")}</span></p></div></button>`;
   }).join(""); }).join("");
 
-  $("#gridMayor").innerHTML = MAYOR.map((m, k) => `<button data-r style="--d:${k*.08}s" onclick="ir('mayor/${m.id}')" class="tilt relative text-left rounded-2xl border border-white/10 bg-black/50 p-4 sm:p-5 overflow-hidden hover:border-white/40">
+  $("#gridMayor").innerHTML = MAYOR.map((m, k) => `<button data-r style="--d:${k*.05}s" onclick="ir('mayor/${m.id}')" class="tilt relative text-left rounded-2xl border border-white/10 bg-black/50 p-4 sm:p-5 overflow-hidden hover:border-white/40">
     <span class="brillo"></span><p class="text-xl sm:text-2xl">${m.icono}</p><p class="font-black text-sm sm:text-lg leading-tight mt-2">${esc(m.titulo)}</p><p class="hidden sm:block text-sm text-neutral-400 mt-1">${esc(m.texto)}</p></button>`).join("");
   pintarCarrito();
   observar();
@@ -486,7 +501,7 @@ function abrirModal(html) {
 function cerrarModal() {
   const m = $("#modal"); if (m.classList.contains("hidden")) return;
   m.classList.remove("abierto"); document.body.classList.remove("no-scroll");
-  clearTimeout(tCierre); tCierre = setTimeout(() => m.classList.add("hidden"), QUIETO ? 0 : 450);
+  clearTimeout(tCierre); tCierre = setTimeout(() => m.classList.add("hidden"), QUIETO ? 160 : 280);
 }
 function cerrar() { if (location.hash) history.pushState("", document.title, location.pathname + location.search); cerrarModal(); }
 document.addEventListener("keydown", e => { if (e.key === "Escape") cerrar(); });
@@ -494,9 +509,10 @@ document.addEventListener("keydown", e => { if (e.key === "Escape") cerrar(); })
 function activarArrastre() {
   const box = $("#modalBox"), asa = box.querySelector(".asa"); if (!asa) return;
   let y0 = null, dy = 0;
-  asa.onpointerdown = e => { if (innerWidth >= 640) return; y0 = e.clientY; dy = 0; box.classList.add("arrastrando"); asa.setPointerCapture(e.pointerId); };
+  let t0 = 0;
+  asa.onpointerdown = e => { if (innerWidth >= 640) return; y0 = e.clientY; dy = 0; t0 = Date.now(); box.classList.add("arrastrando"); asa.setPointerCapture(e.pointerId); };
   asa.onpointermove = e => { if (y0 === null) return; dy = Math.max(0, e.clientY - y0); box.style.transform = `translateY(${dy}px)`; };
-  asa.onpointerup = asa.onpointercancel = () => { if (y0 === null) return; y0 = null; box.classList.remove("arrastrando"); box.style.transform = ""; if (dy > 110) { vibrar(10); cerrar(); } };
+  asa.onpointerup = asa.onpointercancel = () => { if (y0 === null) return; y0 = null; box.classList.remove("arrastrando"); box.style.transform = ""; if (dy > 110 || dy / Math.max(1, Date.now() - t0) > .11) { vibrar(10); cerrar(); } };
 }
 const cabecera = t => `<div class="asa sticky top-0 bg-[#0d0d0d]/90 backdrop-blur-xl z-10 px-4 pt-2 pb-3 border-b border-white/10 touch-none">
   <div class="w-10 h-1 rounded-full bg-white/25 mx-auto mb-2 sm:hidden"></div>
@@ -526,7 +542,7 @@ function colorElegido(g, porDefecto) {
   const t = (document.getElementById("otro-" + g).value || "").trim().replace(/\s+/g, " ");
   return /^[A-Za-zÁÉÍÓÚÑÜáéíóúñü ]{2,20}$/.test(t) ? t[0].toUpperCase() + t.slice(1).toLowerCase() : null;
 }
-function elegirTalla(b) { $$(`[data-g="${b.dataset.g}"]`).forEach(x => x.classList.remove("on")); b.classList.add("on"); vibrar(6); }
+function elegirTalla(b) { $$(`[data-g="${b.dataset.g}"]`).forEach(x => { x.classList.remove("on"); x.setAttribute("aria-pressed", "false"); }); b.classList.add("on"); b.setAttribute("aria-pressed", "true"); vibrar(6); }
 const tallaDe = g => document.querySelector(`[data-g="${g}"].on`)?.dataset.t;
 function unica(p) { const d = p.tallas.filter(t => !(p.agotadas||[]).includes(t)); return d.length === 1 ? d[0] : null; }
 
@@ -534,11 +550,11 @@ function verPrenda(id, corte) {
   const p = P(id), sel = CORTES.find(c => c.id === corte)?.id || corteDeTab(filtro)?.id || "";
   abrirModal(`${cabecera(esc(p.nombre))}${galeria(p)}
     <div class="p-5">
-      <p class="text-[11px] uppercase tracking-[.3em] text-neutral-500">${esc([p.vol, p.cat].filter(Boolean).join(" · "))}</p>
+      <p class="text-[11px] uppercase tracking-[.3em] text-neutral-400">${esc([p.vol, p.cat].filter(Boolean).join(" · "))}</p>
       <p class="mt-1 flex items-baseline gap-2"><span id="precioFicha" class="text-4xl font-black">${M(precioCorte(sel || "oversize"))}</span></p>
       <p class="mt-2 text-xs font-bold inline-block bg-white text-black rounded-full px-3 py-1.5">${esMayor(1) ? `Precio al mayor: ${M(TIENDA.precioMayor)} c/u en tu pedido` : `Desde ${TIENDA.minimoMayor} piezas (variadas): ${M(TIENDA.precioMayor)} c/u`}</p>
       ${p.desc?`<p class="text-sm text-neutral-400 mt-2">${esc(p.desc)}</p>`:''}
-      <p class="text-sm font-bold mt-6 mb-2">¿Cómo la quieres? <span class="text-neutral-500 font-normal">· mismo diseño, tú eliges la prenda</span></p>
+      <p class="text-sm font-bold mt-6 mb-2">¿Cómo la quieres? <span class="text-neutral-400 font-normal">· mismo diseño, tú eliges la prenda</span></p>
       <div class="flex flex-wrap gap-2">${botonesCorte("k", sel, "precioFicha.textContent=M(precioCorte(this.dataset.t))")}</div>
       <p class="text-sm font-bold mt-6 mb-2">Color</p>
       <div class="flex flex-wrap gap-2">${botonesColor("col", colorBase(p))}</div>
@@ -568,7 +584,7 @@ function verColeccion(id, corte) {
   const c = COLECCIONES.find(x => x.id === id), piezas = c.prendas.map(P).filter(Boolean);
   const sel = CORTES.find(x => x.id === corte)?.id || corteDeTab(filtro)?.id || "", suma = precioColNormal(c, sel || "oversize"), precio = precioCol(c, sel || "oversize");
   if (c.pronto) return abrirModal(`${cabecera(esc(c.nombre))}<div class="p-8 text-center">
-    <img src="assets/flor.png" alt="" class="w-28 mx-auto mb-4 flota"><p class="cond text-4xl font-black">Próximamente</p>
+    <img src="assets/flor-256.png" alt="" class="w-28 mx-auto mb-4 flota"><p class="cond text-4xl font-black">Próximamente</p>
     <p class="text-neutral-400 mt-2">El ${esc(c.nombre)} todavía no sale. Escríbenos y te avisamos primero.</p>
     <button onclick="abrirWA('🔔 Hola, quiero que me avisen cuando salga el *${esc(c.nombre)}* de ${TIENDA.nombre}.')" class="btn brilla mt-6 w-full bg-ac rounded-2xl py-4 font-black">Avísame por WhatsApp</button>
     <button onclick="ir('c/vol1')" class="mt-2 w-full text-sm text-neutral-400 py-2">Ver Vol. 1</button></div>`);
@@ -576,21 +592,21 @@ function verColeccion(id, corte) {
     <div class="p-5">
       <p class="text-sm text-neutral-400">${esc(c.desc)}</p>
       <p class="mt-3 flex items-baseline gap-2 flex-wrap"><span id="pCol" class="text-4xl font-black">${M(precio)}</span>
-        <span class="text-sm text-neutral-500">${piezas.length} piezas${piezas.length >= TIENDA.minimoMayor ? ` · precio al mayor ${M(TIENDA.precioMayor)} c/u` : ""}</span>
+        <span class="text-sm text-neutral-400">${piezas.length} piezas${piezas.length >= TIENDA.minimoMayor ? ` · precio al mayor ${M(TIENDA.precioMayor)} c/u` : ""}</span>
         ${suma>precio?`<span class="bg-white text-black text-xs font-black px-2 py-1 rounded-full">Ahorras ${M(suma-precio)}</span>`:''}</p>
       <p class="text-sm font-bold mt-6">Elige el corte y la talla de cada pieza</p>
-      <div class="flex flex-wrap items-center gap-1.5 mt-2"><span class="text-xs text-neutral-500 mr-1">Todas en:</span>${CORTES.map(k => `<button onclick="todasCorte('${c.id}','${k.id}')" class="text-xs border border-white/20 rounded-full px-2.5 py-1 hover:bg-white hover:text-black transition-colors">${esc(k.nombre)}</button>`).join("")}</div>
+      <div class="flex flex-wrap items-center gap-1.5 mt-2"><span class="text-xs text-neutral-400 mr-1">Todas en:</span>${CORTES.map(k => `<button onclick="todasCorte('${c.id}','${k.id}')" class="text-xs border border-white/20 rounded-full px-3 py-2 hover:bg-white hover:text-black transition-colors">${esc(k.nombre)}</button>`).join("")}</div>
       <div class="mt-3 space-y-3">${piezas.map((p,i) => `
         <div class="flex gap-3 bg-white/[.03] border border-white/5 rounded-2xl p-2.5"><div class="w-16 sm:w-20 shrink-0 rounded-xl overflow-hidden self-start">${img(mini(p), "aspect-square")}</div>
           <div class="flex-1 min-w-0"><p class="text-sm font-bold">${esc(p.nombre)}</p>
-            <p class="text-[10px] uppercase tracking-widest text-neutral-500 mt-2 mb-1">Corte</p>
+            <p class="text-[10px] uppercase tracking-widest text-neutral-400 mt-2 mb-1">Corte</p>
             <div class="flex flex-wrap gap-1.5">${CORTES.map(k => `<button data-g="k${i}" data-t="${k.id}" onclick="elegirTalla(this);recalcCol('${c.id}')" class="talla ${sel===k.id?'on':''} px-2.5 py-1.5 rounded-lg text-xs font-bold">${esc(k.nombre)}</button>`).join("")}</div>
-            <p class="text-[10px] uppercase tracking-widest text-neutral-500 mt-2 mb-1">Color</p>
+            <p class="text-[10px] uppercase tracking-widest text-neutral-400 mt-2 mb-1">Color</p>
             <div class="flex flex-wrap gap-1.5">${botonesColor("col" + i, colorBase(p), true)}</div>
-            <p class="text-[10px] uppercase tracking-widest text-neutral-500 mt-2 mb-1">Talla</p>
+            <p class="text-[10px] uppercase tracking-widest text-neutral-400 mt-2 mb-1">Talla</p>
             <div class="flex flex-wrap gap-1.5">${botonesTalla(p, "c"+i, unica(p))}</div></div></div>`).join("")}</div>
       <button id="btnCol" onclick="agregarColeccion('${c.id}')" class="btn brilla w-full mt-7 bg-ac rounded-2xl py-4 font-black">Llevar colección completa · ${M(precio)}</button>
-      <p class="text-center text-xs text-neutral-500 mt-4">¿Solo quieres una pieza? Tócala para comprarla por separado:</p>
+      <p class="text-center text-xs text-neutral-400 mt-4">¿Solo quieres una pieza? Tócala para comprarla por separado:</p>
       <div class="flex gap-2 mt-2 flex-wrap justify-center">${piezas.map(p=>`<button onclick="ir('p/${p.id}')" class="text-xs border border-white/20 rounded-full px-3 py-1.5 hover:bg-white hover:text-black transition-colors">${esc(p.nombre)}</button>`).join("")}</div>
       <button onclick="compartir('c/${c.id}', '${esc(c.nombre)}')" class="w-full mt-4 text-sm text-neutral-400 py-2">Compartir esta colección ↗</button>
     </div>`);
@@ -626,8 +642,8 @@ function verMayor(tipo) {
   abrirModal(`${cabecera("Cotización al mayor")}
     <form onsubmit="enviarMayor(event)" class="p-5 space-y-5">
       <div><p class="text-sm font-bold mb-2">¿Qué necesitas?</p>
-        <div class="grid grid-cols-2 gap-2">${MAYOR.map(m => `<label class="cursor-pointer"><input type="radio" name="tipo" value="${esc(m.titulo)}" ${m===sel?'checked':''} class="peer hidden">
-          <div class="peer-checked:border-white peer-checked:bg-white peer-checked:text-black border border-white/15 rounded-2xl p-3 text-sm font-bold h-full transition-all duration-300">${m.icono} ${esc(m.titulo)}</div></label>`).join("")}</div></div>
+        <div class="grid grid-cols-2 gap-2">${MAYOR.map(m => `<label class="cursor-pointer"><input type="radio" name="tipo" value="${esc(m.titulo)}" ${m===sel?'checked':''} class="peer sr-only">
+          <div class="peer-focus-visible:outline peer-focus-visible:outline-2 peer-focus-visible:outline-offset-2 peer-focus-visible:outline-white peer-checked:border-white peer-checked:bg-white peer-checked:text-black border border-white/15 rounded-2xl p-3 text-sm font-bold h-full transition-all duration-300">${m.icono} ${esc(m.titulo)}</div></label>`).join("")}</div></div>
       <div><p class="text-sm font-bold mb-2">Prendas</p><div class="grid grid-cols-2 gap-2">${chk}</div></div>
       <div class="grid grid-cols-2 gap-3">
         <div><p class="text-sm font-bold mb-2">Cantidad total</p><input name="cantidad" type="number" min="${TIENDA.minimoMayor}" max="100000" required placeholder="Mín. ${TIENDA.minimoMayor}" class="campo" oninput="estimadoMayor(this.value)"></div>
@@ -642,7 +658,7 @@ function verMayor(tipo) {
       <input name="empresa" placeholder="Marca / empresa / colegio o universidad" class="campo">
       <input name="ciudad" value="${esc(d.ciudad)}" placeholder="Ciudad" class="campo">
       <textarea name="nota" rows="3" placeholder="Cuéntanos tu idea (diseño, referencias, presupuesto…)" class="campo"></textarea>
-      <p class="text-xs text-neutral-500">Si tienes el logo o diseño, envíalo en el chat de WhatsApp después de mandar la solicitud.</p>
+      <p class="text-xs text-neutral-400">Si tienes el logo o diseño, envíalo en el chat de WhatsApp después de mandar la solicitud.</p>
       <button class="btn brilla w-full bg-white text-black rounded-2xl py-4 font-black flex items-center justify-center gap-2">${icoWA} Pedir cotización por WhatsApp</button>
     </form>`);
 }
@@ -690,20 +706,20 @@ function mover(k, d) { carrito[k].cant += d; if (carrito[k].cant < 1) carrito.sp
 const icoWA = `<svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor"><path d="M12 2a10 10 0 0 0-8.6 15.1L2 22l5-1.3A10 10 0 1 0 12 2zm5.3 14.1c-.2.6-1.3 1.2-1.8 1.2-.5.1-1 .2-3.3-.7-2.8-1.1-4.5-3.9-4.7-4.1-.1-.2-1.1-1.5-1.1-2.8s.7-2 1-2.3c.2-.3.5-.3.7-.3h.5c.2 0 .4 0 .6.5l.8 2c.1.2.1.4 0 .5l-.4.6-.4.4c-.1.1-.3.3-.1.6.2.3.8 1.3 1.7 2.1 1.2 1 2.1 1.3 2.4 1.5.3.1.5.1.6-.1l.9-1.1c.2-.3.4-.2.6-.1l1.9.9c.3.1.5.2.5.3.1.2.1.7-.1 1.3z"/></svg>`;
 
 function verCarrito() {
-  if (!carrito.length) return abrirModal(`${cabecera("Tu pedido")}<div class="p-10 text-center text-neutral-400"><img src="assets/flor.png" alt="" class="w-20 mx-auto mb-4 opacity-40 flota">Tu pedido está vacío.<br><button onclick="cerrar()" class="btn mt-5 bg-ac rounded-full px-6 py-3 font-bold">Ver catálogo</button></div>`);
+  if (!carrito.length) return abrirModal(`${cabecera("Tu pedido")}<div class="p-10 text-center text-neutral-400"><img src="assets/flor-256.png" alt="" class="w-20 mx-auto mb-4 opacity-40 flota">Tu pedido está vacío.<br><button onclick="cerrar()" class="btn mt-5 bg-ac rounded-full px-6 py-3 font-bold">Ver catálogo</button></div>`);
   const d = JSON.parse(localStorage.getItem("vd_cliente") || "{}");
   const opt = (arr, v) => arr.map(x => `<option ${x===v?'selected':''}>${esc(x)}</option>`).join("");
   abrirModal(`${cabecera("Tu pedido")}
     <div class="p-4 space-y-2">${carrito.map((i,k) => { const l = linea(i); return `
       <div class="flex gap-3 bg-white/[.04] border border-white/5 rounded-2xl p-2"><div class="w-16 shrink-0 rounded-xl overflow-hidden">${img(mini(l.item), "aspect-square")}</div>
-        <div class="flex-1 min-w-0"><p class="text-sm font-bold">${i.tipo==='c'?'◆ ':''}${esc(l.nombre)}</p><p class="text-xs text-neutral-500">${esc(l.det)}</p>
+        <div class="flex-1 min-w-0"><p class="text-sm font-bold">${i.tipo==='c'?'◆ ':''}${esc(l.nombre)}</p><p class="text-xs text-neutral-400">${esc(l.det)}</p>
           <div class="flex items-center justify-between mt-1"><span class="font-black">${M(l.precio*i.cant)}</span>
-            <div class="flex items-center border border-white/20 rounded-xl"><button onclick="mover(${k},-1)" class="w-9 h-9">−</button><span class="w-6 text-center text-sm font-black">${i.cant}</span><button onclick="mover(${k},1)" class="w-9 h-9">+</button></div></div></div></div>`; }).join("")}
+            <div class="flex items-center border border-white/20 rounded-xl"><button onclick="mover(${k},-1)" class="w-11 h-11">−</button><span class="w-6 text-center text-sm font-black">${i.cant}</span><button onclick="mover(${k},1)" class="w-11 h-11">+</button></div></div></div></div>`; }).join("")}
       ${(() => { const n = piezasCarrito(), m = TIENDA.minimoMayor, ok = n >= m;
         return `<div class="rounded-2xl ${ok ? 'bg-white text-black' : 'bg-white/[.06] border border-white/10'} p-3 mt-2">
           <p class="text-sm font-bold">${ok ? `✓ Precio al mayor aplicado: ${M(TIENDA.precioMayor)} c/u` : `Te ${m - n === 1 ? "falta 1 pieza" : `faltan ${m - n} piezas`} para el precio al mayor (${M(TIENDA.precioMayor)} c/u)`}</p>
           <div class="h-1.5 rounded-full ${ok ? 'bg-black/15' : 'bg-white/10'} mt-2 overflow-hidden"><div class="h-full rounded-full ${ok ? 'bg-black' : 'bg-white'}" style="width:${Math.min(100, n / m * 100)}%"></div></div></div>`; })()}
-      <div class="flex justify-between items-baseline pt-3"><span class="text-neutral-400">Total · ${piezasCarrito()} piezas</span><span class="text-right"><span class="text-3xl font-black block">${M(total())}</span>${tasaBCV ? `<span class="text-sm font-bold text-neutral-300">${enBs(total())}</span><span class="block text-[11px] text-neutral-500">tasa BCV ${tasaBCV.toLocaleString("es-VE")}${tasaFecha ? " · " + tasaFecha : ""}</span>` : ""}</span></div>
+      <div class="flex justify-between items-baseline pt-3"><span class="text-neutral-400">Total · ${piezasCarrito()} piezas</span><span class="text-right"><span class="text-3xl font-black block">${M(total())}</span>${tasaBCV ? `<span class="text-sm font-bold text-neutral-300">${enBs(total())}</span><span class="block text-[11px] text-neutral-400">tasa BCV ${tasaBCV.toLocaleString("es-VE")}${tasaFecha ? " · " + tasaFecha : ""}</span>` : ""}</span></div>
     </div>
     <form onsubmit="enviar(event)" class="p-4 pt-0 space-y-3">
       <p class="font-bold pt-2">Tus datos</p>
@@ -712,15 +728,15 @@ function verCarrito() {
       <select name="envio" class="campo">${opt(TIENDA.envio, d.envio)}</select>
       <input name="direccion" value="${esc(d.direccion)}" placeholder="Dirección / ciudad / agencia (si aplica)" class="campo">
       <p class="font-bold pt-3">Método de pago</p>
-      <div class="grid grid-cols-2 gap-2">${TIENDA.metodos.map(m => `<label class="cursor-pointer"><input type="radio" name="pago" value="${esc(m.nombre)}" data-m="${m.id}" ${d.pago === m.nombre ? "checked" : ""} onchange="verMetodo('${m.id}', 'pagoDatos', total())" class="peer hidden">
-        <div class="peer-checked:bg-white peer-checked:text-black border border-white/15 rounded-2xl p-3 text-xs font-bold h-full transition-all">${esc(m.nombre)}</div></label>`).join("")}</div>
+      <div class="grid grid-cols-2 gap-2">${TIENDA.metodos.map(m => `<label class="cursor-pointer"><input type="radio" name="pago" value="${esc(m.nombre)}" data-m="${m.id}" ${d.pago === m.nombre ? "checked" : ""} onchange="verMetodo('${m.id}', 'pagoDatos', total())" class="peer sr-only">
+        <div class="peer-focus-visible:outline peer-focus-visible:outline-2 peer-focus-visible:outline-offset-2 peer-focus-visible:outline-white peer-checked:bg-white peer-checked:text-black border border-white/15 rounded-2xl p-3 text-xs font-bold h-full transition-all">${esc(m.nombre)}</div></label>`).join("")}</div>
       <div id="pagoDatos"></div>
       <input name="referencia" maxlength="40" placeholder="Referencia / número de operación (si ya pagaste)" class="campo">
-      <label class="block text-sm border border-dashed border-white/25 rounded-2xl p-3 cursor-pointer"><span class="font-bold">Comprobante</span> <span class="text-neutral-500">(foto o captura, opcional)</span>
+      <label class="block text-sm border border-dashed border-white/25 rounded-2xl p-3 cursor-pointer"><span class="font-bold">Comprobante</span> <span class="text-neutral-400">(foto o captura, opcional)</span>
         <input type="file" accept="image/*" class="block mt-2 text-xs w-full" onchange="comprobante = this.files[0] || null"></label>
       <textarea name="nota" rows="2" placeholder="Nota (opcional)" class="campo"></textarea>
       <button class="btn brilla w-full bg-white text-black rounded-2xl py-4 font-black flex items-center justify-center gap-2">${icoWA} Enviar pedido por WhatsApp</button>
-      <button type="button" onclick="vaciar()" class="w-full text-sm text-neutral-500 py-2">Vaciar pedido</button>
+      <button type="button" onclick="vaciar()" class="w-full text-sm text-neutral-400 py-2">Vaciar pedido</button>
     </form>`);
   comprobante = null;
   const ch = document.querySelector('[name="pago"]:checked'); if (ch) verMetodo(ch.dataset.m, "pagoDatos", total());
@@ -738,8 +754,8 @@ function verMetodo(id, destino, monto) {
   const m = metodo(id), el = document.getElementById(destino); if (!m || !el) return;
   el.innerHTML = `<div class="rounded-2xl bg-white/[.06] border border-white/10 p-4 space-y-2 text-sm">
     <p class="font-bold">${esc(m.nombre)}</p>
-    ${m.datos.map(([a, v, c]) => `<div class="flex items-center justify-between gap-2"><span class="text-neutral-400">${esc(a)}</span><span class="font-bold text-right break-all">${esc(v)}</span><button type="button" onclick="copiar('${esc(c)}')" class="shrink-0 text-xs border border-white/20 rounded-full px-2.5 py-1 hover:bg-white hover:text-black">Copiar</button></div>`).join("")}
-    ${monto ? `<div class="flex items-center justify-between gap-2 pt-2 border-t border-white/10"><span class="text-neutral-400">Monto</span><span class="font-black text-right">${M(monto)}${m.bs && tasaBCV ? `<br><span class="text-xs font-bold">${bs(monto * tasaBCV)} · tasa BCV ${tasaBCV.toLocaleString("es-VE")}</span>` : ""}</span>${m.bs && tasaBCV ? `<button type="button" onclick="copiar('${(Math.round(monto * tasaBCV * 100) / 100).toFixed(2).replace(".", ",")}')" class="shrink-0 text-xs border border-white/20 rounded-full px-2.5 py-1 hover:bg-white hover:text-black">Copiar</button>` : ""}</div>` : ""}
+    ${m.datos.map(([a, v, c]) => `<div class="flex items-center justify-between gap-2"><span class="text-neutral-400">${esc(a)}</span><span class="font-bold text-right break-all">${esc(v)}</span><button type="button" onclick="copiar('${esc(c)}')" class="shrink-0 text-xs border border-white/20 rounded-full px-3.5 py-2.5 min-h-[40px] hover:bg-white hover:text-black">Copiar</button></div>`).join("")}
+    ${monto ? `<div class="flex items-center justify-between gap-2 pt-2 border-t border-white/10"><span class="text-neutral-400">Monto</span><span class="font-black text-right">${M(monto)}${m.bs && tasaBCV ? `<br><span class="text-xs font-bold">${bs(monto * tasaBCV)} · tasa BCV ${tasaBCV.toLocaleString("es-VE")}</span>` : ""}</span>${m.bs && tasaBCV ? `<button type="button" onclick="copiar('${(Math.round(monto * tasaBCV * 100) / 100).toFixed(2).replace(".", ",")}')" class="shrink-0 text-xs border border-white/20 rounded-full px-3.5 py-2.5 min-h-[40px] hover:bg-white hover:text-black">Copiar</button>` : ""}</div>` : ""}
   </div>`;
 }
 function copiar(t) { navigator.clipboard?.writeText(t).then(() => toast("Copiado: " + t), () => toast(t)); vibrar(8); }
@@ -905,12 +921,12 @@ function verReportePago() {
       <p class="text-sm text-neutral-400">Paga con cualquiera de estos métodos y envía el comprobante. Le llega a la tienda como imagen por WhatsApp.</p>
       <input name="pedido" maxlength="12" placeholder="N° de pedido (ej. G71LD)" class="campo" value="${esc(pedidoListo?.nro || "")}">
       <input name="nombre" required maxlength="80" value="${esc(d.nombre)}" placeholder="Tu nombre" class="campo">
-      <div class="grid grid-cols-2 gap-2">${TIENDA.metodos.map(m => `<label class="cursor-pointer"><input type="radio" name="pago" value="${esc(m.nombre)}" onchange="verMetodo('${m.id}', 'repDatos', 0)" class="peer hidden">
-        <div class="peer-checked:bg-white peer-checked:text-black border border-white/15 rounded-2xl p-3 text-xs font-bold h-full transition-all">${esc(m.nombre)}</div></label>`).join("")}</div>
+      <div class="grid grid-cols-2 gap-2">${TIENDA.metodos.map(m => `<label class="cursor-pointer"><input type="radio" name="pago" value="${esc(m.nombre)}" onchange="verMetodo('${m.id}', 'repDatos', 0)" class="peer sr-only">
+        <div class="peer-focus-visible:outline peer-focus-visible:outline-2 peer-focus-visible:outline-offset-2 peer-focus-visible:outline-white peer-checked:bg-white peer-checked:text-black border border-white/15 rounded-2xl p-3 text-xs font-bold h-full transition-all">${esc(m.nombre)}</div></label>`).join("")}</div>
       <div id="repDatos"></div>
       <div class="grid grid-cols-2 gap-2"><input name="monto" required maxlength="20" placeholder="Monto pagado" class="campo"><input name="fecha" type="date" class="campo" value="${new Date().toISOString().slice(0,10)}"></div>
       <input name="referencia" required maxlength="40" placeholder="Referencia / número de operación" class="campo">
-      <label class="block text-sm border border-dashed border-white/25 rounded-2xl p-3 cursor-pointer"><span class="font-bold">Comprobante</span> <span class="text-neutral-500">(foto o captura)</span>
+      <label class="block text-sm border border-dashed border-white/25 rounded-2xl p-3 cursor-pointer"><span class="font-bold">Comprobante</span> <span class="text-neutral-400">(foto o captura)</span>
         <input type="file" accept="image/*" class="block mt-2 text-xs w-full" onchange="comprobante = this.files[0] || null"></label>
       <button class="btn brilla w-full bg-white text-black rounded-2xl py-4 font-black">Crear reporte de pago</button>
     </form>`);
@@ -988,7 +1004,7 @@ function verPedidoListo() {
     <div class="p-4">
       <img src="${ticket}" alt="Pedido ${nro}" class="w-full rounded-2xl border border-white/10">
       <button onclick="enviarImagenWA()" class="btn brilla w-full mt-5 bg-white text-black rounded-2xl py-4 font-black flex items-center justify-center gap-2">${icoWA} Enviar ${pedidoListo.esPago ? "reporte" : "pedido"} por WhatsApp</button>
-      <p class="text-xs text-neutral-500 text-center mt-2">${url ? "La tienda recibe tu " + (pedidoListo.esPago ? "reporte" : "pedido") + " como imagen." : "Se enviará como texto (no se pudo subir la imagen)."}</p>
+      <p class="text-xs text-neutral-400 text-center mt-2">${url ? "La tienda recibe tu " + (pedidoListo.esPago ? "reporte" : "pedido") + " como imagen." : "Se enviará como texto (no se pudo subir la imagen)."}</p>
       ${puedeCompartir ? `<button onclick="compartirImagen()" class="w-full mt-3 border border-white/20 rounded-2xl py-3.5 font-bold">Compartir la imagen ↗</button>` : ""}
       <button onclick="descargarImagen()" class="w-full mt-2 text-sm text-neutral-400 py-2">Descargar imagen</button>
       ${pedidoListo.esPago ? "" : `<button onclick="ir('pago')" class="w-full mt-1 text-sm underline underline-offset-4 py-2">¿Pagas después? Reporta tu pago aquí</button>`}
@@ -1065,9 +1081,9 @@ let sIdx = 0, sAuto, sTocado = 0;
 function armarShow() {
   const sh = $("#show");
   sh.innerHTML = PRENDAS.map((p, k) => `<div class="carta" data-k="${k}">
-    <div class="giro"><div class="cara"><img src="${esc(p.fotos[1] || p.fotos[0])}" alt="${esc(p.nombre)}" loading="lazy" draggable="false"><span class="reflejo"></span></div>
-    ${p.fotos[1] ? `<div class="cara dorso"><img src="${esc(p.fotos[0])}" alt="" loading="lazy" draggable="false"><span class="reflejo"></span></div>` : ""}</div></div>`).join("");
-  $("#showPuntos").innerHTML = PRENDAS.map((_, k) => `<button onclick="irShow(${k})" aria-label="Franela ${k+1}" class="h-1.5 rounded-full transition-all duration-500 bg-white/30"></button>`).join("");
+    <div class="giro"><div class="cara"><img data-src="${esc(p.fotos[1] || p.fotos[0])}" alt="${esc(p.nombre)}" decoding="async" draggable="false"><span class="reflejo"></span></div>
+    ${p.fotos[1] ? `<div class="cara dorso"><img data-src="${esc(p.fotos[0])}" alt="" decoding="async" draggable="false"><span class="reflejo"></span></div>` : ""}</div></div>`).join("");
+  $("#showPuntos").innerHTML = PRENDAS.map((_, k) => `<button onclick="irShow(${k})" aria-label="Franela ${k+1}" tabindex="-1" class="h-1.5 rounded-full transition-all duration-500 bg-white/30 pointer-events-none sm:pointer-events-auto"></button>`).join("");
   sh.querySelectorAll(".carta").forEach(c => c.addEventListener("click", () => {
     if (sArr.movido) return;
     const k = +c.dataset.k; if (k === sIdx) voltearActual(); else irShow(k);
@@ -1076,6 +1092,7 @@ function armarShow() {
   const sArr = {x:null, movido:false};
   sh.addEventListener("pointerdown", e => { sArr.x = e.clientX; sArr.movido = false; });
   addEventListener("pointermove", e => { if (sArr.x === null) return; const dx = e.clientX - sArr.x; if (Math.abs(dx) > 8) sArr.movido = true; pintarShow(-dx / 180); });
+  addEventListener("pointercancel", () => { if (sArr.x !== null) { sArr.x = null; pintarShow(); } });
   addEventListener("pointerup", e => { if (sArr.x === null) return; const dx = e.clientX - sArr.x; sArr.x = null; if (Math.abs(dx) > 40) irShow(sIdx + (dx < 0 ? 1 : -1)); else pintarShow(); setTimeout(() => sArr.movido = false, 50); });
   // Reflejo que sigue al dedo / ratón
   sh.addEventListener("pointermove", e => { const r = sh.getBoundingClientRect(); sh.style.setProperty("--ang", (95 + (e.clientX - r.left) / r.width * 50) + "deg"); });
@@ -1091,7 +1108,10 @@ function pintarShow(drag = 0) {
     c.style.transitionDuration = drag ? "0s" : "";
     c.style.transform = `translateX(${o*52}%) translateZ(${-a*180}px) rotateY(${o*-32}deg) scale(${1 - Math.min(a,3)*.06})`;
     c.style.opacity = a > 2.6 ? 0 : 1 - a*.18;
-    c.style.filter = RATON ? `brightness(${1 - Math.min(a,2)*.3}) blur(${Math.min(a,2)*1.2}px)` : `brightness(${1 - Math.min(a,2)*.35})`;
+    c.style.visibility = a > 2.9 ? "hidden" : "";
+    if (RATON) c.style.filter = `brightness(${1 - Math.min(a,2)*.3}) blur(${Math.min(a,2)*1.2}px)`;
+    else c.style.setProperty("--dim", Math.min(a, 2) * .35);
+    if (a <= 2.2) c.querySelectorAll("img[data-src]").forEach(im => { im.src = im.dataset.src; im.removeAttribute("data-src"); });
     c.style.zIndex = 100 - Math.round(a*10);
     c.style.pointerEvents = a > 2.6 ? "none" : "";
   });
@@ -1112,6 +1132,8 @@ function autoShow() { if (QUIETO) return; clearInterval(sAuto); sAuto = setInter
   const t1 = "VOL. 3 YA DISPONIBLE ✦ MAKE VENEZUELA ✦ ICE DEPT ✦ CALL ME +58 ✦ DEPT POPSICLE ✦ VOL. 2 ✦ DEPT POLICE ✦ VOL. 1 ✦ HEARTS ✦ ";
   const t2 = "CLOTHING DEPARTEMENT ✦ BASED IN VENEZUELA ✦ CREATING AN INTERNATIONAL MOVEMENT ✦ AL MAYOR ✦ ";
   $("#cinta1").textContent = t1.repeat(6); $("#cinta2").textContent = t2.repeat(6);
+  let cintaVisible = true;
+  new IntersectionObserver(es => { cintaVisible = es[0].isIntersecting; }).observe($("#cinta1").closest(".relative"));
   let x1 = 0, x2 = 0, vel = 0, yA = scrollY, cuadroS = 0, maxS = 1; const parEls = $$("[data-par]");
   let w1 = 0, w2 = 0; const medir = () => { w1 = $("#cinta1").scrollWidth / 6; w2 = $("#cinta2").scrollWidth / 6; }; medir(); addEventListener("resize", medir); document.fonts?.ready.then(medir);
   const loop = () => {
@@ -1120,8 +1142,9 @@ function autoShow() { if (QUIETO) return; clearInterval(sAuto); sAuto = setInter
     x1 -= base + Math.abs(vel) * .25 * Math.sign(vel || 1); x2 += base + Math.abs(vel) * .25;
     if (x1 < -w1) x1 += w1; if (x1 > 0) x1 -= w1; if (x2 > 0) x2 -= w2;
     const sk = Math.max(-12, Math.min(12, vel * .4));
+    if (cintaVisible && !QUIETO && !$("#modal").classList.contains("abierto")) {
     $("#cinta1").style.transform = `translateX(${x1}px) skewX(${-sk}deg)`;
-    $("#cinta2").style.transform = `translateX(${x2 - w2}px) skewX(${sk}deg)`;
+    $("#cinta2").style.transform = `translateX(${x2 - w2}px) skewX(${sk}deg)`; }
     // barra de progreso, encabezado y parallax
     if (!(cuadroS++ % 30)) maxS = document.documentElement.scrollHeight - innerHeight;
     const max = maxS;
@@ -1130,7 +1153,7 @@ function autoShow() { if (QUIETO) return; clearInterval(sAuto); sAuto = setInter
     requestAnimationFrame(loop);
   };
   let yH = scrollY;
-  addEventListener("scroll", () => { const h = $("#header"); h.classList.toggle("oculto", scrollY > yH && scrollY > 300); h.style.background = scrollY > 40 ? "rgba(0,0,0,.6)" : "transparent"; h.style.backdropFilter = scrollY > 40 && RATON ? "blur(16px)" : ""; if (!RATON) h.style.background = scrollY > 40 ? "rgba(0,0,0,.92)" : "transparent"; yH = scrollY; }, {passive:true});
+  addEventListener("scroll", () => { const h = $("#header"); h.classList.toggle("oculto", scrollY > yH && scrollY > 300); h.classList.toggle("solido", scrollY > 40); yH = scrollY; }, {passive:true});
   loop();
 })();
 
@@ -1245,6 +1268,7 @@ const ondas = [];   // toques que hacen ondas en el shader
   let yA = scrollY;
   function paso() {
     if (!run) return;
+    if ($("#modal").classList.contains("abierto")) return requestAnimationFrame(paso);
     ctx.clearRect(0,0,W,H);
     const dy = scrollY - yA; yA = scrollY;
     for (let i = F.length-1; i >= 0; i--) {
@@ -1294,10 +1318,10 @@ function arrancar() {
   const intro = $("#intro");
   if (saltar) { intro.remove(); listo(); return; }
   sessionStorage.setItem("vd_intro", 1);
-  $("#introTxt").innerHTML = "VenezuelaDept".split("").map((c, i) => `<span style="animation-delay:${.35 + i*.035}s">${c}</span>`).join("");
+  $("#introTxt").innerHTML = "VenezuelaDept".split("").map((c, i) => `<span style="animation-delay:${.2 + i*.03}s">${c}</span>`).join("");
   let n = 0; const cnt = setInterval(() => { n = Math.min(100, n + 4 + Math.random()*9); $("#introN").textContent = Math.floor(n); if (n >= 100) clearInterval(cnt); }, 60);
-  setTimeout(() => { intro.classList.add("fuera"); intro.style.pointerEvents = "none"; listo(); }, 1500);
-  setTimeout(() => intro.remove(), 2600);
+  setTimeout(() => { intro.classList.add("fuera"); intro.style.pointerEvents = "none"; listo(); }, 1100);
+  setTimeout(() => intro.remove(), 2000);
 }
 let rz; addEventListener("resize", () => { clearTimeout(rz); rz = setTimeout(() => { armarTitular(); moverPill(); }, 200); });
 arrancar();
