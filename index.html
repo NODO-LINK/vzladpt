@@ -510,8 +510,22 @@ function botonesTalla(p, g, sel) {
 function botonesCorte(g, sel, alCambiar = "") {
   return CORTES.map(c => `<button data-g="${g}" data-t="${c.id}" onclick="elegirTalla(this);${alCambiar}" class="talla ${sel===c.id?'on':''} px-3 py-2.5 rounded-xl text-sm font-bold">${esc(c.nombre)}</button>`).join("");
 }
-function botonesColor(g, sel) {
-  return COLORES.map(c => `<button data-g="${g}" data-t="${c}" onclick="elegirTalla(this)" class="talla ${sel===c?'on':''} px-3 py-2 rounded-xl text-sm font-bold flex items-center gap-2"><span class="w-3.5 h-3.5 rounded-full border border-white/40" style="background:${c === "Negro" ? "#000" : "#fff"}"></span>${c}</button>`).join("");
+const SWATCH_OTRO = "conic-gradient(#e53935,#fdd835,#43a047,#1e88e5,#8e24aa,#e53935)";
+function botonesColor(g, sel, chico) {
+  const cls = chico ? "px-2.5 py-1.5 rounded-lg text-xs" : "px-3 py-2 rounded-xl text-sm", dot = chico ? "w-3 h-3" : "w-3.5 h-3.5";
+  return [...COLORES, "Otro"].map(c => `<button type="button" data-g="${g}" data-t="${c}" onclick="elegirTalla(this);colorOtro('${g}')" class="talla ${sel===c?'on':''} ${cls} font-bold flex items-center gap-1.5"><span class="${dot} rounded-full border border-white/40" style="background:${c === "Negro" ? "#000" : c === "Blanco" ? "#fff" : SWATCH_OTRO}"></span>${c}</button>`).join("")
+    + `<input id="otro-${g}" maxlength="20" placeholder="¿Qué color? (ej. gris, beige, vinotinto)" class="campo hidden basis-full mt-1 ${chico ? "!py-2 !text-sm" : ""}">`;
+}
+function colorOtro(g) {
+  const on = tallaDe(g) === "Otro", inp = document.getElementById("otro-" + g);
+  inp.classList.toggle("hidden", !on); if (on) inp.focus();
+}
+// color elegido: Negro, Blanco o lo que escribió en "Otro" (null si falta)
+function colorElegido(g, porDefecto) {
+  const v = tallaDe(g) || porDefecto;
+  if (v !== "Otro") return v;
+  const t = (document.getElementById("otro-" + g).value || "").trim().replace(/\s+/g, " ");
+  return /^[A-Za-zÁÉÍÓÚÑÜáéíóúñü ]{2,20}$/.test(t) ? t[0].toUpperCase() + t.slice(1).toLowerCase() : null;
 }
 function elegirTalla(b) { $$(`[data-g="${b.dataset.g}"]`).forEach(x => x.classList.remove("on")); b.classList.add("on"); vibrar(6); }
 const tallaDe = g => document.querySelector(`[data-g="${g}"].on`)?.dataset.t;
@@ -542,7 +556,8 @@ function cant(d) { const e = $("#cant"); e.textContent = Math.max(1, Math.min(20
 function agregarPrenda(id) {
   const k = tallaDe("k"); if (!k) { sacudir($$('[data-g="k"]')); return toast("Elige Oversize, Boxy Fit, NFL…"); }
   const t = tallaDe("t"); if (!t) { sacudir($$('[data-g="t"]')); return toast("Elige una talla"); }
-  const col = tallaDe("col") || colorBase(P(id));
+  const col = colorElegido("col", colorBase(P(id)));
+  if (!col) { const i = document.getElementById("otro-col"); sacudir([i]); i.focus(); return toast("Escribe el color que quieres"); }
   const n = +$("#cant").textContent;
   const ya = carrito.find(i => i.tipo === "p" && i.id === id && i.talla === t && i.corte === k && (i.color || colorBase(P(id))) === col);
   if (ya) ya.cant += n; else carrito.push({tipo:"p", id, corte:k, color:col, talla:t, cant:n});
@@ -572,7 +587,7 @@ function verColeccion(id, corte) {
             <p class="text-[10px] uppercase tracking-widest text-neutral-500 mt-2 mb-1">Corte</p>
             <div class="flex flex-wrap gap-1.5">${CORTES.map(k => `<button data-g="k${i}" data-t="${k.id}" onclick="elegirTalla(this);recalcCol('${c.id}')" class="talla ${sel===k.id?'on':''} px-2.5 py-1.5 rounded-lg text-xs font-bold">${esc(k.nombre)}</button>`).join("")}</div>
             <p class="text-[10px] uppercase tracking-widest text-neutral-500 mt-2 mb-1">Color</p>
-            <div class="flex flex-wrap gap-1.5">${COLORES.map(cl => `<button data-g="col${i}" data-t="${cl}" onclick="elegirTalla(this)" class="talla ${colorBase(p)===cl?'on':''} px-2.5 py-1.5 rounded-lg text-xs font-bold flex items-center gap-1.5"><span class="w-3 h-3 rounded-full border border-white/40" style="background:${cl === "Negro" ? "#000" : "#fff"}"></span>${cl}</button>`).join("")}</div>
+            <div class="flex flex-wrap gap-1.5">${botonesColor("col" + i, colorBase(p), true)}</div>
             <p class="text-[10px] uppercase tracking-widest text-neutral-500 mt-2 mb-1">Talla</p>
             <div class="flex flex-wrap gap-1.5">${botonesTalla(p, "c"+i, unica(p))}</div></div></div>`).join("")}</div>
       <button id="btnCol" onclick="agregarColeccion('${c.id}')" class="btn brilla w-full mt-7 bg-ac rounded-2xl py-4 font-black">Llevar colección completa · ${M(precio)}</button>
@@ -595,7 +610,9 @@ function agregarColeccion(id) {
   if (cortes.some(k => !k)) { sacudir(c.prendas.map((_, i) => cortes[i] ? [] : $$(`[data-g="k${i}"]`)).flat()); return toast("Elige el corte de cada pieza"); }
   const tallas = c.prendas.map((_, i) => tallaDe("c"+i));
   if (tallas.some(t => !t)) { sacudir(c.prendas.map((_, i) => tallas[i] ? null : $$(`[data-g="c${i}"]`)).flat().filter(Boolean)); return toast("Elige la talla de todas las piezas"); }
-  const colores = c.prendas.map((pid, i) => tallaDe("col" + i) || colorBase(P(pid)));
+  const colores = c.prendas.map((pid, i) => colorElegido("col" + i, colorBase(P(pid))));
+  const sinColor = colores.map((v, i) => v ? null : document.getElementById("otro-col" + i)).filter(Boolean);
+  if (sinColor.length) { sacudir(sinColor); sinColor[0].focus(); return toast("Escribe el color que quieres"); }
   carrito.push({tipo:"c", id, cortes, colores, tallas, cant:1});
   volar(document.querySelector("#modalBox img"));
   guardar(); toast("Colección agregada ✓"); cerrar();
