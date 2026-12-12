@@ -938,7 +938,13 @@ async function enviarPago(e) {
   const blob = await new Promise(ok => cv.toBlob(ok, "image/jpeg", .9));
   localStorage.setItem("vd_cliente", JSON.stringify({...JSON.parse(localStorage.getItem("vd_cliente")||"{}"), nombre:f.nombre}));
   window.registrarPago?.({pedido: f.pedido || "", nombre: f.nombre, metodo: f.pago, monto: f.monto, referencia: f.referencia, fecha: f.fecha || ""});
-  pedidoListo = {nro: "PAGO-" + (f.pedido || Date.now().toString(36).slice(-4)).toUpperCase(), blob, f, piezas: 0, ticket: URL.createObjectURL(blob), esPago: true};
+  let url = null;
+  try {
+    const r = await fetch(API_PEDIDOS.replace(/pedido$/, "pago"), {method:"POST", headers:{"Content-Type":"application/json"},
+      body: JSON.stringify({imagen: cv.toDataURL("image/jpeg", .86), w: cv.width, h: cv.height, pedido: f.pedido || "", nombre: f.nombre, metodo: f.pago, monto: f.monto, referencia: f.referencia})});
+    if (r.ok) url = (await r.json()).url;
+  } catch (er) {}
+  pedidoListo = {nro: "PAGO-" + (f.pedido || Date.now().toString(36).slice(-4)).toUpperCase(), url, blob, f, piezas: 0, ticket: URL.createObjectURL(blob), esPago: true};
   verPedidoListo();
 }
 let pedidoListo = null;
@@ -952,66 +958,49 @@ async function enviar(e) {
   const nro = Date.now().toString(36).slice(-5).toUpperCase();
   const items = carrito.map(i => ({tipo:i.tipo, id:i.id, corte:i.corte || "oversize", cortes: i.tipo === "c" ? cortesDe(i) : undefined, color: i.tipo === "p" ? colorDe(i) : undefined, colores: i.tipo === "c" ? coloresDe(i) : undefined, talla:i.talla, tallas:i.tallas, cant:i.cant}));
   try {
-    // 1) el servidor recalcula el total con la lista oficial y da un código de verificación
-    let codigo = null, totalOk = null, url = null;
+    const {cv, piezas} = await dibujarTicket(f, nro);
+    const pv = await dibujarPreview(nro, piezas, f.nombre);
+    const ticket = cv.toDataURL("image/jpeg", .86), preview = pv.toDataURL("image/jpeg", .82);
+    let url = null, totalOk = null;
     try {
-      const r = await fetch(API_PEDIDOS, {method:"POST", headers:{"Content-Type":"application/json"}, body: JSON.stringify({nro, nombre:f.nombre, items})});
-      if (r.ok) { const j = await r.json(); codigo = j.codigo; totalOk = j.total; url = j.url; }
+      const r = await fetch(API_PEDIDOS, {method:"POST", headers:{"Content-Type":"application/json"},
+        body: JSON.stringify({nro, ticket, preview, w:cv.width, h:cv.height, nombre:f.nombre, items})});
+      if (r.ok) { const j = await r.json(); url = j.url; totalOk = j.total; }
     } catch (er) {}
-    // 2) la imagen del pedido (con los datos dentro)
-    const {cv, piezas} = await dibujarTicket(f, nro, codigo);
-    const blob = await new Promise(ok => cv.toBlob(ok, "image/jpeg", .9));
-    pedidoListo = {nro, blob, f, piezas, ticket: URL.createObjectURL(blob), codigo};
+    const blob = await new Promise(ok => cv.toBlob(ok, "image/jpeg", .86));
+    pedidoListo = {nro, url, blob, f, piezas, ticket: URL.createObjectURL(blob), totalOk};
     window.registrarPedido?.({nro, url: url || "", f, piezas, total: totalOk ?? total(), items});
     verPedidoListo();
   } catch (er) {
     console.warn(er); abrirWA(textoPedido(f));          // si algo falla, se manda como texto
   }
 }
+function textoCorto() {
+  const {nro, url, f, piezas, totalOk, esPago} = pedidoListo;
+  if (esPago) return `Hola *${TIENDA.nombre}* 👋\nTe envío mi *reporte de pago*${f.pedido ? ` del pedido *#${f.pedido.toUpperCase()}*` : ""} 🧾\n${url ? url + "\n" : ""}\n💳 ${f.pago} · ${f.monto}\n🔢 Ref. ${f.referencia}\n👤 ${f.nombre}`;
+  const tot = totalOk ?? total();
+  return `Hola *${TIENDA.nombre}* 👋\nTe envío mi pedido *#${nro}* 🧾\n${url ? url + "\n" : ""}\n💰 Total: *${M(tot)}*${tasaBCV ? ` (${enBs(tot)})` : ""} · ${piezas} ${piezas === 1 ? "pieza" : "piezas"}\n💳 ${f.pago}${f.referencia ? ` · Ref. ${f.referencia}` : ""}\n👤 ${f.nombre}`;
+}
 const archivoPedido = () => new File([pedidoListo.blob], `pedido-${pedidoListo.nro}.jpg`, {type:"image/jpeg"});
 function verPedidoListo() {
-  const {nro, ticket} = pedidoListo, puedeCompartir = navigator.canShare?.({files:[archivoPedido()]});
-  const movil = matchMedia("(pointer:coarse)").matches, que = pedidoListo.esPago ? "el reporte de pago" : "tu pedido";
-  prepararPNG();                                            // la imagen PNG queda lista para copiarla al instante
+  const {nro, ticket, url} = pedidoListo, puedeCompartir = navigator.canShare?.({files:[archivoPedido()]});
   abrirModal(`${cabecera(pedidoListo.esPago ? "Reporte de pago" : "Pedido #" + nro)}
     <div class="p-4">
       <img src="${ticket}" alt="Pedido ${nro}" class="w-full rounded-2xl border border-white/10">
-      <div class="mt-5 rounded-2xl bg-white/[.06] border border-white/10 p-4 text-sm">
-        <p class="font-bold">Envíalo al chat de ${esc(TIENDA.nombre)} en 2 pasos:</p>
-        <ol class="text-neutral-300 mt-2 space-y-1.5 list-decimal list-inside">
-          <li>Toca <b class="text-white">Abrir chat de la tienda</b>: se abre el chat de ${esc(TIENDA.nombre)} (${telTienda()}) y ${que} queda <b class="text-white">copiado</b>.</li>
-          <li>${movil ? `En el chat, <b class="text-white">mantén presionado</b> el cuadro de mensaje → <b class="text-white">Pegar</b> → <b class="text-white">Enviar</b>.` : `En el chat, pega con <b class="text-white">Ctrl+V</b> y envía.`}</li>
-        </ol>
-      </div>
-      <button onclick="abrirChatConImagen()" class="btn brilla w-full mt-4 bg-white text-black rounded-2xl py-4 font-black flex items-center justify-center gap-2">${icoWA} Abrir chat de la tienda</button>
-      ${puedeCompartir ? `<button onclick="compartirImagen()" class="w-full mt-2 border border-white/20 rounded-2xl py-3.5 font-bold">O compartir la imagen ↗</button>` : ""}
+      <button onclick="enviarImagenWA()" class="btn brilla w-full mt-5 bg-white text-black rounded-2xl py-4 font-black flex items-center justify-center gap-2">${icoWA} Enviar ${pedidoListo.esPago ? "reporte" : "pedido"} por WhatsApp</button>
+      <p class="text-xs text-neutral-500 text-center mt-2">${url ? "La tienda recibe tu " + (pedidoListo.esPago ? "reporte" : "pedido") + " como imagen." : "Se enviará como texto (no se pudo subir la imagen)."}</p>
+      ${puedeCompartir ? `<button onclick="compartirImagen()" class="w-full mt-3 border border-white/20 rounded-2xl py-3.5 font-bold">Compartir la imagen ↗</button>` : ""}
       <button onclick="descargarImagen()" class="w-full mt-2 text-sm text-neutral-400 py-2">Descargar imagen</button>
       ${pedidoListo.esPago ? "" : `<button onclick="ir('pago')" class="w-full mt-1 text-sm underline underline-offset-4 py-2">¿Pagas después? Reporta tu pago aquí</button>`}
     </div>`);
 }
-let pngListo = null;
-function prepararPNG() {
-  pngListo = new Promise(ok => { const im = new Image(); im.onload = () => { const c = document.createElement("canvas"); c.width = im.width; c.height = im.height; c.getContext("2d").drawImage(im, 0, 0); c.toBlob(ok, "image/png"); }; im.src = pedidoListo.ticket; });
-}
-// Copia la imagen y abre DIRECTO el chat de la tienda (todo dentro del mismo toque para que el teléfono lo permita)
-function abrirChatConImagen() {
+function enviarImagenWA() {
   if (!pedidoListo) return;
-  let copiado = false;
-  try {
-    if (navigator.clipboard?.write && window.ClipboardItem) {
-      navigator.clipboard.write([new ClipboardItem({"image/png": pngListo || Promise.reject()})])
-        .then(() => toast("Imagen copiada · pégala en el chat"), () => { descargarImagen(); toast("Se descargó la imagen · adjúntala en el chat"); });
-      copiado = true;
-    }
-  } catch (er) {}
-  if (!copiado) { descargarImagen(); toast("Se descargó la imagen · adjúntala en el chat"); }
-  vibrar(15);
-  window.open(`https://api.whatsapp.com/send?phone=${TIENDA.whatsapp}`, "_blank", "noopener");
+  abrirWA(pedidoListo.url || pedidoListo.esPago ? textoCorto() : textoPedido(pedidoListo.f));
 }
 async function compartirImagen() {
   try { await navigator.share({files:[archivoPedido()]}); } catch (er) {}
 }
-const enviarImagenWA = abrirChatConImagen;
 function descargarImagen() {
   const a = document.createElement("a"); a.href = pedidoListo.ticket; a.download = `pedido-${pedidoListo.nro}.jpg`; a.click();
 }
