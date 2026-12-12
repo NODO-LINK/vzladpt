@@ -195,8 +195,6 @@ const CORTES = [
   // precio normal / mayor (6+ piezas en el pedido). mayor:null = no tiene precio al mayor
   {id:"oversize", nombre:"Oversize", tab:"Oversize", prenda:"Franela", precio:22, mayor:13.5},
   {id:"boxyfit",  nombre:"Boxy Fit", tab:"Boxy Fit", prenda:"Franela", precio:22, mayor:13.5},
-  {id:"hoodie",   nombre:"Hoodie",   tab:"Hoodies",  prenda:"Hoodie",  precio:20, mayor:16},
-  {id:"chemise",  nombre:"Chemise",  tab:"Chemise",  prenda:"Chemise", precio:28, mayor:null},
 ];
 const C = id => CORTES.find(c => c.id === id) || CORTES[0];
 const corteDeTab = tab => CORTES.find(c => c.tab === tab);
@@ -291,9 +289,14 @@ const COLECCIONES = [
 
 // Líneas de producto propias (no son diseños para elegir corte). precio: null = por confirmar (se consulta por WhatsApp)
 // Precio por línea: [normal, mayor] (mayor null = sin precio al mayor)
-const PRECIO_LINEA = {"NFL":[22, 14], "Monos":[18, null], "Shorts":[14, 10.45], "Chemise Dept":[28, null], "Camisas":[30, null], "Conjuntos":[45, null], "Sweatshirts":[28, null]};
+const PRECIO_LINEA = {"NFL":[22, 14], "Monos":[18, null], "Shorts":[14, 10.45], "Hoodies":[20, 16], "Chemise":[28, null], "Camisas":[30, null], "Conjuntos":[45, null], "Sweatshirts":[28, null]};
 const L = (linea, id, nombre, desc, n = 1) => ({id, linea, nombre, desc, precio: PRECIO_LINEA[linea]?.[0] ?? null, mayor: PRECIO_LINEA[linea]?.[1] ?? null, tallas:T, fotos: Array.from({length:n}, (_, k) => `fotos/lineas/${id}-${k + 1}.jpg`)});
 const LINEAS = [
+  L("Hoodies", "hoodie-venezueladept", "Hoodie VenezuelaDept", "Hoodie negro con capucha, líneas curvas blancas y VenezuelaDept."),
+  L("Chemise", "chemise-blanca", "Chemise Blanca", "Chemise (polo) con VenezuelaDept en cursiva y 3001."),
+  L("Chemise", "chemise-verde", "Chemise Verde Oliva", "Chemise verde oliva con VenezuelaDept en cursiva."),
+  L("Chemise", "chemise-negra", "Chemise Negra", "Chemise negra con VenezuelaDept en cursiva."),
+  L("Chemise", "chemise-azul", "Chemise Azul Marino", "Chemise azul marino con VenezuelaDept en cursiva."),
   L("NFL", "nfl-camo-rosa", "NFL Camo Rosa #30", "Jersey de fútbol americano, camuflado rosa con el 30."),
   L("NFL", "nfl-camo-azul", "NFL Camo Azul #30", "Jersey camuflado azul con el 30."),
   L("NFL", "nfl-script-blanca", "NFL Script Blanca", "Jersey blanco con cuello en V negro y VenezuelaDept en cursiva."),
@@ -307,10 +310,6 @@ const LINEAS = [
   L("Shorts", "short-dept", "Short Dept", "Short negro con el logo DEPT ovalado.", 2),
   L("Shorts", "short-venezueladept", "Short VenezuelaDept", "Short negro con VENEZUELADEPT en letra gótica.", 2),
   L("Shorts", "short-script", "Short Script", "Short negro con VenezuelaDept en cursiva."),
-  L("Chemise Dept", "chemise-blanca", "Chemise Blanca", "Chemise (polo) con VenezuelaDept en cursiva y 3001."),
-  L("Chemise Dept", "chemise-verde", "Chemise Verde Oliva", "Chemise verde oliva con VenezuelaDept en cursiva."),
-  L("Chemise Dept", "chemise-negra", "Chemise Negra", "Chemise negra con VenezuelaDept en cursiva."),
-  L("Chemise Dept", "chemise-azul", "Chemise Azul Marino", "Chemise azul marino con VenezuelaDept en cursiva."),
   L("Camisas", "camisa-rayas-negra", "Camisa de Rayas Negra", "Camisa de botones a rayas con VenezuelaDept en cursiva.", 3),
   L("Camisas", "camisa-rayas-azul", "Camisa de Rayas Azul", "Camisa de botones a rayas azules con VenezuelaDept en cursiva.", 3),
   L("Conjuntos", "conjunto-lineas", "Conjunto Líneas", "Franela + mono negros con líneas curvas blancas.", 2),
@@ -401,7 +400,7 @@ const MAYOR = [
   <section id="secLineas" class="mb-24">
     <p class="text-[11px] font-bold uppercase tracking-[.35em] text-neutral-400">Líneas VenezuelaDept</p>
     <h2 id="tituloLineas" data-scr class="cond text-5xl sm:text-7xl font-black mt-2 mb-3">Más prendas</h2>
-    <p class="text-sm text-neutral-400 mb-7">NFL, monos, shorts, chemises, camisas, conjuntos y sweatshirts.</p>
+    <p class="text-sm text-neutral-400 mb-7">Hoodies, chemises, NFL, monos, shorts, camisas, conjuntos y sweatshirts.</p>
     <div id="gridLineas" class="grid gap-3 sm:gap-5 grid-cols-2 lg:grid-cols-3"></div>
   </section>
 
@@ -777,7 +776,7 @@ function agregarColeccion(id) {
 function verMayor(tipo) {
   const sel = MAYOR.find(m => m.id === tipo) || MAYOR[0];
   const d = JSON.parse(localStorage.getItem("vd_cliente") || "{}");
-  const prendasMayor = [...CORTES.map(c => c.nombre), "Otra (explico en la nota)"];
+  const prendasMayor = [...CORTES.map(c => "Franela " + c.nombre.toLowerCase()), "Hoodie", "Chemise", "Sweatshirt", "NFL", "Mono", "Short", "Otra (explico en la nota)"];
   const chk = prendasMayor.map(x => `<label class="flex items-center gap-2 text-sm border border-white/15 rounded-xl px-3 py-2.5 has-[:checked]:bg-white has-[:checked]:text-black transition-colors cursor-pointer"><input type="checkbox" name="prendas" value="${esc(x)}" class="accent-black w-4 h-4">${esc(x)}</label>`).join("");
   abrirModal(`${cabecera("Cotización al mayor")}
     <form onsubmit="enviarMayor(event)" class="p-5 space-y-5">
