@@ -182,8 +182,13 @@ const TIENDA = {
 // Prendas sueltas. fotos: [frente, espalda]. PRECIOS Y TALLAS POR CONFIRMAR (puestos de ejemplo).
 const F = n => [`fotos/vol1/${n}-frente.jpg`, `fotos/vol1/${n}-espalda.jpg`];
 const T = ["S","M","L","XL","XXL"];
-const COLORES = ["Negro", "Blanco"];                       // colores de prenda que el cliente puede elegir
-const colorBase = p => /negra$/i.test(p.nombre) ? "Negro" : "Blanco";
+const COLORES = ["Negro", "Blanco", "Beige"];
+function nuevoVol(vol, carpeta, items) {
+  return items.map(([id, nombre, desc, frente]) => ({id, nombre, desc, vol, tallas:T, agotadas:[],
+    cat: /negra$/i.test(nombre) ? "Negras" : /beige$/i.test(nombre) ? "Beige" : "Blancas",
+    fotos: frente ? [`fotos/${carpeta}/${id}-frente.jpg`, `fotos/${carpeta}/${id}-espalda.jpg`] : [`fotos/${carpeta}/${id}-espalda.jpg`]}));
+}                       // colores de prenda que el cliente puede elegir
+const colorBase = p => /negra$/i.test(p.nombre) ? "Negro" : /beige$/i.test(p.nombre) ? "Beige" : "Blanco";
 const CON_FRENTE = ["make-venezuela-negra","ice-dept-negra","dept-popsicle-negra","lighter-58-blanca","all-we-love-negra","thinking-worldwide-negra","call-me-blanca"];
 // Cortes: todos los diseños se hacen en cualquiera de estos cortes. El cliente elige el corte y la talla.
 const CORTES = [
@@ -228,9 +233,46 @@ const PRENDAS = [
     ["ice-dept-negra",           "Ice Dept · Negra",            "Cubo de hielo derritiéndose con Dept en letra cursiva."],
     ["make-venezuela-negra",     "Make Venezuela · Negra",      "“Make Venezuela D’pinga Again” en letras gigantes."],
   ].map(([id, nombre, desc]) => ({id, nombre, desc, cat: nombre.endsWith("Negra") ? "Negras" : "Blancas", vol:"Vol. 3", tallas:T, agotadas:[], fotos: CON_FRENTE.includes(id) ? [`fotos/vol3/${id}-frente.jpg`, `fotos/vol3/${id}-espalda.jpg`] : [`fotos/vol3/${id}-espalda.jpg`]})),
+  // ---- Vol. 4 a 7 y Colaboración: [id, nombre, descripción, ¿tiene foto del frente?] ----
+  ...nuevoVol("Vol. 4", "vol4", [
+    ["dept-star-blanca",        "Dept Star · Blanca",          "Logo dept★ en rojo, pequeño al frente y gigante en la espalda.", 1],
+    ["certified-negra",         "Certified · Negra",           "Botellas y copa con D★PT “Certified” en la espalda.", 1],
+    ["venezuela-glass-blanca",  "Venezuela Glass · Blanca",    "Copa rota con “Venezuela Dept” en la espalda.", 1],
+    ["angels-beige",            "Angels Guard Our Hearts · Beige", "Ángeles alrededor de un corazón: “Angels guard our hearts”.", 1],
+    ["graffiti-spray-blanca",   "Graffiti Spray · Blanca",     "Tag de graffiti al frente y el personaje con spray en la espalda.", 1],
+  ]),
+  ...nuevoVol("Vol. 5", "vol5", [
+    ["casablanca-negra",        "Casablanca · Negra",          "Avenida Casablanca: arco con hojas y palacio.", 1],
+    ["money-mind-negra",        "Money On My Mind · Negra",    "“Money on my mind” en blanco y verde.", 1],
+    ["raise-beige",             "Raise · Beige",               "RAISE con querubines y el sello VenezuelaDept.", 1],
+    ["no-risk-blanca",          "No Risk No Story · Blanca",   "“No risk, no story” escrito a mano en rojo.", 1],
+    ["exodus-blanca",           "Exodus · Blanca",             "Pirámides y palmeras: “From slave to free”.", 0],
+    ["venezuela-classic-blanca","Venezuela Classic · Blanca",  "VENEZUELA DEPT en rojo y azul.", 0],
+  ]),
+  ...nuevoVol("Vol. 6", "vol6", [
+    ["saved-by-christ-blanca",  "Saved By Christ · Blanca",    "DEPT★ con “Jesus Christ” y 1 Juan 4:14.", 1],
+    ["graffiti-negra",          "Graffiti · Negra",            "El tag y el personaje con spray, versión negra.", 1],
+    ["make-venezuela-flag-negra","Make Venezuela Flag · Negra","Esqueleto corriendo con la bandera “Make Venezuela D’pinga Again”.", 1],
+    ["sello-v-blanca",          "Sello V · Blanca",            "Sello de lacre rojo con la V de VenezuelaDept.", 1],
+    ["palmeras-beige",          "Palmeras · Beige",            "Palmeras y guacamaya: “Make Venezuela D’pinga Again”.", 1],
+  ]),
+  ...nuevoVol("Vol. 7", "vol7", [
+    ["club-venezuela-negra",    "Club Venezuela · Negra",      "Club Venezuela Dept 30·01 en letra editorial.", 1],
+    ["dpt-painter-blanca",      "D*PT Painter · Blanca",       "D✱PT con el pintor en la escalera.", 1],
+    ["worldwide-horse-beige",   "Worldwide Horse · Beige",     "Caballo galopando: “World wide” Venezuela Dept.", 1],
+    ["club-venezuela-blanca",   "Club Venezuela · Blanca",     "Club Venezuela Dept en rojo, 3001 al frente.", 1],
+  ]),
+  ...nuevoVol("Colaboración", "colab", [
+    ["chess-negra",             "Chess · Negra",               "Tablero de ajedrez ondulado con piezas al frente.", 1],
+    ["worldwide-negra",         "Worldwide · Negra",           "Firmas de la colaboración, World Wide.", 0],
+    ["always-win-blanca",       "Always Win · Blanca",         "VZLA always win: 8·1·0 en rojo.", 1],
+    ["mentality-blanca",        "Mentality · Blanca",          "VenezuelaDept mentality, beyond limits.", 1],
+    ["country-centro-beige",    "Country Centro · Beige",      "Cartel de ruta: Country, Centro, C.C. Plaza, Terminal.", 1],
+    ["dept-studio-tour-negra",  "Dept Studio Tour · Negra",    "Dept Studio 180G Tour · Make Venezuela de pinga again.", 0],
+  ]),
 ];
 
-// Las 3 colecciones de la marca. Vol. 1 = 6 diseños, Vol. 2 = 8, Vol. 3 = 7.
+// Colecciones de diseños (se pide cada diseño en el corte que quiera el cliente).
 // pronto:true = aún no sale (muestra "Próximamente" y botón para pedir aviso por WhatsApp).
 const COLECCIONES = [
   {id:"vol1", nombre:"Vol. 1", desc:"6 diseños: Hearts (negra y blanca), Dept Studio, Gift Sunshine, Disaster Worldwide y Devil Heart. Tú eliges el corte.",
@@ -239,7 +281,46 @@ const COLECCIONES = [
    prendas:PRENDAS.filter(p => p.vol === "Vol. 2").map(p => p.id), descuento:0, foto:"fotos/vol2/portada.jpg"},
   {id:"vol3", nombre:"Vol. 3", desc:"7 diseños: Lighter +58, Call Me, Dept Popsicle, All We Love, Thinking Worldwide, Ice Dept y Make Venezuela. Tú eliges el corte.",
    prendas:PRENDAS.filter(p => p.vol === "Vol. 3").map(p => p.id), descuento:0, foto:"fotos/vol3/portada.jpg"},
+  ...[["vol4", "Vol. 4"], ["vol5", "Vol. 5"], ["vol6", "Vol. 6"], ["vol7", "Vol. 7"], ["colab", "Colaboración"]].map(([id, nombre]) => {
+    const ps = PRENDAS.filter(p => p.vol === nombre);
+    return {id, nombre, prendas: ps.map(p => p.id), descuento:0, foto:`fotos/${id}/portada.jpg`,
+      desc: `${ps.length} diseños: ${ps.map(p => p.nombre.split(" · ")[0]).join(", ").replace(/, ([^,]*)$/, " y $1")}. Tú eliges el corte.`};
+  }),
 ];
+
+// Líneas de producto propias (no son diseños para elegir corte). precio: null = por confirmar (se consulta por WhatsApp)
+const L = (linea, id, nombre, desc, n = 1, precio = null) => ({id, linea, nombre, desc, precio, tallas:T, fotos: Array.from({length:n}, (_, k) => `fotos/lineas/${id}-${k + 1}.jpg`)});
+const LINEAS = [
+  L("NFL", "nfl-camo-rosa", "NFL Camo Rosa #30", "Jersey de fútbol americano, camuflado rosa con el 30."),
+  L("NFL", "nfl-camo-azul", "NFL Camo Azul #30", "Jersey camuflado azul con el 30."),
+  L("NFL", "nfl-script-blanca", "NFL Script Blanca", "Jersey blanco con cuello en V negro y VenezuelaDept en cursiva."),
+  L("NFL", "nfl-camo-verde", "NFL Camo Verde", "Jersey verde militar con mangas camufladas y estrellas."),
+  L("NFL", "nfl-gods-plan", "NFL God's Plan", "Jersey negro con La Última Cena y “God’s Plan”."),
+  L("NFL", "nfl-script-negra", "NFL Script Negra", "Jersey negro con cuello en V blanco y VenezuelaDept en cursiva."),
+  L("Monos", "mono-script", "Mono Script", "Mono negro de pierna ancha con VenezuelaDept en cursiva al costado."),
+  L("Monos", "mono-lineas", "Mono Líneas", "Mono negro con franjas laterales y logo dept."),
+  L("Monos", "mono-venezueladept", "Mono VenezuelaDept", "Mono negro con líneas curvas blancas y VenezuelaDept."),
+  L("Monos", "mono-ondas", "Mono Ondas", "Mono negro con líneas onduladas blancas."),
+  L("Shorts", "short-dept", "Short Dept", "Short negro con el logo DEPT ovalado.", 2),
+  L("Shorts", "short-venezueladept", "Short VenezuelaDept", "Short negro con VENEZUELADEPT en letra gótica.", 2),
+  L("Shorts", "short-script", "Short Script", "Short negro con VenezuelaDept en cursiva."),
+  L("Chemise Dept", "chemise-blanca", "Chemise Blanca", "Chemise (polo) con VenezuelaDept en cursiva y 3001."),
+  L("Chemise Dept", "chemise-verde", "Chemise Verde Oliva", "Chemise verde oliva con VenezuelaDept en cursiva."),
+  L("Chemise Dept", "chemise-negra", "Chemise Negra", "Chemise negra con VenezuelaDept en cursiva."),
+  L("Chemise Dept", "chemise-azul", "Chemise Azul Marino", "Chemise azul marino con VenezuelaDept en cursiva."),
+  L("Camisas", "camisa-rayas-negra", "Camisa de Rayas Negra", "Camisa de botones a rayas con VenezuelaDept en cursiva.", 3),
+  L("Camisas", "camisa-rayas-azul", "Camisa de Rayas Azul", "Camisa de botones a rayas azules con VenezuelaDept en cursiva.", 3),
+  L("Conjuntos", "conjunto-lineas", "Conjunto Líneas", "Franela + mono negros con líneas curvas blancas.", 2),
+  L("Conjuntos", "conjunto-dept", "Conjunto Dept", "Franela + mono con franjas laterales y logo dept.", 2),
+  L("Conjuntos", "conjunto-hoodie", "Conjunto Hoodie", "Hoodie + mono negros con líneas blancas y VenezuelaDept.", 2),
+  L("Sweatshirts", "sweat-horse-blanca", "Sweatshirt Horse Blanca", "Suéter blanco con caballo y VenezuelaDept en las mangas."),
+  L("Sweatshirts", "sweat-make-venezuela-negra", "Sweatshirt Make Venezuela Negra", "Suéter negro “Make Venezuela D’pinga Again”."),
+  L("Sweatshirts", "sweat-catedral-blanca", "Sweatshirt Catedral Blanca", "Suéter blanco con catedral y detalles en rojo."),
+  L("Sweatshirts", "sweat-chaleco-negra", "Sweatshirt Chaleco Negra", "Suéter negro con el chaleco táctico DEPT en rayos X."),
+  L("Sweatshirts", "sweat-raglan", "Sweatshirt Raglan", "Suéter raglan blanco con mangas negras y VenezuelaDept."),
+];
+const LINEA_TABS = [...new Set(LINEAS.map(x => x.linea))];
+const LIN = id => LINEAS.find(x => x.id === id);
 
 // Producción al mayor (se cotiza por WhatsApp)
 const MAYOR = [
@@ -274,7 +355,7 @@ const MAYOR = [
     <h1 id="titular" class="cond text-[13.5vw] sm:text-8xl lg:text-[5.4rem] xl:text-[6.2rem] font-black leading-[.86] mt-4 tracking-tight"></h1>
     <p data-r style="--d:.5s" class="text-neutral-400 mt-6 max-w-md">Piezas de estética urbana con confección de alto nivel. Llévate el volumen completo o arma tu pedido pieza por pieza.</p>
     <div data-r style="--d:.65s" class="flex flex-wrap gap-3 mt-7">
-      <button onclick="document.getElementById('secColecciones').scrollIntoView({behavior:'smooth'})" data-mag data-cur="Ver" class="btn brilla bg-ac font-bold rounded-full px-6 py-3.5 sm:px-7 sm:py-4 text-sm sm:text-base">Ver Vol. 1, 2 y 3 →</button>
+      <button onclick="document.getElementById('secColecciones').scrollIntoView({behavior:'smooth'})" data-mag data-cur="Ver" class="btn brilla bg-ac font-bold rounded-full px-6 py-3.5 sm:px-7 sm:py-4 text-sm sm:text-base">Ver colecciones →</button>
       <button onclick="ir('mayor')" data-mag class="btn border border-white/30 font-bold rounded-full px-6 py-3.5 sm:px-7 sm:py-4 text-sm sm:text-base backdrop-blur">Producción al mayor</button>
     </div>
   </div>
@@ -283,7 +364,7 @@ const MAYOR = [
     <div id="show" class="relative h-[360px] sm:h-[520px]" style="--cw:min(68vw,300px)"></div>
     <div class="text-center -mt-2 sm:-mt-6 relative z-10">
       <p id="showNombre" class="cond text-2xl font-black transition-all"></p>
-      <p class="text-sm text-neutral-400 mt-1"><span id="showPrecio"></span> · <button onclick="voltearActual()" class="inline-block py-3 underline underline-offset-4">ver <span id="showLado">delante</span></button> · <button onclick="ir('p/'+PRENDAS[sIdx].id)" class="inline-block py-3 underline underline-offset-4 text-white">comprar</button></p>
+      <p class="text-sm text-neutral-400 mt-1"><span id="showPrecio"></span> · <button onclick="voltearActual()" class="inline-block py-3 underline underline-offset-4">ver <span id="showLado">delante</span></button> · <button onclick="ir('p/'+SHOW[sIdx].id)" class="inline-block py-3 underline underline-offset-4 text-white">comprar</button></p>
       <div id="showPuntos" class="flex justify-center gap-1.5 mt-3"></div>
     </div>
   </div>
@@ -312,6 +393,13 @@ const MAYOR = [
     <h2 id="tituloPrendas" data-scr class="cond text-5xl sm:text-7xl font-black mt-2 mb-8">Piezas</h2>
     <p id="subPrendas" class="text-sm text-neutral-400 -mt-5 mb-7"></p>
     <div id="gridPrendas" class="grid gap-3 sm:gap-5 grid-cols-2 lg:grid-cols-3"></div>
+  </section>
+
+  <section id="secLineas" class="mb-24">
+    <p class="text-[11px] font-bold uppercase tracking-[.35em] text-neutral-400">Líneas VenezuelaDept</p>
+    <h2 id="tituloLineas" data-scr class="cond text-5xl sm:text-7xl font-black mt-2 mb-3">Más prendas</h2>
+    <p class="text-sm text-neutral-400 mb-7">NFL, monos, shorts, chemises, camisas, conjuntos y sweatshirts.</p>
+    <div id="gridLineas" class="grid gap-3 sm:gap-5 grid-cols-2 lg:grid-cols-3"></div>
   </section>
 
   <section id="secMayor" data-r class="tilt relative overflow-hidden rounded-[2rem] border border-white/10 bg-[#0b0b0b] p-5 sm:p-12">
@@ -411,13 +499,25 @@ function render() {
   $("#nPiezas").textContent = PRENDAS.length;
   $("#ig").innerHTML = TIENDA.instagram ? `<a class="underline" target="_blank" href="https://instagram.com/${esc(TIENDA.instagram)}">@${esc(TIENDA.instagram)}</a>` : "";
 
-  const cats = ["Todo", "Colecciones", ...CORTES.map(c => c.tab)];
+  const cats = ["Todo", "Colecciones", ...CORTES.map(c => c.tab), ...LINEA_TABS];
   if (!$("#tabs").dataset.hecho) { $("#tabs").dataset.hecho = 1; $("#tabs").innerHTML = `<span id="pill"></span>` + cats.map(c => `<button onclick="filtrar('${esc(c)}')" data-tab="${esc(c)}" class="shrink-0 px-4 py-2 rounded-full text-sm font-bold ${filtro===c?'text-black':'text-neutral-300'}">${esc(c)}</button>`).join(""); }
   $$("#tabs button").forEach(b => { b.classList.toggle("text-black", b.dataset.tab === filtro); b.classList.toggle("text-neutral-300", b.dataset.tab !== filtro); });
   requestAnimationFrame(moverPill);
 
+  const esLinea = LINEA_TABS.includes(filtro);
   $("#secColecciones").style.display = (filtro === "Todo" || filtro === "Colecciones") ? "" : "none";
-  $("#secPrendas").style.display = filtro === "Colecciones" ? "none" : "";
+  $("#secPrendas").style.display = filtro === "Colecciones" || esLinea ? "none" : "";
+  $("#secLineas").style.display = filtro === "Todo" || esLinea ? "" : "none";
+  $("#tituloLineas").textContent = esLinea ? filtro : "Más prendas";
+  const lineas = LINEAS.filter(x => !esLinea || x.linea === filtro), grupos = [...new Set(lineas.map(x => x.linea))];
+  $("#gridLineas").innerHTML = grupos.map((g, gi) => `
+    <div data-r class="col-span-full flex items-end justify-between gap-3 ${gi ? "mt-10" : ""} pb-1 border-b border-white/10"><p class="cond text-4xl sm:text-5xl font-black">${esc(g)}</p><span class="text-xs sm:text-sm text-neutral-400 pb-2">${lineas.filter(x => x.linea === g).length} modelos</span></div>` +
+    lineas.filter(x => x.linea === g).map((x, k) => `<button data-r style="--d:${(k%3)*.05}s" data-cur="Ver" onclick="ir('l/${x.id}')" class="tilt group relative text-left rounded-[1.5rem] overflow-hidden border border-white/10 bg-[#0d0d0d] hover:border-white/40">
+      <span class="brillo"></span>
+      <div class="relative overflow-hidden">${img(x, "aspect-square", "zoom")}</div>
+      <div class="p-3 sm:p-4"><p class="text-[10px] uppercase tracking-[.25em] text-neutral-400">${esc(x.linea)}</p>
+        <p class="cond text-lg sm:text-xl font-black leading-tight mt-0.5">${esc(x.nombre)}</p>
+        <p class="mt-1 text-sm ${x.precio ? "font-black" : "text-neutral-400"}">${x.precio ? M(x.precio) : "Precio por consultar"}</p></div></button>`).join("")).join("");
   $("#tituloPrendas").textContent = filtro === "Todo" ? "Piezas" : filtro;
   $("#subPrendas").textContent = cf ? `Todos los diseños en corte ${cf.nombre} · ${M(cf.precio)} c/u` : "Cada diseño viene en " + CORTES.map(c => c.nombre).join(", ").replace(/, ([^,]*)$/, " o $1");
 
@@ -482,10 +582,11 @@ function ruta() {
   const h = decodeURIComponent(location.hash.slice(1));
   if (h.startsWith("p/") && P(h.split("/")[1])) verPrenda(h.split("/")[1], h.split("/")[2]);
   else if (h.startsWith("c/") && COLECCIONES.find(c => c.id === h.split("/")[1])) verColeccion(h.split("/")[1], h.split("/")[2]);
+  else if (h.startsWith("l/") && LIN(h.slice(2))) verLinea(h.slice(2));
   else if (h === "pedido" || h === "carrito") verCarrito();
   else if (h === "pago") verReportePago();
   else if (h === "mayor" || h.startsWith("mayor/")) verMayor(h.slice(6));
-  else if (h.startsWith("cat/") && ["Todo", "Colecciones", ...CORTES.map(c => c.tab)].includes(h.slice(4))) { filtro = h.slice(4); render(); cerrarModal(); $("#tabsWrap").scrollIntoView(); }
+  else if (h.startsWith("cat/") && ["Todo", "Colecciones", ...CORTES.map(c => c.tab), ...LINEA_TABS].includes(h.slice(4))) { filtro = h.slice(4); render(); cerrarModal(); $("#tabsWrap").scrollIntoView(); }
   else cerrarModal();
 }
 window.addEventListener("hashchange", ruta);
@@ -528,7 +629,7 @@ function botonesCorte(g, sel, alCambiar = "") {
 const SWATCH_OTRO = "conic-gradient(#e53935,#fdd835,#43a047,#1e88e5,#8e24aa,#e53935)";
 function botonesColor(g, sel, chico) {
   const cls = chico ? "px-2.5 py-1.5 rounded-lg text-xs" : "px-3 py-2 rounded-xl text-sm", dot = chico ? "w-3 h-3" : "w-3.5 h-3.5";
-  return [...COLORES, "Otro"].map(c => `<button type="button" data-g="${g}" data-t="${c}" onclick="elegirTalla(this);colorOtro('${g}')" class="talla ${sel===c?'on':''} ${cls} font-bold flex items-center gap-1.5"><span class="${dot} rounded-full border border-white/40" style="background:${c === "Negro" ? "#000" : c === "Blanco" ? "#fff" : SWATCH_OTRO}"></span>${c}</button>`).join("")
+  return [...COLORES, "Otro"].map(c => `<button type="button" data-g="${g}" data-t="${c}" onclick="elegirTalla(this);colorOtro('${g}')" class="talla ${sel===c?'on':''} ${cls} font-bold flex items-center gap-1.5"><span class="${dot} rounded-full border border-white/40" style="background:${c === "Negro" ? "#000" : c === "Blanco" ? "#fff" : c === "Beige" ? "#d6cbb3" : SWATCH_OTRO}"></span>${c}</button>`).join("")
     + `<input id="otro-${g}" maxlength="20" placeholder="¿Qué color? (ej. gris, beige, vinotinto)" class="campo hidden basis-full mt-1 ${chico ? "!py-2 !text-sm" : ""}">`;
 }
 function colorOtro(g) {
@@ -566,6 +667,29 @@ function verPrenda(id, corte) {
       <button onclick="agregarPrenda('${p.id}')" class="btn brilla w-full mt-7 bg-ac rounded-2xl py-4 font-black">Agregar al pedido</button>
       <button onclick="compartir('p/${p.id}', '${esc(p.nombre)}')" class="w-full mt-2 text-sm text-neutral-400 py-2">Compartir esta pieza ↗</button>
     </div>`);
+}
+function verLinea(id) {
+  const x = LIN(id);
+  abrirModal(`${cabecera(esc(x.nombre))}${x.fotos.length > 1 ? `<div class="relative bg-white"><div id="gal" class="hide-sb flex overflow-x-auto snap-x snap-mandatory">${x.fotos.map((f, i) => `<img src="${esc(f)}" alt="${esc(x.nombre)} ${i + 1}" class="w-full shrink-0 snap-center aspect-square object-cover">`).join("")}</div>
+      <p class="absolute bottom-3 inset-x-0 text-center text-xs font-bold text-black/60">Desliza para ver ${x.fotos.length} fotos →</p></div>` : img(x, "aspect-square")}
+    <div class="p-5">
+      <p class="text-[11px] uppercase tracking-[.3em] text-neutral-400">${esc(x.linea)}</p>
+      <p class="mt-1 text-3xl font-black">${x.precio ? M(x.precio) : "Precio por consultar"}</p>
+      <p class="text-sm text-neutral-400 mt-2">${esc(x.desc)}</p>
+      <p class="text-sm font-bold mt-6 mb-2">Talla</p>
+      <div class="flex flex-wrap gap-2">${botonesTalla(x, "t", null)}</div>
+      <div class="flex items-center gap-3 mt-6"><span class="text-sm font-bold">Cantidad</span>
+        <div class="flex items-center border border-white/20 rounded-xl">
+          <button onclick="cant(-1)" class="w-11 h-11 text-lg">−</button><span id="cant" class="w-8 text-center font-black">1</span><button onclick="cant(1)" class="w-11 h-11 text-lg">+</button></div></div>
+      <button onclick="consultarLinea('${x.id}')" class="btn brilla w-full mt-7 bg-white text-black rounded-2xl py-4 font-black flex items-center justify-center gap-2">${icoWA} Consultar precio y pedir</button>
+      <p class="text-xs text-neutral-400 text-center mt-2">Te respondemos por WhatsApp con el precio y la disponibilidad.</p>
+      <button onclick="compartir('l/${x.id}', '${esc(x.nombre)}')" class="w-full mt-2 text-sm text-neutral-400 py-2">Compartir ↗</button>
+    </div>`);
+}
+function consultarLinea(id) {
+  const x = LIN(id), t = tallaDe("t"); if (!t) { sacudir($$('[data-g="t"]')); return toast("Elige una talla"); }
+  const n = +$("#cant").textContent;
+  abrirWA(`Hola *${TIENDA.nombre}* 👋\nMe interesa:\n\n*${x.nombre}* (${x.linea})\nTalla *${t}* · ${n} ${n === 1 ? "unidad" : "unidades"}\n\n¿Precio y disponibilidad?\n${location.origin + location.pathname}#l/${x.id}`);
 }
 function cant(d) { const e = $("#cant"); e.textContent = Math.max(1, Math.min(20, +e.textContent + d)); e.classList.remove("pop"); void e.offsetWidth; e.classList.add("pop"); vibrar(5); }
 function agregarPrenda(id) {
@@ -1078,12 +1202,13 @@ function armarTitular() {
 
 // ---------- Carrusel 3D de franelas ----------
 let sIdx = 0, sAuto, sTocado = 0;
+const SHOW = COLECCIONES.flatMap(c => c.prendas.slice(0, 2)).map(P).filter(Boolean);
 function armarShow() {
   const sh = $("#show");
-  sh.innerHTML = PRENDAS.map((p, k) => `<div class="carta" data-k="${k}">
+  sh.innerHTML = SHOW.map((p, k) => `<div class="carta" data-k="${k}">
     <div class="giro"><div class="cara"><img data-src="${esc(p.fotos[1] || p.fotos[0])}" alt="${esc(p.nombre)}" decoding="async" draggable="false"><span class="reflejo"></span></div>
     ${p.fotos[1] ? `<div class="cara dorso"><img data-src="${esc(p.fotos[0])}" alt="" decoding="async" draggable="false"><span class="reflejo"></span></div>` : ""}</div></div>`).join("");
-  $("#showPuntos").innerHTML = PRENDAS.map((_, k) => `<button onclick="irShow(${k})" aria-label="Franela ${k+1}" tabindex="-1" class="h-1.5 rounded-full transition-all duration-500 bg-white/30 pointer-events-none sm:pointer-events-auto"></button>`).join("");
+  $("#showPuntos").innerHTML = SHOW.map((_, k) => `<button onclick="irShow(${k})" aria-label="Franela ${k+1}" tabindex="-1" class="h-1.5 rounded-full transition-all duration-500 bg-white/30 pointer-events-none sm:pointer-events-auto"></button>`).join("");
   sh.querySelectorAll(".carta").forEach(c => c.addEventListener("click", () => {
     if (sArr.movido) return;
     const k = +c.dataset.k; if (k === sIdx) voltearActual(); else irShow(k);
@@ -1099,7 +1224,7 @@ function armarShow() {
   pintarShow(); autoShow();
 }
 function pintarShow(drag = 0) {
-  const n = PRENDAS.length;
+  const n = SHOW.length;
   $$("#show .carta").forEach(c => {
     const k = +c.dataset.k; let o = k - sIdx;
     if (o > n/2) o -= n; if (o < -n/2) o += n;
@@ -1115,21 +1240,21 @@ function pintarShow(drag = 0) {
     c.style.zIndex = 100 - Math.round(a*10);
     c.style.pointerEvents = a > 2.6 ? "none" : "";
   });
-  const p = PRENDAS[sIdx], volt = $(`#show .carta[data-k="${sIdx}"]`)?.classList.contains("volteada");
+  const p = SHOW[sIdx], volt = $(`#show .carta[data-k="${sIdx}"]`)?.classList.contains("volteada");
   $("#showNombre").textContent = p.nombre; $("#showPrecio").textContent = "desde " + M(Math.min(...CORTES.map(c => c.precio)));
   $("#showLado").textContent = volt ? "detrás" : "delante"; $("#showLado").parentElement.style.display = p.fotos[1] ? "" : "none"; $("#showLado").parentElement.previousSibling.textContent = p.fotos[1] ? " · " : " ";
   $$("#showPuntos button").forEach((b, k) => { b.style.width = k === sIdx ? "24px" : "6px"; b.style.background = k === sIdx ? "#fff" : ""; });
 }
 function irShow(k) {
-  const n = PRENDAS.length; $$("#show .carta.volteada").forEach(c => c.classList.remove("volteada"));
+  const n = SHOW.length; $$("#show .carta.volteada").forEach(c => c.classList.remove("volteada"));
   sIdx = ((k % n) + n) % n; sTocado = Date.now(); pintarShow(); vibrar(5);
 }
-function voltearActual() { if (!PRENDAS[sIdx].fotos[1]) return ir('p/' + PRENDAS[sIdx].id); $(`#show .carta[data-k="${sIdx}"]`)?.classList.toggle("volteada"); sTocado = Date.now(); pintarShow(); vibrar(8); }
-function autoShow() { if (QUIETO) return; clearInterval(sAuto); sAuto = setInterval(() => { if (Date.now() - sTocado > 5000 && !document.hidden) { sIdx = (sIdx + 1) % PRENDAS.length; $$("#show .carta.volteada").forEach(c => c.classList.remove("volteada")); pintarShow(); } }, 3200); }
+function voltearActual() { if (!SHOW[sIdx].fotos[1]) return ir('p/' + SHOW[sIdx].id); $(`#show .carta[data-k="${sIdx}"]`)?.classList.toggle("volteada"); sTocado = Date.now(); pintarShow(); vibrar(8); }
+function autoShow() { if (QUIETO) return; clearInterval(sAuto); sAuto = setInterval(() => { if (Date.now() - sTocado > 5000 && !document.hidden) { sIdx = (sIdx + 1) % SHOW.length; $$("#show .carta.volteada").forEach(c => c.classList.remove("volteada")); pintarShow(); } }, 3200); }
 
 // ---------- Cintas que reaccionan a la velocidad del scroll ----------
 (() => {
-  const t1 = "VOL. 3 YA DISPONIBLE ✦ MAKE VENEZUELA ✦ ICE DEPT ✦ CALL ME +58 ✦ DEPT POPSICLE ✦ VOL. 2 ✦ DEPT POLICE ✦ VOL. 1 ✦ HEARTS ✦ ";
+  const t1 = "NUEVO: VOL. 4 · 5 · 6 · 7 ✦ COLABORACIÓN ✦ NFL ✦ MONOS ✦ SHORTS ✦ CHEMISE ✦ CONJUNTOS ✦ SWEATSHIRTS ✦ ";
   const t2 = "CLOTHING DEPARTEMENT ✦ BASED IN VENEZUELA ✦ CREATING AN INTERNATIONAL MOVEMENT ✦ AL MAYOR ✦ ";
   $("#cinta1").textContent = t1.repeat(6); $("#cinta2").textContent = t2.repeat(6);
   let cintaVisible = true;
