@@ -1,6 +1,6 @@
 # VenezuelaDept · Catálogo
 
-Catálogo web de VenezuelaDept: Vol. 1 (6 diseños) en Oversize, Boxy Fit, NFL, Hoodie, Mono y Chemise.
+Catálogo web de VenezuelaDept: Vol. 1 (6 diseños) en Oversize, Boxy Fit, Hoodie y Chemise.
 El cliente arma su pedido y lo envía al WhatsApp de la tienda como **imagen** (ticket) con el **total verificado**.
 
 - Datos de la tienda, precios y productos: al inicio de `index.html` (`TIENDA`, `CORTES`, `PRENDAS`, `COLECCIONES`).

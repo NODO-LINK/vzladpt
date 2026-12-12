@@ -8,7 +8,7 @@
 <meta property="og:title" content="VenezuelaDept · Catálogo">
 <meta property="og:description" content="Vol. 1 disponible. Pide por WhatsApp.">
 <meta name="theme-color" content="#000000">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' https://cdn.tailwindcss.com https://www.gstatic.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data: blob:; connect-src 'self' https://guajiranetwork.ve https://ve.dolarapi.com https://firestore.googleapis.com https://*.googleapis.com; frame-src 'none'; object-src 'none'; base-uri 'self'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' https://cdn.tailwindcss.com https://www.gstatic.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data: blob:; connect-src 'self' https://guajiranetwork.ve https://firestore.googleapis.com https://*.googleapis.com; frame-src 'none'; object-src 'none'; base-uri 'self'; form-action 'none'">
 <meta name="referrer" content="strict-origin-when-cross-origin">
 <link rel="icon" href="assets/icon-192.png">
 <link rel="apple-touch-icon" href="assets/icon-192.png">
@@ -175,9 +175,7 @@ const CON_FRENTE = ["make-venezuela-negra","ice-dept-negra","dept-popsicle-negra
 const CORTES = [
   {id:"oversize", nombre:"Oversize", tab:"Oversize", prenda:"Franela", precio:22},
   {id:"boxyfit",  nombre:"Boxy Fit", tab:"Boxy Fit", prenda:"Franela", precio:22},
-  {id:"nfl",      nombre:"NFL",      tab:"NFL",      prenda:"Jersey",  precio:22},
   {id:"hoodie",   nombre:"Hoodie",   tab:"Hoodies",  prenda:"Hoodie",  precio:22},
-  {id:"mono",     nombre:"Mono",     tab:"Monos",    prenda:"Mono",    precio:22},
   {id:"chemise",  nombre:"Chemise",  tab:"Chemise",  prenda:"Chemise", precio:22},
 ];
 const C = id => CORTES.find(c => c.id === id) || CORTES[0];
@@ -349,6 +347,7 @@ const RATON = matchMedia("(pointer:fine)").matches;
 const vibrar = ms => { try { navigator.vibrate && navigator.vibrate(ms); } catch(e) {} };
 let carrito = (() => { try { const c = JSON.parse(localStorage.getItem("vd_carrito") || "[]"); return Array.isArray(c) ? c.filter(i => i && typeof i === "object" && Number.isInteger(i.cant) && i.cant > 0 && i.cant <= 200).slice(0, 50) : []; } catch (e) { return []; } })();
 let filtro = "Todo";
+carrito.forEach(i => { const ok = k => CORTES.some(c => c.id === k) ? k : "oversize"; if (i.corte) i.corte = ok(i.corte); if (Array.isArray(i.cortes)) i.cortes = i.cortes.map(ok); });
 
 // ---------- Imágenes ----------
 function img(item, h = "aspect-[4/5]", extra = "") {
@@ -405,7 +404,7 @@ function render() {
   $("#secColecciones").style.display = (filtro === "Todo" || filtro === "Colecciones") ? "" : "none";
   $("#secPrendas").style.display = filtro === "Colecciones" ? "none" : "";
   $("#tituloPrendas").textContent = filtro === "Todo" ? "Piezas" : filtro;
-  $("#subPrendas").textContent = cf ? `Todos los diseños en corte ${cf.nombre} · ${M(cf.precio)} c/u` : "Cada diseño viene en Oversize, Boxy Fit, NFL, Hoodie, Mono o Chemise";
+  $("#subPrendas").textContent = cf ? `Todos los diseños en corte ${cf.nombre} · ${M(cf.precio)} c/u` : "Cada diseño viene en " + CORTES.map(c => c.nombre).join(", ").replace(/, ([^,]*)$/, " o $1");
 
   $("#gridColecciones").innerHTML = COLECCIONES.map((c, k) => {
     if (c.pronto) return `<button data-r style="--d:${k*.1}s" data-cur="Pronto" onclick="ir('c/${c.id}')" class="tilt relative text-left rounded-[1.5rem] overflow-hidden border border-white/10 bg-[#0b0b0b] p-4 sm:p-6 lg:min-h-[100%]">
@@ -554,7 +553,7 @@ function verPrenda(id, corte) {
 }
 function cant(d) { const e = $("#cant"); e.textContent = Math.max(1, Math.min(20, +e.textContent + d)); e.classList.remove("pop"); void e.offsetWidth; e.classList.add("pop"); vibrar(5); }
 function agregarPrenda(id) {
-  const k = tallaDe("k"); if (!k) { sacudir($$('[data-g="k"]')); return toast("Elige Oversize, Boxy Fit, NFL…"); }
+  const k = tallaDe("k"); if (!k) { sacudir($$('[data-g="k"]')); return toast("Elige " + CORTES.map(c => c.nombre).join(", ").replace(/, ([^,]*)$/, " o $1")); }
   const t = tallaDe("t"); if (!t) { sacudir($$('[data-g="t"]')); return toast("Elige una talla"); }
   const col = colorElegido("col", colorBase(P(id)));
   if (!col) { const i = document.getElementById("otro-col"); sacudir([i]); i.focus(); return toast("Escribe el color que quieres"); }
@@ -684,7 +683,7 @@ function pintarCarrito() {
   if (nAntes >= 0 && n > nAntes) { b.classList.remove("pop"); void b.offsetWidth; b.classList.add("pop"); }
   nAntes = n;
   $("#barra").classList.toggle("hidden", !n);
-  $("#barraTxt").textContent = `${n} ${n===1?'artículo':'artículos'} · ${M(total())}`;
+  $("#barraTxt").textContent = `${n} ${n===1?'artículo':'artículos'} · ${M(total())}${tasaBCV ? " · " + enBs(total()) : ""}`;
 }
 function abrirCarrito() { ir("pedido"); }
 function mover(k, d) { carrito[k].cant += d; if (carrito[k].cant < 1) carrito.splice(k, 1); guardar(); vibrar(6); verCarrito(); }
@@ -704,7 +703,7 @@ function verCarrito() {
         return `<div class="rounded-2xl ${ok ? 'bg-white text-black' : 'bg-white/[.06] border border-white/10'} p-3 mt-2">
           <p class="text-sm font-bold">${ok ? `✓ Precio al mayor aplicado: ${M(TIENDA.precioMayor)} c/u` : `Te ${m - n === 1 ? "falta 1 pieza" : `faltan ${m - n} piezas`} para el precio al mayor (${M(TIENDA.precioMayor)} c/u)`}</p>
           <div class="h-1.5 rounded-full ${ok ? 'bg-black/15' : 'bg-white/10'} mt-2 overflow-hidden"><div class="h-full rounded-full ${ok ? 'bg-black' : 'bg-white'}" style="width:${Math.min(100, n / m * 100)}%"></div></div></div>`; })()}
-      <div class="flex justify-between items-baseline pt-3"><span class="text-neutral-400">Total · ${piezasCarrito()} piezas</span><span class="text-3xl font-black">${M(total())}</span></div>
+      <div class="flex justify-between items-baseline pt-3"><span class="text-neutral-400">Total · ${piezasCarrito()} piezas</span><span class="text-right"><span class="text-3xl font-black block">${M(total())}</span>${tasaBCV ? `<span class="text-sm font-bold text-neutral-300">${enBs(total())}</span><span class="block text-[11px] text-neutral-500">tasa BCV ${tasaBCV.toLocaleString("es-VE")}${tasaFecha ? " · " + tasaFecha : ""}</span>` : ""}</span></div>
     </div>
     <form onsubmit="enviar(event)" class="p-4 pt-0 space-y-3">
       <p class="font-bold pt-2">Tus datos</p>
@@ -728,7 +727,11 @@ function verCarrito() {
 }
 // ---------- Pagos ----------
 let comprobante = null, tasaBCV = null;
-fetch("https://ve.dolarapi.com/v1/dolares/oficial").then(r => r.json()).then(j => { tasaBCV = +j.promedio || null; }).catch(() => {});
+let tasaFecha = "";
+// La tasa la consulta el servidor una vez al día (cron) y la deja en datos/tasa.json
+fetch("https://guajiranetwork.ve/catalogo/datos/tasa.json?d=" + new Date().toISOString().slice(0, 10)).then(r => r.json())
+  .then(j => { tasaBCV = +j.tasa || null; tasaFecha = j.fecha ? j.fecha.split("-").reverse().slice(0, 2).join("/") : ""; pintarCarrito(); }).catch(() => {});
+const enBs = n => tasaBCV ? bs(n * tasaBCV) : "";
 const bs = n => "Bs " + (Math.round(n * 100) / 100).toLocaleString("es-VE", {minimumFractionDigits:2, maximumFractionDigits:2});
 const metodo = idONombre => TIENDA.metodos.find(m => m.id === idONombre || m.nombre === idONombre);
 function verMetodo(id, destino, monto) {
@@ -856,6 +859,7 @@ async function dibujarTicket(f, nro, verif) {
   y += 20; ctx.fillStyle = "#fff"; rr(ctx, PAD, y, W - PAD*2, 200, 40); ctx.fill();
   ctx.fillStyle = "#000"; ctx.font = F2(30, 800); ctx.fillText(esMayor() ? `TOTAL · AL MAYOR ${M(TIENDA.precioMayor)} c/u` : "TOTAL", PAD + 48, y + 80);
   ctx.fillStyle = "#555"; ctx.font = F2(28); ctx.fillText(`${piezas} ${piezas === 1 ? "pieza" : "piezas"}`, PAD + 48, y + 130);
+  if (tasaBCV) { ctx.fillStyle = "#000"; ctx.font = F2(26, 800); ctx.fillText(`${enBs(total())} · BCV ${tasaBCV.toLocaleString("es-VE")}`, PAD + 48, y + 172); }
   ctx.fillStyle = "#000"; ctx.font = F1(120); ctx.textAlign = "right"; ctx.fillText(M(total()), W - PAD - 48, y + 145); ctx.textAlign = "left";
   y += 280;
   // Datos del cliente
