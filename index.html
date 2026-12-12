@@ -192,10 +192,11 @@ const colorBase = p => /negra$/i.test(p.nombre) ? "Negro" : /beige$/i.test(p.nom
 const CON_FRENTE = ["make-venezuela-negra","ice-dept-negra","dept-popsicle-negra","lighter-58-blanca","all-we-love-negra","thinking-worldwide-negra","call-me-blanca"];
 // Cortes: todos los diseños se hacen en cualquiera de estos cortes. El cliente elige el corte y la talla.
 const CORTES = [
-  {id:"oversize", nombre:"Oversize", tab:"Oversize", prenda:"Franela", precio:22},
-  {id:"boxyfit",  nombre:"Boxy Fit", tab:"Boxy Fit", prenda:"Franela", precio:22},
-  {id:"hoodie",   nombre:"Hoodie",   tab:"Hoodies",  prenda:"Hoodie",  precio:22},
-  {id:"chemise",  nombre:"Chemise",  tab:"Chemise",  prenda:"Chemise", precio:22},
+  // precio normal / mayor (6+ piezas en el pedido). mayor:null = no tiene precio al mayor
+  {id:"oversize", nombre:"Oversize", tab:"Oversize", prenda:"Franela", precio:22, mayor:13.5},
+  {id:"boxyfit",  nombre:"Boxy Fit", tab:"Boxy Fit", prenda:"Franela", precio:22, mayor:13.5},
+  {id:"hoodie",   nombre:"Hoodie",   tab:"Hoodies",  prenda:"Hoodie",  precio:20, mayor:16},
+  {id:"chemise",  nombre:"Chemise",  tab:"Chemise",  prenda:"Chemise", precio:28, mayor:null},
 ];
 const C = id => CORTES.find(c => c.id === id) || CORTES[0];
 const corteDeTab = tab => CORTES.find(c => c.tab === tab);
@@ -289,7 +290,9 @@ const COLECCIONES = [
 ];
 
 // Líneas de producto propias (no son diseños para elegir corte). precio: null = por confirmar (se consulta por WhatsApp)
-const L = (linea, id, nombre, desc, n = 1, precio = null) => ({id, linea, nombre, desc, precio, tallas:T, fotos: Array.from({length:n}, (_, k) => `fotos/lineas/${id}-${k + 1}.jpg`)});
+// Precio por línea: [normal, mayor] (mayor null = sin precio al mayor)
+const PRECIO_LINEA = {"NFL":[22, 14], "Monos":[18, null], "Shorts":[14, 10.45], "Chemise Dept":[28, null], "Camisas":[30, null], "Conjuntos":[45, null], "Sweatshirts":[28, null]};
+const L = (linea, id, nombre, desc, n = 1) => ({id, linea, nombre, desc, precio: PRECIO_LINEA[linea]?.[0] ?? null, mayor: PRECIO_LINEA[linea]?.[1] ?? null, tallas:T, fotos: Array.from({length:n}, (_, k) => `fotos/lineas/${id}-${k + 1}.jpg`)});
 const LINEAS = [
   L("NFL", "nfl-camo-rosa", "NFL Camo Rosa #30", "Jersey de fútbol americano, camuflado rosa con el 30."),
   L("NFL", "nfl-camo-azul", "NFL Camo Azul #30", "Jersey camuflado azul con el 30."),
@@ -485,7 +488,10 @@ const piezasDe = i => i.tipo === "c" ? (COLECCIONES.find(x => x.id === i.id)?.pr
 const piezasCarrito = () => carrito.reduce((s, i) => s + piezasDe(i), 0);
 const esMayor = (extra = 0) => piezasCarrito() + extra >= TIENDA.minimoMayor;
 const precioColNormal = (c, corte) => (Array.isArray(corte) ? corte : c.prendas.map(() => corte)).reduce((s, k) => s + precioCorte(k || "oversize"), 0) - (c.descuento || 0);
-const precioCol = (c, corte) => c.prendas.length >= TIENDA.minimoMayor ? c.prendas.length * TIENDA.precioMayor : precioColNormal(c, corte);
+const precioMay = k => C(k || "oversize").mayor ?? C(k || "oversize").precio;          // precio al mayor de un corte
+const precioColMayor = (c, corte) => (Array.isArray(corte) ? corte : c.prendas.map(() => corte)).reduce((s, k) => s + precioMay(k), 0);
+const precioCol = (c, corte) => c.prendas.length >= TIENDA.minimoMayor ? precioColMayor(c, corte) : precioColNormal(c, corte);
+const textoMayor = () => CORTES.filter(c => c.mayor).map(c => `${c.nombre} ${M(c.mayor)}`).join(" · ");
 const precioColViejo = (c, corte) => (Array.isArray(corte) ? corte : c.prendas.map(() => corte)).reduce((s, k) => s + precioCorte(k || "oversize"), 0) - (c.descuento || 0);
 const colorDe = i => i.color || colorBase(P(i.id));
 const coloresDe = i => Array.isArray(i.colores) ? i.colores : (COLECCIONES.find(x => x.id === i.id)?.prendas.map(id => colorBase(P(id))) || []);
@@ -517,7 +523,7 @@ function render() {
       <div class="relative overflow-hidden">${img(x, "aspect-square", "zoom")}</div>
       <div class="p-3 sm:p-4"><p class="text-[10px] uppercase tracking-[.25em] text-neutral-400">${esc(x.linea)}</p>
         <p class="cond text-lg sm:text-xl font-black leading-tight mt-0.5">${esc(x.nombre)}</p>
-        <p class="mt-1 text-sm ${x.precio ? "font-black" : "text-neutral-400"}">${x.precio ? M(x.precio) : "Precio por consultar"}</p></div></button>`).join("")).join("");
+        <p class="mt-1 text-sm flex items-center justify-between ${x.precio ? "font-black" : "text-neutral-400"}"><span>${x.precio ? M(x.precio) : "Precio por consultar"}</span>${x.mayor ? `<span class="text-[11px] font-bold text-neutral-400">mayor ${M(x.mayor)}</span>` : ""}</p></div></button>`).join("")).join("");
   $("#tituloPrendas").textContent = filtro === "Todo" ? "Piezas" : filtro;
   $("#subPrendas").textContent = cf ? `Todos los diseños en corte ${cf.nombre} · ${M(cf.precio)} c/u` : "Cada diseño viene en " + CORTES.map(c => c.nombre).join(", ").replace(/, ([^,]*)$/, " o $1");
 
@@ -653,7 +659,7 @@ function verPrenda(id, corte) {
     <div class="p-5">
       <p class="text-[11px] uppercase tracking-[.3em] text-neutral-400">${esc([p.vol, p.cat].filter(Boolean).join(" · "))}</p>
       <p class="mt-1 flex items-baseline gap-2"><span id="precioFicha" class="text-4xl font-black">${M(precioCorte(sel || "oversize"))}</span></p>
-      <p class="mt-2 text-xs font-bold inline-block bg-white text-black rounded-full px-3 py-1.5">${esMayor(1) ? `Precio al mayor: ${M(TIENDA.precioMayor)} c/u en tu pedido` : `Desde ${TIENDA.minimoMayor} piezas (variadas): ${M(TIENDA.precioMayor)} c/u`}</p>
+      <p class="mt-2 text-xs font-bold inline-block bg-white text-black rounded-full px-3 py-1.5">${esMayor(1) ? `Precio al mayor aplicado en tu pedido` : `Desde ${TIENDA.minimoMayor} piezas (variadas), al mayor: ${textoMayor()}`}</p>
       ${p.desc?`<p class="text-sm text-neutral-400 mt-2">${esc(p.desc)}</p>`:''}
       <p class="text-sm font-bold mt-6 mb-2">¿Cómo la quieres? <span class="text-neutral-400 font-normal">· mismo diseño, tú eliges la prenda</span></p>
       <div class="flex flex-wrap gap-2">${botonesCorte("k", sel, "precioFicha.textContent=M(precioCorte(this.dataset.t))")}</div>
@@ -675,16 +681,26 @@ function verLinea(id) {
     <div class="p-5">
       <p class="text-[11px] uppercase tracking-[.3em] text-neutral-400">${esc(x.linea)}</p>
       <p class="mt-1 text-3xl font-black">${x.precio ? M(x.precio) : "Precio por consultar"}</p>
+      ${x.mayor ? `<p class="mt-2 text-xs font-bold inline-block bg-white text-black rounded-full px-3 py-1.5">${esMayor(1) ? `Precio al mayor aplicado: ${M(x.mayor)}` : `Desde ${TIENDA.minimoMayor} piezas (variadas): ${M(x.mayor)} c/u`}</p>` : ""}
       <p class="text-sm text-neutral-400 mt-2">${esc(x.desc)}</p>
       <p class="text-sm font-bold mt-6 mb-2">Talla</p>
       <div class="flex flex-wrap gap-2">${botonesTalla(x, "t", null)}</div>
       <div class="flex items-center gap-3 mt-6"><span class="text-sm font-bold">Cantidad</span>
         <div class="flex items-center border border-white/20 rounded-xl">
           <button onclick="cant(-1)" class="w-11 h-11 text-lg">−</button><span id="cant" class="w-8 text-center font-black">1</span><button onclick="cant(1)" class="w-11 h-11 text-lg">+</button></div></div>
-      <button onclick="consultarLinea('${x.id}')" class="btn brilla w-full mt-7 bg-white text-black rounded-2xl py-4 font-black flex items-center justify-center gap-2">${icoWA} Consultar precio y pedir</button>
-      <p class="text-xs text-neutral-400 text-center mt-2">Te respondemos por WhatsApp con el precio y la disponibilidad.</p>
+      ${x.precio ? `<button onclick="agregarLinea('${x.id}')" class="btn brilla w-full mt-7 bg-ac rounded-2xl py-4 font-black">Agregar al pedido</button>
+      <button onclick="consultarLinea('${x.id}')" class="w-full mt-2 text-sm text-neutral-400 py-2">¿Dudas? Consultar por WhatsApp</button>`
+      : `<button onclick="consultarLinea('${x.id}')" class="btn brilla w-full mt-7 bg-white text-black rounded-2xl py-4 font-black flex items-center justify-center gap-2">${icoWA} Consultar precio y pedir</button>`}
       <button onclick="compartir('l/${x.id}', '${esc(x.nombre)}')" class="w-full mt-2 text-sm text-neutral-400 py-2">Compartir ↗</button>
     </div>`);
+}
+function agregarLinea(id) {
+  const t = tallaDe("t"); if (!t) { sacudir($$('[data-g="t"]')); return toast("Elige una talla"); }
+  const n = +$("#cant").textContent;
+  const ya = carrito.find(i => i.tipo === "l" && i.id === id && i.talla === t);
+  if (ya) ya.cant += n; else carrito.push({tipo:"l", id, talla:t, cant:n});
+  volar(document.querySelector("#gal img") || document.querySelector("#modalBox img"));
+  guardar(); toast("Agregado al pedido ✓"); cerrar();
 }
 function consultarLinea(id) {
   const x = LIN(id), t = tallaDe("t"); if (!t) { sacudir($$('[data-g="t"]')); return toast("Elige una talla"); }
@@ -716,7 +732,7 @@ function verColeccion(id, corte) {
     <div class="p-5">
       <p class="text-sm text-neutral-400">${esc(c.desc)}</p>
       <p class="mt-3 flex items-baseline gap-2 flex-wrap"><span id="pCol" class="text-4xl font-black">${M(precio)}</span>
-        <span class="text-sm text-neutral-400">${piezas.length} piezas${piezas.length >= TIENDA.minimoMayor ? ` · precio al mayor ${M(TIENDA.precioMayor)} c/u` : ""}</span>
+        <span class="text-sm text-neutral-400">${piezas.length} piezas${piezas.length >= TIENDA.minimoMayor ? ` · precio al mayor` : ""}</span>
         ${suma>precio?`<span class="bg-white text-black text-xs font-black px-2 py-1 rounded-full">Ahorras ${M(suma-precio)}</span>`:''}</p>
       <p class="text-sm font-bold mt-6">Elige el corte y la talla de cada pieza</p>
       <div class="flex flex-wrap items-center gap-1.5 mt-2"><span class="text-xs text-neutral-400 mr-1">Todas en:</span>${CORTES.map(k => `<button onclick="todasCorte('${c.id}','${k.id}')" class="text-xs border border-white/20 rounded-full px-3 py-2 hover:bg-white hover:text-black transition-colors">${esc(k.nombre)}</button>`).join("")}</div>
@@ -808,10 +824,11 @@ function enviarMayor(e) {
 function linea(i) {
   const k = C(i.corte);
   const may = esMayor();
-  if (i.tipo === "p") { const p = P(i.id); return p && {nombre:p.nombre, det:`${k.nombre} · ${colorDe(i)} · Talla ${i.talla}`, precio: may ? TIENDA.precioMayor : k.precio, item:p}; }
+  if (i.tipo === "l") { const x = LIN(i.id); return x && x.precio && {nombre:x.nombre, det:`${x.linea} · Talla ${i.talla}`, precio: may ? (x.mayor ?? x.precio) : x.precio, item:x, esLinea:true}; }
+  if (i.tipo === "p") { const p = P(i.id); return p && {nombre:p.nombre, det:`${k.nombre} · ${colorDe(i)} · Talla ${i.talla}`, precio: may ? precioMay(k.id) : k.precio, item:p}; }
   const c = COLECCIONES.find(x => x.id === i.id);
   if (!c) return null; const ks = cortesDe(i);
-  return {nombre:c.nombre, det:c.prendas.map((id,j) => `${P(id)?.nombre.split(" · ")[0]} (${C(ks[j]).nombre}, ${coloresDe(i)[j]}, ${i.tallas[j]})`).join(" · "), precio: may ? c.prendas.length * TIENDA.precioMayor : precioColNormal(c, ks), item:c};
+  return {nombre:c.nombre, det:c.prendas.map((id,j) => `${P(id)?.nombre.split(" · ")[0]} (${C(ks[j]).nombre}, ${coloresDe(i)[j]}, ${i.tallas[j]})`).join(" · "), precio: may ? precioColMayor(c, ks) : precioColNormal(c, ks), item:c};
 }
 const total = () => carrito.reduce((s, i) => s + (linea(i)?.precio || 0) * i.cant, 0);
 const nItems = () => carrito.reduce((s, i) => s + i.cant, 0);
@@ -835,13 +852,13 @@ function verCarrito() {
   const opt = (arr, v) => arr.map(x => `<option ${x===v?'selected':''}>${esc(x)}</option>`).join("");
   abrirModal(`${cabecera("Tu pedido")}
     <div class="p-4 space-y-2">${carrito.map((i,k) => { const l = linea(i); return `
-      <div class="flex gap-3 bg-white/[.04] border border-white/5 rounded-2xl p-2"><div class="w-16 shrink-0 rounded-xl overflow-hidden">${img(mini(l.item), "aspect-square")}</div>
+      <div class="flex gap-3 bg-white/[.04] border border-white/5 rounded-2xl p-2"><div class="w-16 shrink-0 rounded-xl overflow-hidden">${img(l.esLinea ? l.item : mini(l.item), "aspect-square")}</div>
         <div class="flex-1 min-w-0"><p class="text-sm font-bold">${i.tipo==='c'?'◆ ':''}${esc(l.nombre)}</p><p class="text-xs text-neutral-400">${esc(l.det)}</p>
           <div class="flex items-center justify-between mt-1"><span class="font-black">${M(l.precio*i.cant)}</span>
             <div class="flex items-center border border-white/20 rounded-xl"><button onclick="mover(${k},-1)" class="w-11 h-11">−</button><span class="w-6 text-center text-sm font-black">${i.cant}</span><button onclick="mover(${k},1)" class="w-11 h-11">+</button></div></div></div></div>`; }).join("")}
       ${(() => { const n = piezasCarrito(), m = TIENDA.minimoMayor, ok = n >= m;
         return `<div class="rounded-2xl ${ok ? 'bg-white text-black' : 'bg-white/[.06] border border-white/10'} p-3 mt-2">
-          <p class="text-sm font-bold">${ok ? `✓ Precio al mayor aplicado: ${M(TIENDA.precioMayor)} c/u` : `Te ${m - n === 1 ? "falta 1 pieza" : `faltan ${m - n} piezas`} para el precio al mayor (${M(TIENDA.precioMayor)} c/u)`}</p>
+          <p class="text-sm font-bold">${ok ? `✓ Precio al mayor aplicado` : `Te ${m - n === 1 ? "falta 1 pieza" : `faltan ${m - n} piezas`} para el precio al mayor`}</p>
           <div class="h-1.5 rounded-full ${ok ? 'bg-black/15' : 'bg-white/10'} mt-2 overflow-hidden"><div class="h-full rounded-full ${ok ? 'bg-black' : 'bg-white'}" style="width:${Math.min(100, n / m * 100)}%"></div></div></div>`; })()}
       <div class="flex justify-between items-baseline pt-3"><span class="text-neutral-400">Total · ${piezasCarrito()} piezas</span><span class="text-right"><span class="text-3xl font-black block">${M(total())}</span>${tasaBCV ? `<span class="text-sm font-bold text-neutral-300">${enBs(total())}</span><span class="block text-[11px] text-neutral-400">tasa BCV ${tasaBCV.toLocaleString("es-VE")}${tasaFecha ? " · " + tasaFecha : ""}</span>` : ""}</span></div>
     </div>
@@ -906,7 +923,7 @@ function textoPedido(f) {
       t += i.cant > 1 ? `    ${i.cant} juegos × ${M(l.precio)} = *${M(sub)}*\n\n` : `    Precio: *${M(sub)}*\n\n`;
     } else {
       piezas += i.cant;
-      t += `*${n+1}. ${nombreWA(l.item, i.corte, colorDe(i))}*\n    Talla *${i.talla}* · ${i.cant} ${i.cant===1?'unidad':'unidades'}`;
+      t += `*${n+1}. ${l.esLinea ? l.item.nombre : nombreWA(l.item, i.corte, colorDe(i))}*\n    Talla *${i.talla}* · ${i.cant} ${i.cant===1?'unidad':'unidades'}`;
       t += i.cant > 1 ? ` × ${M(l.precio)} = *${M(sub)}*\n\n` : ` · *${M(sub)}*\n\n`;
     }
   });
@@ -982,13 +999,13 @@ async function dibujarTicket(f, nro, verif) {
       ctx.fillStyle = "#888"; ctx.font = F2(26); ctx.fillText(i.cant > 1 ? `${i.cant} × ${M(l.precio)}` : `${ps.length} piezas`, PAD, y + 30);
       y += 100;
     } else {
-      const p = l.item, [dn, dc] = p.nombre.split(" · "); piezas += i.cant;
-      cubrir(ctx, await cargarImg(p.fotos[1] || p.fotos[0]), PAD, y, 200, 200);
+      const p = l.item, [dn, dc] = l.esLinea ? [p.nombre] : p.nombre.split(" · "); piezas += i.cant;
+      cubrir(ctx, await cargarImg(l.esLinea ? p.fotos[0] : (p.fotos[1] || p.fotos[0])), PAD, y, 200, 200);
       const x = PAD + 232, wmax = W - PAD - x;
       ctx.fillStyle = "#fff"; ctx.font = F1(52); ctx.fillText(recortar(ctx, dn.toUpperCase(), wmax), x, y + 58);
-      ctx.fillStyle = "#fff"; ctx.font = F2(26, 800); const tx = k.nombre.toUpperCase(), tw = ctx.measureText(tx).width + 36;
+      ctx.fillStyle = "#fff"; ctx.font = F2(26, 800); const tx = (l.esLinea ? p.linea : k.nombre).toUpperCase(), tw = ctx.measureText(tx).width + 36;
       rr(ctx, x, y + 80, tw, 46, 23); ctx.fill(); ctx.fillStyle = "#000"; ctx.fillText(tx, x + 18, y + 113);
-      ctx.fillStyle = "#bbb"; ctx.font = F2(30); ctx.fillText(`${colorDe(i)} · Talla ${i.talla}`, x + tw + 18, y + 113);
+      ctx.fillStyle = "#bbb"; ctx.font = F2(30); ctx.fillText(l.esLinea ? `Talla ${i.talla}` : `${colorDe(i)} · Talla ${i.talla}`, x + tw + 18, y + 113);
       ctx.fillStyle = "#888"; ctx.font = F2(30); ctx.fillText(`${i.cant} × ${M(l.precio)}`, x, y + 182);
       ctx.fillStyle = "#fff"; ctx.font = F2(44, 900); ctx.textAlign = "right"; ctx.fillText(M(sub), W - PAD, y + 184); ctx.textAlign = "left";
       y += 250;
@@ -997,7 +1014,7 @@ async function dibujarTicket(f, nro, verif) {
   }
   // Total
   y += 20; ctx.fillStyle = "#fff"; rr(ctx, PAD, y, W - PAD*2, 200, 40); ctx.fill();
-  ctx.fillStyle = "#000"; ctx.font = F2(30, 800); ctx.fillText(esMayor() ? `TOTAL · AL MAYOR ${M(TIENDA.precioMayor)} c/u` : "TOTAL", PAD + 48, y + 80);
+  ctx.fillStyle = "#000"; ctx.font = F2(30, 800); ctx.fillText(esMayor() ? "TOTAL · PRECIO AL MAYOR" : "TOTAL", PAD + 48, y + 80);
   ctx.fillStyle = "#555"; ctx.font = F2(28); ctx.fillText(`${piezas} ${piezas === 1 ? "pieza" : "piezas"}`, PAD + 48, y + 130);
   if (tasaBCV) { ctx.fillStyle = "#000"; ctx.font = F2(26, 800); ctx.fillText(`${enBs(total())} · BCV ${tasaBCV.toLocaleString("es-VE")}`, PAD + 48, y + 172); }
   ctx.fillStyle = "#000"; ctx.font = F1(120); ctx.textAlign = "right"; ctx.fillText(M(total()), W - PAD - 48, y + 145); ctx.textAlign = "left";
@@ -1025,7 +1042,7 @@ async function dibujarPreview(nro, piezas, nombre) {
   const W = 1200, H = 630, cv = document.createElement("canvas"); cv.width = W; cv.height = H; const ctx = cv.getContext("2d");
   ctx.fillStyle = "#070707"; ctx.fillRect(0, 0, W, H);
   const fotos = [];
-  carrito.forEach(i => { if (i.tipo === "c") COLECCIONES.find(c => c.id === i.id).prendas.forEach(id => fotos.push(P(id))); else fotos.push(P(i.id)); });
+  carrito.forEach(i => { if (i.tipo === "c") COLECCIONES.find(c => c.id === i.id).prendas.forEach(id => fotos.push(P(id))); else fotos.push(i.tipo === "l" ? LIN(i.id) : P(i.id)); });
   const fs = [...new Set(fotos)].slice(0, 4), n = fs.length, s = n === 1 ? 510 : 250;
   for (let j = 0; j < n; j++) cubrir(ctx, await cargarImg(fs[j].fotos[1] || fs[j].fotos[0]), 60 + (n === 1 ? 0 : (j % 2) * 260), 60 + (n === 1 ? 0 : Math.floor(j / 2) * 260), s, s, 28);
   const x = 640;
