@@ -970,36 +970,48 @@ async function enviar(e) {
 }
 const archivoPedido = () => new File([pedidoListo.blob], `pedido-${pedidoListo.nro}.jpg`, {type:"image/jpeg"});
 function verPedidoListo() {
-  const {nro, ticket} = pedidoListo, movil = navigator.canShare?.({files:[archivoPedido()]});
+  const {nro, ticket} = pedidoListo, puedeCompartir = navigator.canShare?.({files:[archivoPedido()]});
+  const movil = matchMedia("(pointer:coarse)").matches, que = pedidoListo.esPago ? "el reporte de pago" : "tu pedido";
+  prepararPNG();                                            // la imagen PNG queda lista para copiarla al instante
   abrirModal(`${cabecera(pedidoListo.esPago ? "Reporte de pago" : "Pedido #" + nro)}
     <div class="p-4">
       <img src="${ticket}" alt="Pedido ${nro}" class="w-full rounded-2xl border border-white/10">
       <div class="mt-5 rounded-2xl bg-white/[.06] border border-white/10 p-4 text-sm">
-        <p class="font-bold">${movil ? "Último paso:" : "Último paso (en computadora):"}</p>
-        <p class="text-neutral-400 mt-1">${movil
-          ? `Toca el botón, elige <b class="text-white">WhatsApp</b> y el chat de <b class="text-white">${esc(TIENDA.nombre)} (${telTienda()})</b>. Se envía solo la imagen ${pedidoListo.esPago ? "del reporte de pago" : "de tu pedido"}.`
-          : `Toca el botón: se copia la imagen y se abre el chat de ${esc(TIENDA.nombre)}. Ahí <b class="text-white">pégala (Ctrl+V)</b> y envía.`}</p>
+        <p class="font-bold">Envíalo al chat de ${esc(TIENDA.nombre)} en 2 pasos:</p>
+        <ol class="text-neutral-300 mt-2 space-y-1.5 list-decimal list-inside">
+          <li>Toca <b class="text-white">Abrir chat de la tienda</b>: se abre el chat de ${esc(TIENDA.nombre)} (${telTienda()}) y ${que} queda <b class="text-white">copiado</b>.</li>
+          <li>${movil ? `En el chat, <b class="text-white">mantén presionado</b> el cuadro de mensaje → <b class="text-white">Pegar</b> → <b class="text-white">Enviar</b>.` : `En el chat, pega con <b class="text-white">Ctrl+V</b> y envía.`}</li>
+        </ol>
       </div>
-      <button onclick="enviarImagenWA()" class="btn brilla w-full mt-4 bg-white text-black rounded-2xl py-4 font-black flex items-center justify-center gap-2">${icoWA} Enviar imagen por WhatsApp</button>
+      <button onclick="abrirChatConImagen()" class="btn brilla w-full mt-4 bg-white text-black rounded-2xl py-4 font-black flex items-center justify-center gap-2">${icoWA} Abrir chat de la tienda</button>
+      ${puedeCompartir ? `<button onclick="compartirImagen()" class="w-full mt-2 border border-white/20 rounded-2xl py-3.5 font-bold">O compartir la imagen ↗</button>` : ""}
       <button onclick="descargarImagen()" class="w-full mt-2 text-sm text-neutral-400 py-2">Descargar imagen</button>
       ${pedidoListo.esPago ? "" : `<button onclick="ir('pago')" class="w-full mt-1 text-sm underline underline-offset-4 py-2">¿Pagas después? Reporta tu pago aquí</button>`}
     </div>`);
 }
-async function enviarImagenWA() {
+let pngListo = null;
+function prepararPNG() {
+  pngListo = new Promise(ok => { const im = new Image(); im.onload = () => { const c = document.createElement("canvas"); c.width = im.width; c.height = im.height; c.getContext("2d").drawImage(im, 0, 0); c.toBlob(ok, "image/png"); }; im.src = pedidoListo.ticket; });
+}
+// Copia la imagen y abre DIRECTO el chat de la tienda (todo dentro del mismo toque para que el teléfono lo permita)
+function abrirChatConImagen() {
   if (!pedidoListo) return;
-  const file = archivoPedido();
-  if (navigator.canShare?.({files:[file]})) {                // celular: se comparte la imagen sola
-    try { await navigator.share({files:[file]}); } catch (er) {}
-    return;
-  }
-  // computadora: copiar la imagen, abrir el chat de la tienda y pegar
+  let copiado = false;
   try {
-    const png = await new Promise(ok => { const im = new Image(); im.onload = () => { const c = document.createElement("canvas"); c.width = im.width; c.height = im.height; c.getContext("2d").drawImage(im, 0, 0); c.toBlob(ok, "image/png"); }; im.src = pedidoListo.ticket; });
-    await navigator.clipboard.write([new ClipboardItem({"image/png": png})]);
-    toast("Imagen copiada · pégala en el chat (Ctrl+V)");
-  } catch (er) { descargarImagen(); toast("Imagen descargada · adjúntala en el chat"); }
+    if (navigator.clipboard?.write && window.ClipboardItem) {
+      navigator.clipboard.write([new ClipboardItem({"image/png": pngListo || Promise.reject()})])
+        .then(() => toast("Imagen copiada · pégala en el chat"), () => { descargarImagen(); toast("Se descargó la imagen · adjúntala en el chat"); });
+      copiado = true;
+    }
+  } catch (er) {}
+  if (!copiado) { descargarImagen(); toast("Se descargó la imagen · adjúntala en el chat"); }
+  vibrar(15);
   window.open(`https://api.whatsapp.com/send?phone=${TIENDA.whatsapp}`, "_blank", "noopener");
 }
+async function compartirImagen() {
+  try { await navigator.share({files:[archivoPedido()]}); } catch (er) {}
+}
+const enviarImagenWA = abrirChatConImagen;
 function descargarImagen() {
   const a = document.createElement("a"); a.href = pedidoListo.ticket; a.download = `pedido-${pedidoListo.nro}.jpg`; a.click();
 }
