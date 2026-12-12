@@ -6,7 +6,7 @@ service cloud.firestore {
   match /databases/{database}/documents {
     match /pedidos/{id} {
       allow create: if
-        request.resource.data.keys().hasOnly(['nro','url','total','piezas','nombre','cedula','envio','direccion','pago','nota','items','estado','creado'])
+        request.resource.data.keys().hasOnly(['nro','url','total','piezas','nombre','cedula','envio','direccion','pago','referencia','nota','items','estado','creado'])
         && request.resource.data.nro is string && request.resource.data.nro.size() <= 10
         && request.resource.data.url is string && request.resource.data.url.size() <= 200
         && request.resource.data.total is number && request.resource.data.total >= 0 && request.resource.data.total <= 100000
@@ -16,9 +16,24 @@ service cloud.firestore {
         && request.resource.data.envio is string && request.resource.data.envio.size() <= 60
         && request.resource.data.direccion is string && request.resource.data.direccion.size() <= 200
         && request.resource.data.pago is string && request.resource.data.pago.size() <= 40
+        && request.resource.data.referencia is string && request.resource.data.referencia.size() <= 40
         && request.resource.data.nota is string && request.resource.data.nota.size() <= 300
         && request.resource.data.items is list && request.resource.data.items.size() > 0 && request.resource.data.items.size() <= 50
         && request.resource.data.estado == 'nuevo'
+        && request.resource.data.creado == request.time;
+      allow read, update, delete: if false;
+    }
+    // Reportes de pago: solo crear (la tienda los revisa en la consola de Firebase)
+    match /pagos/{id} {
+      allow create: if
+        request.resource.data.keys().hasOnly(['pedido','nombre','metodo','monto','referencia','fecha','estado','creado'])
+        && request.resource.data.pedido is string && request.resource.data.pedido.size() <= 12
+        && request.resource.data.nombre is string && request.resource.data.nombre.size() > 0 && request.resource.data.nombre.size() <= 80
+        && request.resource.data.metodo is string && request.resource.data.metodo.size() <= 50
+        && request.resource.data.monto is string && request.resource.data.monto.size() <= 20
+        && request.resource.data.referencia is string && request.resource.data.referencia.size() > 0 && request.resource.data.referencia.size() <= 40
+        && request.resource.data.fecha is string && request.resource.data.fecha.size() <= 10
+        && request.resource.data.estado == 'por verificar'
         && request.resource.data.creado == request.time;
       allow read, update, delete: if false;
     }

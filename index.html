@@ -8,7 +8,7 @@
 <meta property="og:title" content="VenezuelaDept · Catálogo">
 <meta property="og:description" content="Vol. 1 disponible. Pide por WhatsApp.">
 <meta name="theme-color" content="#000000">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' https://cdn.tailwindcss.com https://www.gstatic.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data: blob:; connect-src 'self' https://guajiranetwork.ve https://firestore.googleapis.com https://*.googleapis.com; frame-src 'none'; object-src 'none'; base-uri 'self'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' https://cdn.tailwindcss.com https://www.gstatic.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data: blob:; connect-src 'self' https://guajiranetwork.ve https://ve.dolarapi.com https://firestore.googleapis.com https://*.googleapis.com; frame-src 'none'; object-src 'none'; base-uri 'self'; form-action 'none'">
 <meta name="referrer" content="strict-origin-when-cross-origin">
 <link rel="icon" href="assets/icon-192.png">
 <link rel="apple-touch-icon" href="assets/icon-192.png">
@@ -152,7 +152,14 @@ const TIENDA = {
   whatsapp: "584129254535",          // WhatsApp de VenezuelaDept que RECIBE los pedidos (con código de país, sin +)
   moneda: "$",
   envio: ["Retiro en tienda", "Delivery (se cobra aparte)", "Envío nacional (MRW / Zoom / Tealca)"],
-  pagos: ["Pago móvil", "Transferencia", "Zelle", "Binance USDT", "Efectivo $"],
+  // Métodos de pago: [etiqueta, lo que se ve, lo que se copia]
+  metodos: [
+    {id:"pm-vdc",   nombre:"Pago móvil · Venezolano de Crédito", bs:true, datos:[["Banco","Venezolano de Crédito (0104)","0104"],["Cédula","31.272.135","31272135"],["Teléfono","0412-9254535","04129254535"]]},
+    {id:"pm-tesoro",nombre:"Pago móvil · Banco del Tesoro",      bs:true, datos:[["Banco","Banco del Tesoro (0163)","0163"],["Cédula","9.156.922","9156922"],["Teléfono","0426-5758714","04265758714"]]},
+    {id:"binance",  nombre:"Binance Pay",                         datos:[["Binance ID","564611518","564611518"],["Usuario","Urban_Style","Urban_Style"]]},
+    {id:"zinli",    nombre:"Zinli",                               datos:[["Correo","Venezueladept@gmail.com","Venezueladept@gmail.com"]]},
+    {id:"zelle",    nombre:"Zelle",                               datos:[["Correo","Rabb260312@gmail.com","Rabb260312@gmail.com"],["Titular","Ricardo Burgos","Ricardo Burgos"]]},
+  ],
   instagram: "",                      // ej. "venezueladept" (opcional)
   minimoMayor: 6,                     // piezas mínimas para pedido al mayor
   precioMayor: 13.5,                  // precio por pieza al mayor ($)
@@ -161,6 +168,8 @@ const TIENDA = {
 // Prendas sueltas. fotos: [frente, espalda]. PRECIOS Y TALLAS POR CONFIRMAR (puestos de ejemplo).
 const F = n => [`fotos/vol1/${n}-frente.jpg`, `fotos/vol1/${n}-espalda.jpg`];
 const T = ["S","M","L","XL","XXL"];
+const COLORES = ["Negro", "Blanco"];                       // colores de prenda que el cliente puede elegir
+const colorBase = p => /negra$/i.test(p.nombre) ? "Negro" : "Blanco";
 const CON_FRENTE = ["make-venezuela-negra","ice-dept-negra","dept-popsicle-negra","lighter-58-blanca","all-we-love-negra","thinking-worldwide-negra","call-me-blanca"];
 // Cortes: todos los diseños se hacen en cualquiera de estos cortes. El cliente elige el corte y la talla.
 const CORTES = [
@@ -310,6 +319,7 @@ const MAYOR = [
   <p class="cond font-black leading-none text-[12vw] sm:text-[9rem] outline-txt hover:text-white transition-colors duration-700 select-none">VenezuelaDept</p>
   <p class="mt-4 text-sm text-neutral-500">Clothing Departement · Based in Venezuela 🇻🇪</p>
   <p id="ig" class="mt-2 text-sm"></p>
+  <button onclick="ir('pago')" class="mt-5 text-sm font-bold border border-white/25 rounded-full px-5 py-2.5 hover:bg-white hover:text-black transition-colors">Reportar un pago</button>
 </footer>
 
 <!-- Barra inferior del pedido -->
@@ -376,6 +386,8 @@ const esMayor = (extra = 0) => piezasCarrito() + extra >= TIENDA.minimoMayor;
 const precioColNormal = (c, corte) => (Array.isArray(corte) ? corte : c.prendas.map(() => corte)).reduce((s, k) => s + precioCorte(k || "oversize"), 0) - (c.descuento || 0);
 const precioCol = (c, corte) => c.prendas.length >= TIENDA.minimoMayor ? c.prendas.length * TIENDA.precioMayor : precioColNormal(c, corte);
 const precioColViejo = (c, corte) => (Array.isArray(corte) ? corte : c.prendas.map(() => corte)).reduce((s, k) => s + precioCorte(k || "oversize"), 0) - (c.descuento || 0);
+const colorDe = i => i.color || colorBase(P(i.id));
+const coloresDe = i => Array.isArray(i.colores) ? i.colores : (COLECCIONES.find(x => x.id === i.id)?.prendas.map(id => colorBase(P(id))) || []);
 const cortesDe = i => Array.isArray(i.cortes) ? i.cortes : COLECCIONES.find(x => x.id === i.id)?.prendas.map(() => i.corte || "oversize") || [];
 const sumaPrendas = (col, corte = "oversize") => col.prendas.length * precioCorte(corte);
 
@@ -457,6 +469,7 @@ function ruta() {
   if (h.startsWith("p/") && P(h.split("/")[1])) verPrenda(h.split("/")[1], h.split("/")[2]);
   else if (h.startsWith("c/") && COLECCIONES.find(c => c.id === h.split("/")[1])) verColeccion(h.split("/")[1], h.split("/")[2]);
   else if (h === "pedido" || h === "carrito") verCarrito();
+  else if (h === "pago") verReportePago();
   else if (h === "mayor" || h.startsWith("mayor/")) verMayor(h.slice(6));
   else if (h.startsWith("cat/") && ["Todo", "Colecciones", ...CORTES.map(c => c.tab)].includes(h.slice(4))) { filtro = h.slice(4); render(); cerrarModal(); $("#tabsWrap").scrollIntoView(); }
   else cerrarModal();
@@ -497,6 +510,9 @@ function botonesTalla(p, g, sel) {
 function botonesCorte(g, sel, alCambiar = "") {
   return CORTES.map(c => `<button data-g="${g}" data-t="${c.id}" onclick="elegirTalla(this);${alCambiar}" class="talla ${sel===c.id?'on':''} px-3 py-2.5 rounded-xl text-sm font-bold">${esc(c.nombre)}</button>`).join("");
 }
+function botonesColor(g, sel) {
+  return COLORES.map(c => `<button data-g="${g}" data-t="${c}" onclick="elegirTalla(this)" class="talla ${sel===c?'on':''} px-3 py-2 rounded-xl text-sm font-bold flex items-center gap-2"><span class="w-3.5 h-3.5 rounded-full border border-white/40" style="background:${c === "Negro" ? "#000" : "#fff"}"></span>${c}</button>`).join("");
+}
 function elegirTalla(b) { $$(`[data-g="${b.dataset.g}"]`).forEach(x => x.classList.remove("on")); b.classList.add("on"); vibrar(6); }
 const tallaDe = g => document.querySelector(`[data-g="${g}"].on`)?.dataset.t;
 function unica(p) { const d = p.tallas.filter(t => !(p.agotadas||[]).includes(t)); return d.length === 1 ? d[0] : null; }
@@ -511,6 +527,8 @@ function verPrenda(id, corte) {
       ${p.desc?`<p class="text-sm text-neutral-400 mt-2">${esc(p.desc)}</p>`:''}
       <p class="text-sm font-bold mt-6 mb-2">¿Cómo la quieres? <span class="text-neutral-500 font-normal">· mismo diseño, tú eliges la prenda</span></p>
       <div class="flex flex-wrap gap-2">${botonesCorte("k", sel, "precioFicha.textContent=M(precioCorte(this.dataset.t))")}</div>
+      <p class="text-sm font-bold mt-6 mb-2">Color</p>
+      <div class="flex flex-wrap gap-2">${botonesColor("col", colorBase(p))}</div>
       <p class="text-sm font-bold mt-6 mb-2">Talla</p>
       <div class="flex flex-wrap gap-2">${botonesTalla(p, "t", unica(p))}</div>
       <div class="flex items-center gap-3 mt-6"><span class="text-sm font-bold">Cantidad</span>
@@ -524,9 +542,10 @@ function cant(d) { const e = $("#cant"); e.textContent = Math.max(1, Math.min(20
 function agregarPrenda(id) {
   const k = tallaDe("k"); if (!k) { sacudir($$('[data-g="k"]')); return toast("Elige Oversize, Boxy Fit, NFL…"); }
   const t = tallaDe("t"); if (!t) { sacudir($$('[data-g="t"]')); return toast("Elige una talla"); }
+  const col = tallaDe("col") || colorBase(P(id));
   const n = +$("#cant").textContent;
-  const ya = carrito.find(i => i.tipo === "p" && i.id === id && i.talla === t && i.corte === k);
-  if (ya) ya.cant += n; else carrito.push({tipo:"p", id, corte:k, talla:t, cant:n});
+  const ya = carrito.find(i => i.tipo === "p" && i.id === id && i.talla === t && i.corte === k && (i.color || colorBase(P(id))) === col);
+  if (ya) ya.cant += n; else carrito.push({tipo:"p", id, corte:k, color:col, talla:t, cant:n});
   volar(document.querySelector("#gal img") || document.querySelector("#modalBox img"));
   guardar(); toast("Agregado al pedido ✓"); cerrar();
 }
@@ -552,6 +571,8 @@ function verColeccion(id, corte) {
           <div class="flex-1 min-w-0"><p class="text-sm font-bold">${esc(p.nombre)}</p>
             <p class="text-[10px] uppercase tracking-widest text-neutral-500 mt-2 mb-1">Corte</p>
             <div class="flex flex-wrap gap-1.5">${CORTES.map(k => `<button data-g="k${i}" data-t="${k.id}" onclick="elegirTalla(this);recalcCol('${c.id}')" class="talla ${sel===k.id?'on':''} px-2.5 py-1.5 rounded-lg text-xs font-bold">${esc(k.nombre)}</button>`).join("")}</div>
+            <p class="text-[10px] uppercase tracking-widest text-neutral-500 mt-2 mb-1">Color</p>
+            <div class="flex flex-wrap gap-1.5">${COLORES.map(cl => `<button data-g="col${i}" data-t="${cl}" onclick="elegirTalla(this)" class="talla ${colorBase(p)===cl?'on':''} px-2.5 py-1.5 rounded-lg text-xs font-bold flex items-center gap-1.5"><span class="w-3 h-3 rounded-full border border-white/40" style="background:${cl === "Negro" ? "#000" : "#fff"}"></span>${cl}</button>`).join("")}</div>
             <p class="text-[10px] uppercase tracking-widest text-neutral-500 mt-2 mb-1">Talla</p>
             <div class="flex flex-wrap gap-1.5">${botonesTalla(p, "c"+i, unica(p))}</div></div></div>`).join("")}</div>
       <button id="btnCol" onclick="agregarColeccion('${c.id}')" class="btn brilla w-full mt-7 bg-ac rounded-2xl py-4 font-black">Llevar colección completa · ${M(precio)}</button>
@@ -574,7 +595,8 @@ function agregarColeccion(id) {
   if (cortes.some(k => !k)) { sacudir(c.prendas.map((_, i) => cortes[i] ? [] : $$(`[data-g="k${i}"]`)).flat()); return toast("Elige el corte de cada pieza"); }
   const tallas = c.prendas.map((_, i) => tallaDe("c"+i));
   if (tallas.some(t => !t)) { sacudir(c.prendas.map((_, i) => tallas[i] ? null : $$(`[data-g="c${i}"]`)).flat().filter(Boolean)); return toast("Elige la talla de todas las piezas"); }
-  carrito.push({tipo:"c", id, cortes, tallas, cant:1});
+  const colores = c.prendas.map((pid, i) => tallaDe("col" + i) || colorBase(P(pid)));
+  carrito.push({tipo:"c", id, cortes, colores, tallas, cant:1});
   volar(document.querySelector("#modalBox img"));
   guardar(); toast("Colección agregada ✓"); cerrar();
 }
@@ -630,10 +652,10 @@ function enviarMayor(e) {
 function linea(i) {
   const k = C(i.corte);
   const may = esMayor();
-  if (i.tipo === "p") { const p = P(i.id); return p && {nombre:p.nombre, det:`${k.nombre} · Talla ${i.talla}`, precio: may ? TIENDA.precioMayor : k.precio, item:p}; }
+  if (i.tipo === "p") { const p = P(i.id); return p && {nombre:p.nombre, det:`${k.nombre} · ${colorDe(i)} · Talla ${i.talla}`, precio: may ? TIENDA.precioMayor : k.precio, item:p}; }
   const c = COLECCIONES.find(x => x.id === i.id);
   if (!c) return null; const ks = cortesDe(i);
-  return {nombre:c.nombre, det:c.prendas.map((id,j) => `${P(id)?.nombre} (${C(ks[j]).nombre}, ${i.tallas[j]})`).join(" · "), precio: may ? c.prendas.length * TIENDA.precioMayor : precioColNormal(c, ks), item:c};
+  return {nombre:c.nombre, det:c.prendas.map((id,j) => `${P(id)?.nombre.split(" · ")[0]} (${C(ks[j]).nombre}, ${coloresDe(i)[j]}, ${i.tallas[j]})`).join(" · "), precio: may ? c.prendas.length * TIENDA.precioMayor : precioColNormal(c, ks), item:c};
 }
 const total = () => carrito.reduce((s, i) => s + (linea(i)?.precio || 0) * i.cant, 0);
 const nItems = () => carrito.reduce((s, i) => s + i.cant, 0);
@@ -673,16 +695,43 @@ function verCarrito() {
       <input name="cedula" value="${esc(d.cedula)}" placeholder="Cédula (opcional)" inputmode="numeric" class="campo">
       <select name="envio" class="campo">${opt(TIENDA.envio, d.envio)}</select>
       <input name="direccion" value="${esc(d.direccion)}" placeholder="Dirección / ciudad / agencia (si aplica)" class="campo">
-      <select name="pago" class="campo">${opt(TIENDA.pagos, d.pago)}</select>
+      <p class="font-bold pt-3">Método de pago</p>
+      <div class="grid grid-cols-2 gap-2">${TIENDA.metodos.map(m => `<label class="cursor-pointer"><input type="radio" name="pago" value="${esc(m.nombre)}" data-m="${m.id}" ${d.pago === m.nombre ? "checked" : ""} onchange="verMetodo('${m.id}', 'pagoDatos', total())" class="peer hidden">
+        <div class="peer-checked:bg-white peer-checked:text-black border border-white/15 rounded-2xl p-3 text-xs font-bold h-full transition-all">${esc(m.nombre)}</div></label>`).join("")}</div>
+      <div id="pagoDatos"></div>
+      <input name="referencia" maxlength="40" placeholder="Referencia / número de operación (si ya pagaste)" class="campo">
+      <label class="block text-sm border border-dashed border-white/25 rounded-2xl p-3 cursor-pointer"><span class="font-bold">Comprobante</span> <span class="text-neutral-500">(foto o captura, opcional)</span>
+        <input type="file" accept="image/*" class="block mt-2 text-xs w-full" onchange="comprobante = this.files[0] || null"></label>
       <textarea name="nota" rows="2" placeholder="Nota (opcional)" class="campo"></textarea>
       <button class="btn brilla w-full bg-white text-black rounded-2xl py-4 font-black flex items-center justify-center gap-2">${icoWA} Enviar pedido por WhatsApp</button>
       <button type="button" onclick="vaciar()" class="w-full text-sm text-neutral-500 py-2">Vaciar pedido</button>
     </form>`);
+  comprobante = null;
+  const ch = document.querySelector('[name="pago"]:checked'); if (ch) verMetodo(ch.dataset.m, "pagoDatos", total());
 }
+// ---------- Pagos ----------
+let comprobante = null, tasaBCV = null;
+fetch("https://ve.dolarapi.com/v1/dolares/oficial").then(r => r.json()).then(j => { tasaBCV = +j.promedio || null; }).catch(() => {});
+const bs = n => "Bs " + (Math.round(n * 100) / 100).toLocaleString("es-VE", {minimumFractionDigits:2, maximumFractionDigits:2});
+const metodo = idONombre => TIENDA.metodos.find(m => m.id === idONombre || m.nombre === idONombre);
+function verMetodo(id, destino, monto) {
+  const m = metodo(id), el = document.getElementById(destino); if (!m || !el) return;
+  el.innerHTML = `<div class="rounded-2xl bg-white/[.06] border border-white/10 p-4 space-y-2 text-sm">
+    <p class="font-bold">${esc(m.nombre)}</p>
+    ${m.datos.map(([a, v, c]) => `<div class="flex items-center justify-between gap-2"><span class="text-neutral-400">${esc(a)}</span><span class="font-bold text-right break-all">${esc(v)}</span><button type="button" onclick="copiar('${esc(c)}')" class="shrink-0 text-xs border border-white/20 rounded-full px-2.5 py-1 hover:bg-white hover:text-black">Copiar</button></div>`).join("")}
+    ${monto ? `<div class="flex items-center justify-between gap-2 pt-2 border-t border-white/10"><span class="text-neutral-400">Monto</span><span class="font-black text-right">${M(monto)}${m.bs && tasaBCV ? `<br><span class="text-xs font-bold">${bs(monto * tasaBCV)} · tasa BCV ${tasaBCV.toLocaleString("es-VE")}</span>` : ""}</span>${m.bs && tasaBCV ? `<button type="button" onclick="copiar('${(Math.round(monto * tasaBCV * 100) / 100).toFixed(2).replace(".", ",")}')" class="shrink-0 text-xs border border-white/20 rounded-full px-2.5 py-1 hover:bg-white hover:text-black">Copiar</button>` : ""}</div>` : ""}
+  </div>`;
+}
+function copiar(t) { navigator.clipboard?.writeText(t).then(() => toast("Copiado: " + t), () => toast(t)); vibrar(8); }
+function textoPago(f, monto) {
+  const m = metodo(f.pago); if (!m) return "";
+  return m.bs && tasaBCV ? `${bs(monto * tasaBCV)} (tasa BCV ${tasaBCV.toLocaleString("es-VE")})` : M(monto);
+}
+
 function vaciar() { if (confirm("¿Vaciar el pedido?")) { carrito = []; guardar(); cerrar(); } }
 
 // "Hearts · Negra" → "Franela Hearts (negra)"
-function nombreWA(p, corte) { const [d, c] = p.nombre.split(" · "), k = C(corte); return `${d}${c ? ` (${c.toLowerCase()})` : ""} — ${k.nombre}`; }
+function nombreWA(p, corte, color) { const [d] = p.nombre.split(" · "), k = C(corte); return `${d} (${(color || colorBase(p)).toLowerCase()}) — ${k.nombre}`; }
 const sep = "────────────";
 function textoPedido(f) {
   const nro = Date.now().toString(36).slice(-5).toUpperCase();
@@ -693,11 +742,11 @@ function textoPedido(f) {
       const c = COLECCIONES.find(x => x.id === i.id);
       piezas += c.prendas.length * i.cant;
       t += `*${n+1}. ${c.nombre} completo* (${c.prendas.length} piezas)\n`;
-      t += c.prendas.map((id, k) => `    ▫️ ${P(id).nombre.split(" · ")[0]} (${(P(id).nombre.split(" · ")[1] || "").toLowerCase()}) — ${C(cortesDe(i)[k]).nombre} — talla *${i.tallas[k]}*`).join("\n") + "\n";
+      t += c.prendas.map((id, k) => `    ▫️ ${P(id).nombre.split(" · ")[0]} (${coloresDe(i)[k].toLowerCase()}) — ${C(cortesDe(i)[k]).nombre} — talla *${i.tallas[k]}*`).join("\n") + "\n";
       t += i.cant > 1 ? `    ${i.cant} juegos × ${M(l.precio)} = *${M(sub)}*\n\n` : `    Precio: *${M(sub)}*\n\n`;
     } else {
       piezas += i.cant;
-      t += `*${n+1}. ${nombreWA(l.item, i.corte)}*\n    Talla *${i.talla}* · ${i.cant} ${i.cant===1?'unidad':'unidades'}`;
+      t += `*${n+1}. ${nombreWA(l.item, i.corte, colorDe(i))}*\n    Talla *${i.talla}* · ${i.cant} ${i.cant===1?'unidad':'unidades'}`;
       t += i.cant > 1 ? ` × ${M(l.precio)} = *${M(sub)}*\n\n` : ` · *${M(sub)}*\n\n`;
     }
   });
@@ -729,8 +778,11 @@ async function dibujarTicket(f, nro, verif) {
   // Alto según el contenido
   let H = 330;
   carrito.forEach(i => { H += i.tipo === "c" ? 160 + Math.ceil(COLECCIONES.find(c => c.id === i.id).prendas.length / 3) * FILA + 110 : 250; });
-  const datos = [["Nombre", f.nombre], ["Cédula", f.cedula], ["Entrega", f.envio], ["Dirección", f.direccion], ["Pago", f.pago], ["Nota", f.nota]].filter(x => x[1]);
+  const datos = [["Nombre", f.nombre], ["Cédula", f.cedula], ["Entrega", f.envio], ["Dirección", f.direccion], ["Pago", f.pago], ["Monto", textoPago(f, total())], ["Referencia", f.referencia || "Pendiente por pagar"], ["Nota", f.nota]].filter(x => x[1]);
   H += 260 + 100 + datos.length * 64 + 120;
+  const comp = comprobante ? await cargarImg(URL.createObjectURL(comprobante)) : null;
+  const compW = W - PAD*2, compH = comp ? Math.min(1100, comp.height * compW / comp.width) : 0;
+  if (comp) H += 90 + compH + 40;
   const cv = document.createElement("canvas"); cv.width = W; cv.height = H; const ctx = cv.getContext("2d");
   // Fondo
   ctx.fillStyle = "#070707"; ctx.fillRect(0, 0, W, H);
@@ -763,7 +815,7 @@ async function dibujarTicket(f, nro, verif) {
         ctx.fillStyle = "#fff"; ctx.font = F2(26, 800); ctx.textAlign = "center"; ctx.fillText(i.tallas[j], x + 62, yy + 49); ctx.textAlign = "left";
         const [dn, dc] = ps[j].nombre.split(" · ");
         ctx.fillStyle = "#fff"; ctx.font = F1(30); ctx.fillText(recortar(ctx, dn.toUpperCase(), cw), x, yy + cw + 44);
-        ctx.fillStyle = "#888"; ctx.font = F2(24); ctx.fillText(recortar(ctx, `${dc || ""} · ${C(ks[j]).nombre} · ${i.tallas[j]}`, cw), x, yy + cw + 76);
+        ctx.fillStyle = "#888"; ctx.font = F2(24); ctx.fillText(recortar(ctx, `${coloresDe(i)[j]} · ${C(ks[j]).nombre} · ${i.tallas[j]}`, cw), x, yy + cw + 76);
       }
       y += Math.ceil(ps.length / 3) * FILA + 10;
       ctx.fillStyle = "#fff"; ctx.font = F2(40, 900); ctx.textAlign = "right"; ctx.fillText(M(sub), W - PAD, y + 30); ctx.textAlign = "left";
@@ -776,7 +828,7 @@ async function dibujarTicket(f, nro, verif) {
       ctx.fillStyle = "#fff"; ctx.font = F1(52); ctx.fillText(recortar(ctx, dn.toUpperCase(), wmax), x, y + 58);
       ctx.fillStyle = "#fff"; ctx.font = F2(26, 800); const tx = k.nombre.toUpperCase(), tw = ctx.measureText(tx).width + 36;
       rr(ctx, x, y + 80, tw, 46, 23); ctx.fill(); ctx.fillStyle = "#000"; ctx.fillText(tx, x + 18, y + 113);
-      ctx.fillStyle = "#bbb"; ctx.font = F2(30); ctx.fillText(`${dc || ""} · Talla ${i.talla}`, x + tw + 18, y + 113);
+      ctx.fillStyle = "#bbb"; ctx.font = F2(30); ctx.fillText(`${colorDe(i)} · Talla ${i.talla}`, x + tw + 18, y + 113);
       ctx.fillStyle = "#888"; ctx.font = F2(30); ctx.fillText(`${i.cant} × ${M(l.precio)}`, x, y + 182);
       ctx.fillStyle = "#fff"; ctx.font = F2(44, 900); ctx.textAlign = "right"; ctx.fillText(M(sub), W - PAD, y + 184); ctx.textAlign = "left";
       y += 250;
@@ -794,6 +846,13 @@ async function dibujarTicket(f, nro, verif) {
   for (const [a, b] of datos) {
     ctx.fillStyle = "#777"; ctx.font = F2(28); ctx.fillText(a, PAD, y);
     ctx.fillStyle = "#fff"; ctx.font = F2(30, 700); ctx.fillText(recortar(ctx, String(b), W - PAD*2 - 220), PAD + 220, y); y += 64;
+  }
+  // Comprobante de pago
+  if (comp) {
+    y += 30; ctx.fillStyle = "#888"; ctx.font = F2(24, 700); ctx.fillText("C O M P R O B A N T E   D E   P A G O", PAD, y); y += 30;
+    const s2 = Math.min(compW / comp.width, compH / comp.height), w2 = comp.width * s2, h2 = comp.height * s2;
+    ctx.save(); rr(ctx, PAD + (compW - w2) / 2, y, w2, h2, 24); ctx.clip(); ctx.drawImage(comp, PAD + (compW - w2) / 2, y, w2, h2); ctx.restore();
+    y += h2 + 30;
   }
   // Pie
   ctx.fillStyle = "rgba(255,255,255,.14)"; ctx.fillRect(PAD, H - 110, W - PAD*2, 2);
@@ -818,15 +877,59 @@ async function dibujarPreview(nro, piezas, nombre) {
   return cv;
 }
 
+function verReportePago() {
+  const d = JSON.parse(localStorage.getItem("vd_cliente") || "{}"); comprobante = null;
+  abrirModal(`${cabecera("Reportar pago")}
+    <form onsubmit="enviarPago(event)" class="p-5 space-y-3">
+      <p class="text-sm text-neutral-400">Paga con cualquiera de estos métodos y envía el comprobante. Le llega a la tienda como imagen por WhatsApp.</p>
+      <input name="pedido" maxlength="12" placeholder="N° de pedido (ej. G71LD)" class="campo" value="${esc(pedidoListo?.nro || "")}">
+      <input name="nombre" required maxlength="80" value="${esc(d.nombre)}" placeholder="Tu nombre" class="campo">
+      <div class="grid grid-cols-2 gap-2">${TIENDA.metodos.map(m => `<label class="cursor-pointer"><input type="radio" name="pago" value="${esc(m.nombre)}" onchange="verMetodo('${m.id}', 'repDatos', 0)" class="peer hidden">
+        <div class="peer-checked:bg-white peer-checked:text-black border border-white/15 rounded-2xl p-3 text-xs font-bold h-full transition-all">${esc(m.nombre)}</div></label>`).join("")}</div>
+      <div id="repDatos"></div>
+      <div class="grid grid-cols-2 gap-2"><input name="monto" required maxlength="20" placeholder="Monto pagado" class="campo"><input name="fecha" type="date" class="campo" value="${new Date().toISOString().slice(0,10)}"></div>
+      <input name="referencia" required maxlength="40" placeholder="Referencia / número de operación" class="campo">
+      <label class="block text-sm border border-dashed border-white/25 rounded-2xl p-3 cursor-pointer"><span class="font-bold">Comprobante</span> <span class="text-neutral-500">(foto o captura)</span>
+        <input type="file" accept="image/*" class="block mt-2 text-xs w-full" onchange="comprobante = this.files[0] || null"></label>
+      <button class="btn brilla w-full bg-white text-black rounded-2xl py-4 font-black">Crear reporte de pago</button>
+    </form>`);
+}
+async function enviarPago(e) {
+  e.preventDefault();
+  const f = Object.fromEntries(new FormData(e.target));
+  if (!f.pago) return toast("Elige el método con el que pagaste");
+  await document.fonts.ready;
+  const W = 1080, PAD = 64, comp = comprobante ? await cargarImg(URL.createObjectURL(comprobante)) : null;
+  const compW = W - PAD*2, compH = comp ? Math.min(1300, comp.height * compW / comp.width) : 0;
+  const filas = [["Pedido", f.pedido ? "#" + f.pedido.toUpperCase() : "—"], ["Nombre", f.nombre], ["Método", f.pago], ["Monto", f.monto], ["Fecha", f.fecha ? new Date(f.fecha + "T12:00").toLocaleDateString("es-VE") : ""], ["Referencia", f.referencia]].filter(x => x[1]);
+  const H = 330 + filas.length * 70 + (comp ? 110 + compH : 0) + 160;
+  const cv = document.createElement("canvas"); cv.width = W; cv.height = H; const ctx = cv.getContext("2d");
+  ctx.fillStyle = "#070707"; ctx.fillRect(0, 0, W, H);
+  const flor = await cargarImg("assets/flor-256.png"); if (flor) ctx.drawImage(flor, PAD, 60, 92, 94);
+  ctx.fillStyle = "#fff"; ctx.font = F1(64); ctx.fillText("VENEZUELA", PAD + 112, 128); const wv = ctx.measureText("VENEZUELA ").width; ctx.fillStyle = "#777"; ctx.fillText("DEPT", PAD + 112 + wv, 128);
+  ctx.fillStyle = "#fff"; rr(ctx, PAD, 200, W - PAD*2, 90, 30); ctx.fill(); ctx.fillStyle = "#000"; ctx.font = F1(52); ctx.textAlign = "center"; ctx.fillText("REPORTE DE PAGO", W/2, 263); ctx.textAlign = "left";
+  let y = 370;
+  for (const [a, b] of filas) { ctx.fillStyle = "#777"; ctx.font = F2(30); ctx.fillText(a, PAD, y); ctx.fillStyle = "#fff"; ctx.font = F2(34, 700); ctx.fillText(recortar(ctx, String(b), W - PAD*2 - 240), PAD + 240, y); y += 70; }
+  if (comp) { y += 30; ctx.fillStyle = "#888"; ctx.font = F2(24, 700); ctx.fillText("C O M P R O B A N T E", PAD, y); y += 30;
+    const s2 = Math.min(compW / comp.width, compH / comp.height), w2 = comp.width * s2, h2 = comp.height * s2;
+    ctx.save(); rr(ctx, PAD + (compW - w2) / 2, y, w2, h2, 24); ctx.clip(); ctx.drawImage(comp, PAD + (compW - w2) / 2, y, w2, h2); ctx.restore(); }
+  ctx.fillStyle = "#666"; ctx.font = F2(24); ctx.textAlign = "center"; ctx.fillText("VenezuelaDept · reporte generado desde el catálogo", W/2, H - 56); ctx.textAlign = "left";
+  const blob = await new Promise(ok => cv.toBlob(ok, "image/jpeg", .9));
+  localStorage.setItem("vd_cliente", JSON.stringify({...JSON.parse(localStorage.getItem("vd_cliente")||"{}"), nombre:f.nombre}));
+  window.registrarPago?.({pedido: f.pedido || "", nombre: f.nombre, metodo: f.pago, monto: f.monto, referencia: f.referencia, fecha: f.fecha || ""});
+  pedidoListo = {nro: "PAGO-" + (f.pedido || Date.now().toString(36).slice(-4)).toUpperCase(), blob, f, piezas: 0, ticket: URL.createObjectURL(blob), esPago: true};
+  verPedidoListo();
+}
 let pedidoListo = null;
 const telTienda = () => { const n = String(TIENDA.whatsapp); return n.startsWith("58") ? `+58 ${n.slice(2, 5)}-${n.slice(5)}` : "+" + n; };
 async function enviar(e) {
   e.preventDefault();
   const f = Object.fromEntries(new FormData(e.target));
   localStorage.setItem("vd_cliente", JSON.stringify({...JSON.parse(localStorage.getItem("vd_cliente")||"{}"), nombre:f.nombre, cedula:f.cedula, envio:f.envio, direccion:f.direccion, pago:f.pago}));
-  const btn = e.target.querySelector("button"); btn.disabled = true; btn.innerHTML = "Creando la imagen de tu pedido…";
+  if (!f.pago) { sacudir($$('[name="pago"] + div')); return toast("Elige el método de pago"); }
+  const btn = e.target.querySelector("button[type=submit], button:not([type])"); btn.disabled = true; btn.innerHTML = "Creando la imagen de tu pedido…";
   const nro = Date.now().toString(36).slice(-5).toUpperCase();
-  const items = carrito.map(i => ({tipo:i.tipo, id:i.id, corte:i.corte || "oversize", cortes: i.tipo === "c" ? cortesDe(i) : undefined, talla:i.talla, tallas:i.tallas, cant:i.cant}));
+  const items = carrito.map(i => ({tipo:i.tipo, id:i.id, corte:i.corte || "oversize", cortes: i.tipo === "c" ? cortesDe(i) : undefined, color: i.tipo === "p" ? colorDe(i) : undefined, colores: i.tipo === "c" ? coloresDe(i) : undefined, talla:i.talla, tallas:i.tallas, cant:i.cant}));
   try {
     // 1) el servidor recalcula el total con la lista oficial y da un código de verificación
     let codigo = null, totalOk = null, url = null;
@@ -847,17 +950,18 @@ async function enviar(e) {
 const archivoPedido = () => new File([pedidoListo.blob], `pedido-${pedidoListo.nro}.jpg`, {type:"image/jpeg"});
 function verPedidoListo() {
   const {nro, ticket} = pedidoListo, movil = navigator.canShare?.({files:[archivoPedido()]});
-  abrirModal(`${cabecera("Pedido #" + nro)}
+  abrirModal(`${cabecera(pedidoListo.esPago ? "Reporte de pago" : "Pedido #" + nro)}
     <div class="p-4">
       <img src="${ticket}" alt="Pedido ${nro}" class="w-full rounded-2xl border border-white/10">
       <div class="mt-5 rounded-2xl bg-white/[.06] border border-white/10 p-4 text-sm">
         <p class="font-bold">${movil ? "Último paso:" : "Último paso (en computadora):"}</p>
         <p class="text-neutral-400 mt-1">${movil
-          ? `Toca el botón, elige <b class="text-white">WhatsApp</b> y el chat de <b class="text-white">${esc(TIENDA.nombre)} (${telTienda()})</b>. Se envía solo la imagen de tu pedido.`
+          ? `Toca el botón, elige <b class="text-white">WhatsApp</b> y el chat de <b class="text-white">${esc(TIENDA.nombre)} (${telTienda()})</b>. Se envía solo la imagen ${pedidoListo.esPago ? "del reporte de pago" : "de tu pedido"}.`
           : `Toca el botón: se copia la imagen y se abre el chat de ${esc(TIENDA.nombre)}. Ahí <b class="text-white">pégala (Ctrl+V)</b> y envía.`}</p>
       </div>
       <button onclick="enviarImagenWA()" class="btn brilla w-full mt-4 bg-white text-black rounded-2xl py-4 font-black flex items-center justify-center gap-2">${icoWA} Enviar imagen por WhatsApp</button>
       <button onclick="descargarImagen()" class="w-full mt-2 text-sm text-neutral-400 py-2">Descargar imagen</button>
+      ${pedidoListo.esPago ? "" : `<button onclick="ir('pago')" class="w-full mt-1 text-sm underline underline-offset-4 py-2">¿Pagas después? Reporta tu pago aquí</button>`}
     </div>`);
 }
 async function enviarImagenWA() {
@@ -1191,14 +1295,20 @@ const app = initializeApp({
 });
 const db = getFirestore(app);
 const corto = (v, n) => String(v ?? "").slice(0, n);
+window.registrarPago = async ({pedido, nombre, metodo, monto, referencia, fecha}) => {
+  try {
+    await addDoc(collection(db, "pagos"), {pedido: corto(pedido, 12), nombre: corto(nombre, 80), metodo: corto(metodo, 50), monto: corto(monto, 20),
+      referencia: corto(referencia, 40), fecha: corto(fecha, 10), estado: "por verificar", creado: serverTimestamp()});
+  } catch (e) { console.warn("Firebase:", e.code || e.message); }
+};
 window.registrarPedido = async ({nro, url, f, piezas, total, items}) => {
   try {
     await addDoc(collection(db, "pedidos"), {
       nro: corto(nro, 10), url: corto(url, 200), total: Number(total) || 0, piezas: Number(piezas) || 0,
       nombre: corto(f.nombre, 80), cedula: corto(f.cedula, 20), envio: corto(f.envio, 60), direccion: corto(f.direccion, 200),
-      pago: corto(f.pago, 40), nota: corto(f.nota, 300),
+      pago: corto(f.pago, 40), referencia: corto(f.referencia, 40), nota: corto(f.nota, 300),
       items: items.slice(0, 50).map(i => ({tipo: corto(i.tipo, 1), id: corto(i.id, 40), corte: corto(i.corte || "oversize", 12),
-        talla: corto(i.talla, 4), tallas: (i.tallas || []).slice(0, 12).map(t => corto(t, 4)), cortes: (i.cortes || []).slice(0, 12).map(t => corto(t, 12)), cant: Number(i.cant) || 1})),
+        talla: corto(i.talla, 4), tallas: (i.tallas || []).slice(0, 12).map(t => corto(t, 4)), cortes: (i.cortes || []).slice(0, 12).map(t => corto(t, 12)), color: corto(i.color, 10), colores: (i.colores || []).slice(0, 12).map(t => corto(t, 10)), cant: Number(i.cant) || 1})),
       estado: "nuevo", creado: serverTimestamp()
     });
   } catch (e) { console.warn("Firebase:", e.code || e.message); }
