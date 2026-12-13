@@ -111,6 +111,25 @@
   .carta .cara{position:absolute;inset:0;backface-visibility:hidden;-webkit-backface-visibility:hidden;border-radius:1.5rem;overflow:hidden;background:#fff;box-shadow:0 40px 80px -20px rgba(0,0,0,.8),0 0 0 1px rgba(255,255,255,.08)}
   .carta .cara.dorso{transform:rotateY(180deg)}
   .carta .cara img{width:100%;height:100%;object-fit:cover;pointer-events:none;user-select:none}
+  #show.rueda .carta{transition:none!important;will-change:transform}
+  #show.rueda .carta .giro{transition:transform .9s cubic-bezier(.34,1.45,.64,1)}
+  #show.rueda .reflejo{background:radial-gradient(circle at var(--lx,70%) var(--ly,25%),rgba(255,255,255,.55),transparent 45%),linear-gradient(var(--ang,115deg),transparent 35%,rgba(255,255,255,.35) 48%,transparent 60%);mix-blend-mode:soft-light;opacity:1}
+  .onda{position:absolute;width:24px;height:24px;margin:-12px 0 0 -12px;border-radius:50%;border:2px solid rgba(255,255,255,.9);box-shadow:0 0 18px rgba(255,255,255,.5),inset 0 0 12px rgba(255,255,255,.4);pointer-events:none;animation:onda .8s var(--ease-out) forwards}
+  @keyframes onda{from{transform:scale(0);opacity:1}to{transform:scale(12);opacity:0}}
+  .eyebrow{font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:.22em;color:#a3a3a3}
+  .paso{scroll-snap-align:start;flex:0 0 78%;position:relative;border-radius:1.5rem;border:1px solid rgba(255,255,255,.1);background:#0d0d0d;padding:1.1rem 1.1rem 1.2rem;overflow:hidden}
+  @media (min-width:640px){.paso{flex:none}}
+  .paso .num{font-family:"Archivo Narrow",sans-serif;font-weight:900;font-size:3.4rem;line-height:.8;-webkit-text-stroke:1px rgba(255,255,255,.35);color:transparent}
+  .chip{display:inline-flex;align-items:center;gap:.45rem;border:1px solid rgba(255,255,255,.14);border-radius:999px;padding:.5rem .85rem;font-size:.8rem;color:#d4d4d4;background:rgba(0,0,0,.4)}
+  .faq{border-bottom:1px solid rgba(255,255,255,.1)}
+  .faq summary{list-style:none;cursor:pointer;display:flex;justify-content:space-between;align-items:center;gap:1rem;padding:1.15rem 0;font-weight:700}
+  .faq summary::-webkit-details-marker{display:none}
+  .faq summary i{flex:none;width:1.9rem;height:1.9rem;border-radius:999px;border:1px solid rgba(255,255,255,.2);display:grid;place-items:center;font-style:normal;transition:transform .4s var(--ease-out),background .3s,color .3s}
+  .faq[open] summary i{transform:rotate(45deg);background:#fff;color:#000}
+  .faq .resp{display:grid;grid-template-rows:0fr;transition:grid-template-rows .45s var(--ease-out)}
+  .faq[open] .resp{grid-template-rows:1fr}
+  .faq .resp>div{overflow:hidden;color:#a3a3a3;font-size:.92rem;line-height:1.55}
+  .faq[open] .resp>div{padding-bottom:1.15rem}
   .carta .reflejo{position:absolute;inset:0;pointer-events:none;background:linear-gradient(var(--ang,115deg),transparent 35%,rgba(255,255,255,.45) 48%,transparent 60%);mix-blend-mode:overlay;opacity:.8}
 
   /* Catálogo en botones: la portada y el título viajan al abrir/cerrar (View Transitions) */
@@ -374,23 +393,26 @@ const MAYOR = [
 </header>
 
 <!-- PORTADA -->
-<section id="hero" class="relative max-w-6xl mx-auto px-4 pt-24 sm:pt-28 lg:min-h-[100svh] grid lg:grid-cols-[1.1fr_1fr] gap-6 items-center">
-  <div class="relative z-10">
+<section id="hero" class="relative max-w-6xl mx-auto px-4 pt-20 sm:pt-28 lg:min-h-[100svh] grid lg:grid-cols-[1.1fr_1fr] lg:grid-rows-[1fr_auto_1fr] gap-x-6 items-center">
+  <div class="relative z-10 lg:row-start-1 lg:self-end">
     <p class="text-[10px] sm:text-[11px] font-bold uppercase tracking-[.3em] text-neutral-400 flex items-center gap-3 whitespace-nowrap"><span class="w-8 h-px bg-neutral-500"></span><span id="lema"></span></p>
-    <h1 id="titular" class="cond text-[13.5vw] sm:text-8xl lg:text-[5.4rem] xl:text-[6.2rem] font-black leading-[.86] mt-4 tracking-tight"></h1>
-    <p data-r style="--d:.5s" class="text-neutral-400 mt-6 max-w-md">Piezas de estética urbana con confección de alto nivel. Llévate el volumen completo o arma tu pedido pieza por pieza.</p>
+    <h1 id="titular" class="cond text-[11.5vw] sm:text-8xl lg:text-[4.4rem] xl:text-[5rem] font-black leading-[.86] mt-3 sm:mt-4 tracking-tight"></h1>
+  </div>
+  <div class="relative z-10 order-last lg:order-none lg:col-start-1 lg:row-start-2 lg:self-start">
+    <p data-r style="--d:.5s" class="text-neutral-400 mt-2 lg:mt-6 max-w-md">Piezas de estética urbana con confección de alto nivel. Llévate el volumen completo o arma tu pedido pieza por pieza.</p>
     <div data-r style="--d:.65s" class="flex flex-wrap gap-3 mt-7">
       <button onclick="document.getElementById('secColecciones').scrollIntoView({behavior:'smooth'})" data-mag data-cur="Ver" class="btn brilla bg-ac font-bold rounded-full px-6 py-3.5 sm:px-7 sm:py-4 text-sm sm:text-base">Ver colecciones →</button>
       <button onclick="ir('mayor')" data-mag class="btn border border-white/30 font-bold rounded-full px-6 py-3.5 sm:px-7 sm:py-4 text-sm sm:text-base backdrop-blur">Producción al mayor</button>
     </div>
   </div>
-  <div data-r style="--d:.3s" class="relative">
+  <div data-r style="--d:.3s" class="relative -mx-4 sm:mx-0 lg:col-start-2 lg:row-start-1 lg:row-span-3">
     <img src="assets/flor.png" alt="" class="absolute left-1/2 top-1/2 w-[85%] max-w-[480px] -translate-x-1/2 -translate-y-1/2 opacity-[.06] gira pointer-events-none">
-    <div id="show" class="relative h-[360px] sm:h-[520px]" style="--cw:min(68vw,300px)"></div>
+    <div id="show" class="relative h-[330px] sm:h-[520px]" style="--cw:min(68vw,300px)"></div>
     <div class="text-center -mt-2 sm:-mt-6 relative z-10">
       <p id="showNombre" class="cond text-2xl font-black transition-all"></p>
-      <p class="text-sm text-neutral-400 mt-1"><span id="showPrecio"></span> · <button onclick="voltearActual()" class="inline-block py-3 underline underline-offset-4">ver <span id="showLado">delante</span></button> · <button onclick="ir('p/'+SHOW[sIdx].id)" class="inline-block py-3 underline underline-offset-4 text-white">comprar</button></p>
+      <p class="text-sm text-neutral-400 mt-1"><span id="showPrecio"></span><span id="showSep"> · </span><button onclick="voltearActual()" class="inline-block py-3 underline underline-offset-4">ver <span id="showLado">delante</span></button> · <button onclick="ir('p/'+SHOW[sIdx].id)" class="inline-block py-3 underline underline-offset-4 text-white">comprar</button></p>
       <div id="showPuntos" class="flex justify-center gap-1.5 mt-3"></div>
+      <div id="showMeta" class="hidden mx-auto mt-1 w-44 flex items-center gap-3 text-[11px] tracking-[.2em] text-neutral-500 tabular-nums"><span id="showCont" class="shrink-0">01 / 16</span><span class="relative h-px flex-1 bg-white/15 overflow-hidden"><span id="showProg" class="absolute inset-0 bg-white origin-left" style="transform:scaleX(0)"></span></span></div>
     </div>
   </div>
 </section>
@@ -401,27 +423,34 @@ const MAYOR = [
   <div class="border-y border-white/15 py-3 overflow-hidden rotate-3 -mt-1 bg-black/70 backdrop-blur"><div id="cinta2" class="whitespace-nowrap cond text-xl sm:text-3xl font-black outline-txt will-change-transform"></div></div>
 </div>
 
-<main class="max-w-6xl mx-auto px-4 pb-32">
+<section id="secComo" class="max-w-6xl mx-auto px-4 mb-6">
+  <p class="eyebrow">Así de fácil</p>
+  <h2 data-scr class="cond text-5xl sm:text-7xl font-black mt-2 mb-6">Cómo comprar</h2>
+  <ol id="pasos" class="hide-sb -mx-4 px-4 flex gap-3 overflow-x-auto snap-x snap-mandatory sm:grid sm:grid-cols-4 sm:overflow-visible sm:mx-0 sm:px-0"></ol>
+  <div id="ventajas" class="mt-4 flex flex-wrap gap-2"></div>
+</section>
+
+<main class="max-w-6xl mx-auto px-4 pb-16">
   <nav id="tabsWrap" class="sticky top-16 z-20 py-3 -mx-4 px-4">
     <div class="hide-sb overflow-x-auto"><div id="tabs" class="relative inline-flex gap-1 p-1 rounded-full border border-white/15 bg-black/60 backdrop-blur-xl"><span id="pill"></span></div></div>
   </nav>
 
   <section id="secColecciones" class="relative mt-10 mb-20">
     <p class="hidden sm:block absolute -top-10 right-0 cond text-[14rem] font-black leading-none outline-txt pointer-events-none select-none" data-par=".15" aria-hidden="true">VOL</p>
-    <p class="text-[11px] font-bold uppercase tracking-[.35em] text-neutral-400">Colecciones y líneas</p>
+    <p class="eyebrow">Colecciones y líneas</p>
     <h2 data-scr class="cond text-5xl sm:text-7xl font-black mt-2 mb-8">Catálogo</h2>
     <div id="gridColecciones" class="relative grid gap-3 sm:gap-5 grid-cols-2 lg:grid-cols-3"></div>
   </section>
 
   <section id="secPrendas" class="mb-24">
-    <p class="text-[11px] font-bold uppercase tracking-[.35em] text-neutral-400"><span id="nPiezas"></span> diseños</p>
+    <p class="eyebrow"><span id="nPiezas"></span> diseños</p>
     <h2 id="tituloPrendas" data-scr class="cond text-5xl sm:text-7xl font-black mt-2 mb-8">Piezas</h2>
     <p id="subPrendas" class="text-sm text-neutral-400 -mt-5 mb-7"></p>
     <div id="gridPrendas" class="grid gap-3 sm:gap-5 grid-cols-2 lg:grid-cols-3"></div>
   </section>
 
   <section id="secLineas" class="mb-24">
-    <p class="text-[11px] font-bold uppercase tracking-[.35em] text-neutral-400">Líneas VenezuelaDept</p>
+    <p class="eyebrow">Líneas VenezuelaDept</p>
     <h2 id="tituloLineas" data-scr class="cond text-5xl sm:text-7xl font-black mt-2 mb-3">Más prendas</h2>
     <p class="text-sm text-neutral-400 mb-7">Hoodies, chemises, NFL, monos, shorts, camisas, conjuntos y sweatshirts.</p>
     <div id="gridLineas" class="grid gap-3 sm:gap-5 grid-cols-2 lg:grid-cols-3"></div>
@@ -430,12 +459,18 @@ const MAYOR = [
   <section id="secMayor" data-r class="tilt relative overflow-hidden rounded-[2rem] border border-white/10 bg-[#0b0b0b] p-5 sm:p-12">
     <span class="brillo"></span>
     <img src="assets/flor.png" alt="" class="absolute -right-16 -bottom-16 w-72 opacity-[.07] gira pointer-events-none">
-    <p class="text-[11px] font-bold uppercase tracking-[.35em] text-neutral-400">Para emprendedores, empresas y promociones</p>
+    <p class="eyebrow">Emprendedores y empresas</p>
     <h2 data-scr class="cond text-[13vw] sm:text-7xl font-black mt-2 leading-[.9]">Producción<br>al mayor</h2>
     <p class="text-neutral-400 mt-4 max-w-xl">Fabricamos para ti con el mismo estándar de nuestras piezas. Pedido mínimo <b class="text-white" id="minMayor"></b> piezas.</p>
     <p class="mt-5 flex items-baseline gap-3"><span class="cond text-6xl sm:text-7xl font-black" id="precioMayor"></span><span class="text-neutral-400 text-sm">por pieza<br>al mayor</span></p>
-    <div id="gridMayor" class="grid gap-2 sm:gap-3 grid-cols-2 mt-6 sm:mt-8"></div>
+    <div id="gridMayor" class="grid gap-2 sm:gap-3 sm:grid-cols-2 mt-6 sm:mt-8"></div>
     <button onclick="ir('mayor')" data-mag class="btn mt-8 w-full sm:w-auto bg-ac font-bold rounded-full px-8 py-4">Solicitar cotización →</button>
+  </section>
+
+  <section id="secFaq" class="mt-20 grid lg:grid-cols-[1fr_1.4fr] gap-x-12">
+    <div><p class="eyebrow">Dudas</p>
+      <h2 data-scr class="cond text-5xl sm:text-7xl font-black mt-2 mb-4">Preguntas<br>frecuentes</h2></div>
+    <div id="faqs" class="border-t border-white/10"></div>
   </section>
 </main>
 
@@ -444,7 +479,15 @@ const MAYOR = [
   <p class="cond font-black leading-none text-[12vw] sm:text-[9rem] outline-txt hover:text-white transition-colors duration-700 select-none">VenezuelaDept</p>
   <p class="mt-4 text-sm text-neutral-400">Clothing Departement · Based in Venezuela 🇻🇪</p>
   <p id="ig" class="mt-2 text-sm"></p>
-  <button onclick="ir('pago')" class="mt-5 text-sm font-bold border border-white/25 rounded-full px-5 py-2.5 hover:bg-white hover:text-black transition-colors">Reportar un pago</button>
+  <div class="mt-7 flex flex-wrap justify-center gap-2 px-4">
+    <a id="pieWa" target="_blank" rel="noopener" data-mag class="btn bg-ac font-bold rounded-full px-6 py-3 text-sm">Escríbenos por WhatsApp</a>
+    <button onclick="ir('pago')" class="text-sm font-bold border border-white/25 rounded-full px-5 py-3 hover:bg-white hover:text-black transition-colors">Reportar un pago</button>
+  </div>
+  <div class="mt-8 max-w-xl mx-auto px-4"><p class="eyebrow">Pagos aceptados</p><div id="piePagos" class="mt-3 flex flex-wrap justify-center gap-2"></div></div>
+  <nav class="mt-8 flex flex-wrap justify-center gap-x-5 gap-y-2 text-sm text-neutral-400">
+    <a href="#secComo" class="hover:text-white">Cómo comprar</a><a href="#secColecciones" class="hover:text-white">Catálogo</a>
+    <button onclick="ir('mayor')" class="hover:text-white">Al mayor</button><a href="#secFaq" class="hover:text-white">Preguntas</a></nav>
+  <p class="mt-8 text-xs text-neutral-600">© <span id="anio"></span> VenezuelaDept · Precios en dólares, pagos en Bs a tasa BCV del día</p>
 </footer>
 
 <!-- Barra inferior del pedido -->
@@ -587,8 +630,30 @@ function render() {
         <p class="mt-1 flex items-center justify-between"><span class="font-black">${M(cf ? cf.precio : Math.min(...CORTES.map(c => c.precio)))}</span><span class="text-xs text-neutral-400">${esc(p.nombre.split(" · ")[1]||"")}</span></p></div></button>`;
   }).join(""); }).join("");
 
-  $("#gridMayor").innerHTML = MAYOR.map((m, k) => `<button data-r style="--d:${k*.05}s" onclick="ir('mayor/${m.id}')" class="tilt relative text-left rounded-2xl border border-white/10 bg-black/50 p-4 sm:p-5 overflow-hidden hover:border-white/40">
-    <span class="brillo"></span><p class="text-xl sm:text-2xl">${m.icono}</p><p class="font-black text-sm sm:text-lg leading-tight mt-2">${esc(m.titulo)}</p><p class="hidden sm:block text-sm text-neutral-400 mt-1">${esc(m.texto)}</p></button>`).join("");
+  const pmin = Math.min(...CORTES.map(c => c.precio));
+  $("#pasos").innerHTML = [
+    ["Elige", "Un volumen completo o las piezas que te gusten del catálogo."],
+    ["Personaliza", "Corte oversize o boxy fit, talla y color de cada pieza."],
+    ["Envía", "Tu pedido llega al WhatsApp de la tienda con el total verificado."],
+    ["Paga", "Pago móvil, Zelle, Binance o Zinli. Sube la referencia y listo."],
+  ].map(([t, d], k) => `<li data-r style="--d:${k * .06}s" class="paso"><span class="num">0${k + 1}</span><p class="cond text-2xl font-black mt-3">${t}</p><p class="text-sm text-neutral-400 mt-1 leading-snug">${d}</p></li>`).join("");
+  $("#ventajas").innerHTML = [
+    ["◆", `Desde ${M(pmin)} por pieza`], ["✦", `${TIENDA.minimoMayor}+ piezas variadas = precio al mayor`],
+    ["↗", "Envíos a toda Venezuela"], ["Bs", "Monto en bolívares a tasa BCV"],
+  ].map(([i, t]) => `<span class="chip"><b class="text-white">${i}</b>${t}</span>`).join("");
+  $("#faqs").innerHTML = [
+    ["¿Cuál es la diferencia entre oversize y boxy fit?", "Son los mismos diseños; solo cambia el corte. Oversize es más largo y holgado; boxy fit es más corto y cuadrado. Lo eliges al agregar cada pieza."],
+    ["¿Cómo funciona el precio al mayor?", `Al llevar ${TIENDA.minimoMayor} piezas o más, aunque sean diseños, cortes o líneas distintas, el precio al mayor se aplica solo en las prendas que lo tienen (franelas a ${M(TIENDA.precioMayor)}).`],
+    ["¿Qué tallas hay?", `${T.join(", ")}. Si dudas entre dos, dínoslo en la nota del pedido y te asesoramos.`],
+    ["¿Cómo pago?", "Pago móvil (Venezolano de Crédito o Banco del Tesoro), Zelle, Binance Pay o Zinli. Si pagas en bolívares, el monto se calcula con la tasa BCV del día. Puedes subir la referencia y el comprobante en el mismo pedido o después en «Reportar un pago»."],
+    ["¿Hacen envíos?", TIENDA.envio.join(" · ") + "."],
+    ["¿Puedo encargar producción con mi marca?", "Sí: franelas en crudo, manufactura para marcas emergentes, uniformes y promociones estudiantiles. Toca «Solicitar cotización» en la sección Al mayor."],
+  ].map(([q, a]) => `<details class="faq"><summary>${esc(q)}<i>+</i></summary><div class="resp"><div>${esc(a)}</div></div></details>`).join("");
+  $("#piePagos").innerHTML = ["Pago móvil", "Zelle", "Binance Pay", "Zinli"].map(x => `<span class="chip">${x}</span>`).join("");
+  $("#pieWa").href = "https://api.whatsapp.com/send?phone=" + TIENDA.whatsapp + "&text=" + encodeURIComponent("Hola VenezuelaDept 👋 Tengo una pregunta sobre el catálogo.");
+  $("#anio").textContent = new Date().getFullYear();
+  $("#gridMayor").innerHTML = MAYOR.map((m, k) => `<button data-r style="--d:${k*.05}s" onclick="ir('mayor/${m.id}')" class="tilt relative text-left rounded-2xl border border-white/10 bg-black/50 p-4 sm:p-5 overflow-hidden hover:border-white/40 flex items-center gap-4">
+    <span class="brillo"></span><span class="cond text-3xl font-black text-neutral-600 tabular-nums">0${k + 1}</span><span class="min-w-0 flex-1"><span class="block cond text-2xl font-black leading-none">${esc(m.titulo)}</span><span class="block text-[13px] text-neutral-400 mt-1.5 leading-snug">${esc(m.texto)}</span></span><span class="w-8 h-8 shrink-0 grid place-items-center rounded-full border border-white/20 text-sm" aria-hidden="true">→</span></button>`).join("");
   renderCatalogo();
   $("#secColecciones").style.display = ""; $("#secPrendas").style.display = "none"; $("#secLineas").style.display = "none";
   pintarCarrito();
@@ -1645,6 +1710,139 @@ function arrancar() {
   intro.addEventListener("pointerdown", terminar, {once: true});
   setTimeout(terminar, 1100);
 }
+// ---------- Rueda 3D mejorada: física con inercia, tela + RGB al girar, onda al tocar, luz con dedo/inclinación, volteo con rebote, nombre letra a letra + contador + barra ----------
+(() => {
+  if (QUIETO) return;                                               // con "reducir movimiento" queda la rueda normal
+  const sh = $("#show"), n = SHOW.length, AUTO = 4200;
+  const mod = k => ((k % n) + n) % n, wrap = o => { o = mod(o); return o > n / 2 ? o - n : o; };
+  let pos = sIdx, vel = 0, raf = 0, drag = null, centro = -1, barra = null, visible = true;
+  let tilt = {x: 0, y: 0}, tiltObj = {x: 0, y: 0}, luz = {x: 70, y: 25}, luzObj = {x: 70, y: 25};
+  const paso = () => sh.querySelector(".carta").offsetWidth * .52;      // px que hay entre una franela y la siguiente
+
+  function pintar() {
+    const sk = Math.max(-1, Math.min(1, vel * 7));                   // cuánto "se dobla" según la velocidad
+    sh.querySelectorAll(".carta").forEach(c => {
+      const k = +c.dataset.k, o = wrap(k - pos), a = Math.abs(o), cen = a < .5;
+      c.style.transform = `translateX(${o * 52}%) translateZ(${-a * 180}px) rotateY(${o * -32 + (cen ? tilt.x * 14 : 0)}deg) rotateX(${cen ? -tilt.y * 10 : 0}deg) skewY(${sk * -5 * (1 - Math.min(a, 1) * .5)}deg) scale(${1 - Math.min(a, 3) * .06 - Math.abs(sk) * .03})`;
+      c.style.opacity = a > 2.6 ? 0 : 1 - a * .18;
+      c.style.visibility = a > 2.9 ? "hidden" : "";
+      c.style.zIndex = 100 - Math.round(a * 10);
+      c.style.pointerEvents = a > 2.6 ? "none" : "";
+      c.style.setProperty("--dim", Math.min(a, 2) * .35);
+      // separación RGB en los bordes cuando gira rápido
+      const r = Math.abs(sk) > .04 && a < 1.6 ? sk * 9 : 0;
+      c.style.filter = r ? `drop-shadow(${r}px 0 0 rgba(255,0,70,.6)) drop-shadow(${-r}px 0 0 rgba(0,220,255,.6))` : "";
+      if (a <= 2.2) c.querySelectorAll("img[data-src]").forEach(im => { im.src = im.dataset.src; im.removeAttribute("data-src"); });
+    });
+    sh.style.setProperty("--lx", luz.x + "%"); sh.style.setProperty("--ly", luz.y + "%");
+    sh.style.setProperty("--ang", (95 + luz.x * .5 + tilt.x * 20) + "deg");
+    const c = mod(Math.round(pos)); if (c !== centro) { centro = c; textos(); }
+  }
+  function bucle() {
+    raf = 0; if (!visible) return;
+    if (!drag) { const d = wrap(sIdx - pos); vel = (vel + d * .07) * .74; pos = mod(pos + vel); if (Math.abs(d) < .0015 && Math.abs(vel) < .0015) { pos = sIdx; vel = 0; } }
+    tilt.x += (tiltObj.x - tilt.x) * .12; tilt.y += (tiltObj.y - tilt.y) * .12;
+    luz.x += (luzObj.x - luz.x) * .15; luz.y += (luzObj.y - luz.y) * .15;
+    pintar();
+    if (drag || vel || pos !== sIdx || Math.abs(tilt.x - tiltObj.x) + Math.abs(tilt.y - tiltObj.y) > .002 || Math.abs(luz.x - luzObj.x) + Math.abs(luz.y - luzObj.y) > .1) pedir();
+  }
+  const pedir = () => { if (!raf) raf = requestAnimationFrame(bucle); };
+
+  // nombre letra por letra, contador y barra de avance del cambio automático
+  function textos() {
+    const p = SHOW[centro], volt = sh.querySelector(`.carta[data-k="${centro}"]`)?.classList.contains("volteada");
+    $("#showNombre").innerHTML = `<span class="inline-block overflow-hidden align-bottom pb-1">${[...p.nombre].map((ch, i) => `<span class="inline-block" style="opacity:0;transform:translateY(110%);animation:sube .55s var(--ease-out) both;animation-delay:${i * 16}ms">${ch === " " ? "&nbsp;" : esc(ch)}</span>`).join("")}</span>`;
+    $("#showPrecio").textContent = "desde " + M(Math.min(...CORTES.map(c => c.precio)));
+    $("#showLado").textContent = volt ? "detrás" : "delante";
+    $("#showLado").parentElement.style.display = $("#showSep").style.display = p.fotos[1] ? "" : "none";
+    $("#showCont").textContent = String(centro + 1).padStart(2, "0") + " / " + String(n).padStart(2, "0");
+  }
+  function reiniciarBarra() {
+    barra?.cancel();
+    barra = $("#showProg").animate([{transform: "scaleX(0)"}, {transform: "scaleX(1)"}], {duration: AUTO, easing: "linear", fill: "forwards"});
+    if (Date.now() - sTocado < 5000) barra.pause();
+  }
+
+  // onda donde tocas (sobre la cara que se ve)
+  function onda(c, e) {
+    const vuelta = c.classList.contains("volteada"), cara = c.querySelector(vuelta ? ".dorso" : ".cara:not(.dorso)") || c.querySelector(".cara");
+    const r = c.getBoundingClientRect(); let x = (e.clientX - r.left) / r.width * 100; const y = (e.clientY - r.top) / r.height * 100;
+    if (vuelta) x = 100 - x;
+    const o = document.createElement("span"); o.className = "onda"; o.style.left = x + "%"; o.style.top = y + "%";
+    cara.appendChild(o); o.addEventListener("animationend", () => o.remove());
+  }
+
+  // gestos: la rueda sigue al dedo 1:1 y al soltar sigue girando con inercia
+  function abajo(e) {
+    if (e.button > 0) return;
+    drag = {x: e.clientX, y: e.clientY, p0: pos, i0: sIdx, ult: e.clientX, t: performance.now(), v: 0, movido: false, carta: e.target.closest(".carta"), paso: paso()};
+    sTocado = Date.now(); barra?.pause();
+    if (drag.carta && +drag.carta.dataset.k === sIdx) onda(drag.carta, e);
+    pedir();
+  }
+  function mover(e) {
+    if (!drag && !sh.contains(e.target)) return;
+    const r = sh.getBoundingClientRect();
+    if (e.pointerType === "mouse" || drag) { luzObj = {x: (e.clientX - r.left) / r.width * 100, y: (e.clientY - r.top) / r.height * 100}; }
+    if (e.pointerType === "mouse" && !drag) { tiltObj = {x: ((e.clientX - r.left) / r.width - .5) * 2, y: ((e.clientY - r.top) / r.height - .5) * 2}; }
+    if (!drag) return pedir();
+    const dx = e.clientX - drag.x;
+    if (!drag.movido && Math.abs(dx) > 8 && Math.abs(dx) > Math.abs(e.clientY - drag.y)) drag.movido = true;
+    if (!drag.movido) return;
+    const now = performance.now(), nuevo = mod(drag.p0 - dx / drag.paso);
+    const dv = wrap(nuevo - pos) / Math.max(1, now - drag.t) * 16.7;     // velocidad en franelas por cuadro
+    vel = vel * .5 + dv * .5; pos = nuevo; drag.t = now; pedir();
+  }
+  function arriba(e) {
+    if (!drag) return; const d = drag; drag = null; sTocado = Date.now();
+    if (!d.movido) {                                                // fue un toque
+      if (e.type === "pointerup" && d.carta) { const k = +d.carta.dataset.k; if (k === sIdx) voltearActual(); else irShow(k); }
+      return pedir();
+    }
+    let destino = Math.round(pos + vel * 6);                          // la inercia decide hasta dónde llega
+    if (mod(destino) === d.i0 && Math.abs(e.clientX - d.x) > 40) destino = d.i0 + (e.clientX < d.x ? 1 : -1);
+    sIdx = mod(destino); sh.querySelectorAll(".carta.volteada").forEach(c => c.classList.remove("volteada"));
+    reiniciarBarra(); vibrar(5); pedir();
+  }
+
+  // luz e inclinación con el giroscopio (Android; en iPhone sigue al dedo)
+  addEventListener("deviceorientation", e => {
+    if (RATON || e.gamma == null || drag) return;
+    const gx = Math.max(-1, Math.min(1, e.gamma / 30)), gy = Math.max(-1, Math.min(1, ((e.beta || 50) - 50) / 30));
+    tiltObj = {x: gx * .6, y: gy * .6}; luzObj = {x: 50 + gx * 45, y: 40 + gy * 40}; pedir();
+  }, {passive: true});
+
+  armarShow = () => {
+    sh.innerHTML = SHOW.map((p, k) => `<div class="carta" data-k="${k}">
+      <div class="giro"><div class="cara"><img data-src="${esc(p.fotos[1] || p.fotos[0])}" alt="${esc(p.nombre)}" decoding="async" draggable="false"><span class="reflejo"></span></div>
+      ${p.fotos[1] ? `<div class="cara dorso"><img data-src="${esc(p.fotos[0])}" alt="" decoding="async" draggable="false"><span class="reflejo"></span></div>` : ""}</div></div>`).join("");
+    sh.classList.add("rueda");
+    $("#showPuntos").style.display = "none"; $("#showMeta").classList.remove("hidden");
+    sh.addEventListener("pointerdown", abajo);
+    addEventListener("pointermove", mover); addEventListener("pointerup", arriba);
+    addEventListener("pointercancel", () => { if (drag) { drag = null; pedir(); } });
+    sh.addEventListener("pointerleave", e => { if (e.pointerType === "mouse") { tiltObj = {x: 0, y: 0}; luzObj = {x: 70, y: 25}; pedir(); } });
+    new IntersectionObserver(es => { visible = es[0].isIntersecting; if (visible) pedir(); }).observe(sh);
+    centro = -1; pintar(); reiniciarBarra(); autoShow();
+  };
+  pintarShow = () => pedir();
+  irShow = k => { sIdx = mod(k); sTocado = Date.now(); sh.querySelectorAll(".carta.volteada").forEach(c => c.classList.remove("volteada")); reiniciarBarra(); vibrar(5); pedir(); };
+  voltearActual = () => {
+    const p = SHOW[sIdx]; if (!p.fotos[1]) return ir('p/' + p.id);
+    const c = sh.querySelector(`.carta[data-k="${sIdx}"]`); c.classList.toggle("volteada");
+    $("#showLado").textContent = c.classList.contains("volteada") ? "detrás" : "delante";
+    sTocado = Date.now(); barra?.pause(); vibrar(8);
+  };
+  // el cambio automático lo marca la barra: cuando se llena, pasa a la siguiente
+  autoShow = () => { clearInterval(sAuto); sAuto = setInterval(() => {
+    if (!visible || drag || document.hidden) return;
+    if (Date.now() - sTocado < 5000) return;
+    if (!barra || barra.playState === "paused") return reiniciarBarra();
+    if (barra.playState === "finished") { sIdx = mod(sIdx + 1); sh.querySelectorAll(".carta.volteada").forEach(c => c.classList.remove("volteada")); reiniciarBarra(); pedir(); }
+  }, 200); };
+  window.__rueda3D = true;
+})();
+
 let rz; addEventListener("resize", () => { clearTimeout(rz); rz = setTimeout(() => { armarTitular(); moverPill(); }, 200); });
 arrancar();
 </script>
