@@ -137,7 +137,6 @@
   ::view-transition-old(root){animation-duration:.12s}::view-transition-new(root){animation-duration:.22s;animation-timing-function:cubic-bezier(.23,1,.32,1)}
   #header{view-transition-name:cabecera}
   ::view-transition-old(*),::view-transition-new(*){height:100%;object-fit:cover}
-  @media (prefers-reduced-motion:reduce){::view-transition-group(*),::view-transition-old(*),::view-transition-new(*){animation:none!important}}
 
   #barra{transform:translateY(110%);transition:transform 320ms var(--drawer)}
   #barra.visible{transform:none}
@@ -179,7 +178,6 @@
     #modalBox{background:#0d0d0d}
     #tabs{background:#000}
   }
-  @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition-property:opacity,color,background-color,border-color!important;transition-duration:150ms!important}[data-r]{opacity:1;transform:none;filter:none}.pal>span{transform:none}#modalBox{transform:none!important}#modal:not(.abierto) #modalBox{opacity:0}}
 </style>
 </head>
 <body>
@@ -512,7 +510,7 @@ const $$ = s => [...document.querySelectorAll(s)];
 const M = n => TIENDA.moneda + (Math.round(n*100)/100).toLocaleString("es-VE",{minimumFractionDigits:0,maximumFractionDigits:2});
 const P = id => PRENDAS.find(p => p.id === id);
 const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
-const QUIETO = matchMedia("(prefers-reduced-motion: reduce)").matches;
+const QUIETO = false;   // decisión de la tienda: animaciones siempre activas, aunque el teléfono pida "reducir movimiento"
 const RATON = matchMedia("(pointer:fine)").matches;
 const vibrar = ms => { try { navigator.vibrate && navigator.vibrate(ms); } catch(e) {} };
 let carrito = (() => { try { const c = JSON.parse(localStorage.getItem("vd_carrito") || "[]"); return Array.isArray(c) ? c.filter(i => i && typeof i === "object" && Number.isInteger(i.cant) && i.cant > 0 && i.cant <= 200).slice(0, 50) : []; } catch (e) { return []; } })();
@@ -711,8 +709,8 @@ function renderCatalogo() {
   const el = $("#gridColecciones"), cf = corteDeTab(filtro), g = grupoAbierto && grupo(grupoAbierto);
   if (!g) {
     const gs = GRUPOS(), vols = gs.filter(x => x.tipo === "vol"), lins = gs.filter(x => x.tipo === "linea");
-    el.innerHTML = `<p class="col-span-full text-[11px] font-bold uppercase tracking-[.3em] text-neutral-400 -mb-1">Volúmenes · ${vols.length}</p>` + vols.map(botonGrupo).join("")
-      + `<p class="col-span-full text-[11px] font-bold uppercase tracking-[.3em] text-neutral-400 mt-6 -mb-1">Más prendas · ${lins.length}</p>` + lins.map(botonGrupo).join("");
+    el.innerHTML = `<p class="col-span-full text-[11px] font-bold uppercase tracking-[.3em] text-neutral-400 -mb-1">Volúmenes${cf ? " en " + esc(cf.nombre.toLowerCase()) : ""} · ${vols.length}</p>` + vols.map(botonGrupo).join("")
+      + (cf || filtro === "Colecciones" ? "" : `<p class="col-span-full text-[11px] font-bold uppercase tracking-[.3em] text-neutral-400 mt-6 -mb-1">Más prendas · ${lins.length}</p>` + lins.map(botonGrupo).join(""));
     return;
   }
   const esVol = g.tipo === "vol", c = g.col, corte = cf?.id || "oversize";
@@ -1716,7 +1714,7 @@ function arrancar() {
   const sh = $("#show"), n = SHOW.length, AUTO = 4200;
   const mod = k => ((k % n) + n) % n, wrap = o => { o = mod(o); return o > n / 2 ? o - n : o; };
   let pos = sIdx, vel = 0, raf = 0, drag = null, centro = -1, barra = null, visible = true;
-  let tilt = {x: 0, y: 0}, tiltObj = {x: 0, y: 0}, luz = {x: 70, y: 25}, luzObj = {x: 70, y: 25};
+  let giroT = 0, tilt = {x: 0, y: 0}, tiltObj = {x: 0, y: 0}, luz = {x: 70, y: 25}, luzObj = {x: 70, y: 25};
   const paso = () => sh.querySelector(".carta").offsetWidth * .52;      // px que hay entre una franela y la siguiente
 
   function pintar() {
@@ -1741,10 +1739,15 @@ function arrancar() {
   function bucle() {
     raf = 0; if (!visible) return;
     if (!drag) { const d = wrap(sIdx - pos); vel = (vel + d * .07) * .74; pos = mod(pos + vel); if (Math.abs(d) < .0015 && Math.abs(vel) < .0015) { pos = sIdx; vel = 0; } }
+    const ahora = performance.now();
+    if (!drag && !RATON && ahora - giroT > 1500) {                     // sin giroscopio ni dedo: balanceo suave
+      const t = ahora / 1000; tiltObj = {x: Math.sin(t * .9) * .55, y: Math.sin(t * .6 + 1) * .3};
+      luzObj = {x: 50 + Math.sin(t * .7) * 45, y: 30 + Math.cos(t * .5) * 22};
+    }
     tilt.x += (tiltObj.x - tilt.x) * .12; tilt.y += (tiltObj.y - tilt.y) * .12;
     luz.x += (luzObj.x - luz.x) * .15; luz.y += (luzObj.y - luz.y) * .15;
     pintar();
-    if (drag || vel || pos !== sIdx || Math.abs(tilt.x - tiltObj.x) + Math.abs(tilt.y - tiltObj.y) > .002 || Math.abs(luz.x - luzObj.x) + Math.abs(luz.y - luzObj.y) > .1) pedir();
+    if (!RATON || drag || vel || pos !== sIdx || Math.abs(tilt.x - tiltObj.x) + Math.abs(tilt.y - tiltObj.y) > .002 || Math.abs(luz.x - luzObj.x) + Math.abs(luz.y - luzObj.y) > .1) pedir();
   }
   const pedir = () => { if (!raf) raf = requestAnimationFrame(bucle); };
 
@@ -1776,7 +1779,7 @@ function arrancar() {
   function abajo(e) {
     if (e.button > 0) return;
     drag = {x: e.clientX, y: e.clientY, p0: pos, i0: sIdx, ult: e.clientX, t: performance.now(), v: 0, movido: false, carta: e.target.closest(".carta"), paso: paso()};
-    sTocado = Date.now(); barra?.pause();
+    sTocado = Date.now(); barra?.pause(); giroT = performance.now();
     if (drag.carta && +drag.carta.dataset.k === sIdx) onda(drag.carta, e);
     pedir();
   }
@@ -1786,6 +1789,7 @@ function arrancar() {
     if (e.pointerType === "mouse" || drag) { luzObj = {x: (e.clientX - r.left) / r.width * 100, y: (e.clientY - r.top) / r.height * 100}; }
     if (e.pointerType === "mouse" && !drag) { tiltObj = {x: ((e.clientX - r.left) / r.width - .5) * 2, y: ((e.clientY - r.top) / r.height - .5) * 2}; }
     if (!drag) return pedir();
+    giroT = performance.now();
     const dx = e.clientX - drag.x;
     if (!drag.movido && Math.abs(dx) > 8 && Math.abs(dx) > Math.abs(e.clientY - drag.y)) drag.movido = true;
     if (!drag.movido) return;
@@ -1809,7 +1813,8 @@ function arrancar() {
   addEventListener("deviceorientation", e => {
     if (RATON || e.gamma == null || drag) return;
     const gx = Math.max(-1, Math.min(1, e.gamma / 30)), gy = Math.max(-1, Math.min(1, ((e.beta || 50) - 50) / 30));
-    tiltObj = {x: gx * .6, y: gy * .6}; luzObj = {x: 50 + gx * 45, y: 40 + gy * 40}; pedir();
+    if (Math.abs(e.gamma) + Math.abs((e.beta || 50) - 50) < .5 && !giroT) return;   // sensor sin datos reales
+    giroT = performance.now(); tiltObj = {x: gx * .6, y: gy * .6}; luzObj = {x: 50 + gx * 45, y: 40 + gy * 40}; pedir();
   }, {passive: true});
 
   armarShow = () => {
@@ -1823,7 +1828,7 @@ function arrancar() {
     addEventListener("pointercancel", () => { if (drag) { drag = null; pedir(); } });
     sh.addEventListener("pointerleave", e => { if (e.pointerType === "mouse") { tiltObj = {x: 0, y: 0}; luzObj = {x: 70, y: 25}; pedir(); } });
     new IntersectionObserver(es => { visible = es[0].isIntersecting; if (visible) pedir(); }).observe(sh);
-    centro = -1; pintar(); reiniciarBarra(); autoShow();
+    centro = -1; pintar(); reiniciarBarra(); autoShow(); pedir();
   };
   pintarShow = () => pedir();
   irShow = k => { sIdx = mod(k); sTocado = Date.now(); sh.querySelectorAll(".carta.volteada").forEach(c => c.classList.remove("volteada")); reiniciarBarra(); vibrar(5); pedir(); };
