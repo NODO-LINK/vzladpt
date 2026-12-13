@@ -111,6 +111,12 @@
   .carta .cara img{width:100%;height:100%;object-fit:cover;pointer-events:none;user-select:none}
   .carta .reflejo{position:absolute;inset:0;pointer-events:none;background:linear-gradient(var(--ang,115deg),transparent 35%,rgba(255,255,255,.45) 48%,transparent 60%);mix-blend-mode:overlay;opacity:.8}
 
+  /* Catálogo en botones: la portada y el título viajan al abrir/cerrar (View Transitions) */
+  ::view-transition-group(*){animation-duration:.42s;animation-timing-function:cubic-bezier(.32,.72,0,1)}
+  ::view-transition-old(root),::view-transition-new(root){animation-duration:.22s}
+  ::view-transition-old(*),::view-transition-new(*){height:100%;object-fit:cover}
+  @media (prefers-reduced-motion:reduce){::view-transition-group(*),::view-transition-old(*),::view-transition-new(*){animation:none!important}}
+
   /* Pestañas con indicador */
   #tabs button{position:relative;z-index:1;transition:color .4s}
   #pill{position:absolute;top:0;left:0;height:100%;background:#fff;border-radius:9999px;transition:transform 280ms var(--ease-out),width 280ms var(--ease-out);z-index:0}
@@ -385,8 +391,8 @@ const MAYOR = [
 
   <section id="secColecciones" class="relative mt-10 mb-20">
     <p class="hidden sm:block absolute -top-10 right-0 cond text-[14rem] font-black leading-none outline-txt pointer-events-none select-none" data-par=".15" aria-hidden="true">VOL</p>
-    <p class="text-[11px] font-bold uppercase tracking-[.35em] text-neutral-400">Colecciones</p>
-    <h2 data-scr class="cond text-5xl sm:text-7xl font-black mt-2 mb-8">Volúmenes</h2>
+    <p class="text-[11px] font-bold uppercase tracking-[.35em] text-neutral-400">Colecciones y líneas</p>
+    <h2 data-scr class="cond text-5xl sm:text-7xl font-black mt-2 mb-8">Catálogo</h2>
     <div id="gridColecciones" class="relative grid gap-3 sm:gap-5 grid-cols-2 lg:grid-cols-3"></div>
   </section>
 
@@ -566,8 +572,113 @@ function render() {
 
   $("#gridMayor").innerHTML = MAYOR.map((m, k) => `<button data-r style="--d:${k*.05}s" onclick="ir('mayor/${m.id}')" class="tilt relative text-left rounded-2xl border border-white/10 bg-black/50 p-4 sm:p-5 overflow-hidden hover:border-white/40">
     <span class="brillo"></span><p class="text-xl sm:text-2xl">${m.icono}</p><p class="font-black text-sm sm:text-lg leading-tight mt-2">${esc(m.titulo)}</p><p class="hidden sm:block text-sm text-neutral-400 mt-1">${esc(m.texto)}</p></button>`).join("");
+  renderCatalogo();
+  $("#secColecciones").style.display = ""; $("#secPrendas").style.display = "none"; $("#secLineas").style.display = "none";
   pintarCarrito();
   observar();
+}
+
+// ================= Catálogo en botones (se despliega al tocar) =================
+let grupoAbierto = null;
+const slug = t => t.toLowerCase().normalize("NFD").replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "");
+const GRUPOS = () => [
+  ...COLECCIONES.filter(c => !c.pronto).map(c => ({id:c.id, tipo:"vol", nombre:c.nombre, desc:c.desc, col:c, items:c.prendas.map(P).filter(Boolean)})),
+  ...LINEA_TABS.map(t => ({id:"l-" + slug(t), tipo:"linea", nombre:t, items:LINEAS.filter(x => x.linea === t)})),
+];
+const grupo = id => GRUPOS().find(g => g.id === id);
+function portadaGrupo(g, clase = "") {
+  if (g.tipo === "vol") return `<img src="${esc(g.col.foto)}" alt="${esc(g.nombre)}" loading="lazy" decoding="async" class="w-full h-full object-cover bg-white ${clase}">`;
+  const fs = g.items.slice(0, 4).map(x => x.fotos[0]);
+  if (fs.length < 4) return `<img src="${esc(fs[0])}" alt="${esc(g.nombre)}" loading="lazy" decoding="async" class="w-full h-full object-cover bg-white ${clase}">`;
+  return `<div class="w-full h-full grid grid-cols-2 bg-white ${clase}">${fs.map(f => `<img src="${esc(f)}" alt="" loading="lazy" decoding="async" class="w-full h-full object-cover">`).join("")}</div>`;
+}
+function desdeGrupo(g) {
+  if (g.tipo === "linea") { const pr = g.items.map(x => x.precio).filter(Boolean); return pr.length ? M(Math.min(...pr)) : ""; }
+  return M(Math.min(...CORTES.map(c => c.precio)));
+}
+function tarjetaDiseno(p, k, cf) {
+  const agotado = p.tallas.every(t => (p.agotadas || []).includes(t));
+  return `<button data-r style="--d:${(k%3)*.05}s" data-cur="Ver" onclick="ir('p/${p.id}${cf ? '/' + cf.id : ''}')" class="tilt group relative text-left rounded-[1.5rem] overflow-hidden border border-white/10 bg-[#0d0d0d] hover:border-white/40 ${agotado?'opacity-40':''}">
+      <span class="brillo"></span>
+      <div class="relative overflow-hidden">${imgCard(p)}
+        <span class="absolute top-3 left-3 bg-black/80 text-white text-[10px] font-black uppercase tracking-widest px-2.5 py-1 rounded-full">${String(k+1).padStart(2,"0")}</span>
+        ${agotado?'<span class="absolute top-3 right-3 bg-white text-black text-xs font-bold px-2 py-1 rounded-full">Agotado</span>':''}</div>
+      <div class="p-3 sm:p-4"><p class="text-[10px] uppercase tracking-[.25em] text-neutral-400">${esc(cf ? cf.nombre : p.vol)}</p>
+        <p class="cond text-lg sm:text-xl font-black leading-tight mt-0.5">${esc(p.nombre.split(" · ")[0])}</p>
+        <p class="mt-1 flex items-center justify-between"><span class="font-black">${M(cf ? cf.precio : Math.min(...CORTES.map(c => c.precio)))}</span><span class="text-xs text-neutral-400">${esc(p.nombre.split(" · ")[1]||"")}</span></p></div></button>`;
+}
+function tarjetaLinea(x, k) {
+  return `<button data-r style="--d:${(k%3)*.05}s" data-cur="Ver" onclick="ir('l/${x.id}')" class="tilt group relative text-left rounded-[1.5rem] overflow-hidden border border-white/10 bg-[#0d0d0d] hover:border-white/40">
+      <span class="brillo"></span>
+      <div class="relative overflow-hidden">${img(x, "aspect-square", "zoom")}</div>
+      <div class="p-3 sm:p-4"><p class="text-[10px] uppercase tracking-[.25em] text-neutral-400">${esc(x.linea)}</p>
+        <p class="cond text-lg sm:text-xl font-black leading-tight mt-0.5">${esc(x.nombre)}</p>
+        <p class="mt-1 text-sm flex items-center justify-between ${x.precio ? "font-black" : "text-neutral-400"}"><span>${x.precio ? M(x.precio) : "Precio por consultar"}</span>${x.mayor ? `<span class="text-[11px] font-bold text-neutral-400">mayor ${M(x.mayor)}</span>` : ""}</p></div></button>`;
+}
+function botonGrupo(g, k) {
+  const n = g.items.length;
+  return `<button data-g-id="${g.id}" data-r style="--d:${(k%3)*.04}s" data-cur="Abrir" onclick="abrirGrupo('${g.id}')" class="tilt relative text-left rounded-[1.5rem] overflow-hidden border border-white/10 bg-[#0d0d0d] hover:border-white/40">
+      <span class="brillo"></span>
+      <div class="relative overflow-hidden aspect-[4/3]" style="view-transition-name:vt-img-${g.id}">${portadaGrupo(g, "zoom")}</div>
+      <div class="p-3 sm:p-4 flex items-end justify-between gap-2">
+        <div class="min-w-0"><p class="cond text-2xl sm:text-3xl font-black leading-none" style="view-transition-name:vt-tit-${g.id}">${esc(g.nombre)}</p>
+          <p class="text-xs text-neutral-400 mt-1.5">${n} ${g.tipo === "vol" ? (n === 1 ? "diseño" : "diseños") : (n === 1 ? "modelo" : "modelos")}${desdeGrupo(g) ? " · desde " + desdeGrupo(g) : ""}</p></div>
+        <span class="w-9 h-9 shrink-0 grid place-items-center rounded-full bg-white text-black font-black" aria-hidden="true">→</span></div></button>`;
+}
+function renderCatalogo() {
+  const el = $("#gridColecciones"), cf = corteDeTab(filtro), g = grupoAbierto && grupo(grupoAbierto);
+  if (!g) {
+    const gs = GRUPOS(), vols = gs.filter(x => x.tipo === "vol"), lins = gs.filter(x => x.tipo === "linea");
+    el.innerHTML = `<p class="col-span-full text-[11px] font-bold uppercase tracking-[.3em] text-neutral-400 -mb-1">Volúmenes · ${vols.length}</p>` + vols.map(botonGrupo).join("")
+      + `<p class="col-span-full text-[11px] font-bold uppercase tracking-[.3em] text-neutral-400 mt-6 -mb-1">Más prendas · ${lins.length}</p>` + lins.map(botonGrupo).join("");
+    return;
+  }
+  const esVol = g.tipo === "vol", c = g.col, corte = cf?.id || "oversize";
+  const precio = esVol ? precioCol(c, corte) : 0, suma = esVol ? precioColNormal(c, corte) : 0;
+  el.innerHTML = `<div class="col-span-full">
+    <button onclick="cerrarGrupo()" class="inline-flex items-center gap-2 text-sm font-bold border border-white/20 rounded-full px-4 py-2.5 hover:bg-white hover:text-black transition-colors">← Todo el catálogo</button>
+    <div class="mt-4 rounded-[1.75rem] overflow-hidden border border-white/10 bg-[#0d0d0d] sm:grid sm:grid-cols-[1.15fr_1fr]">
+      <div class="relative overflow-hidden aspect-[4/3]" style="view-transition-name:vt-img-${g.id}">${portadaGrupo(g)}</div>
+      <div class="p-5 sm:p-8 flex flex-col justify-center">
+        <p class="text-[11px] font-bold uppercase tracking-[.3em] text-neutral-400">${esVol ? "Colección" : "Línea VenezuelaDept"}</p>
+        <h3 class="cond text-5xl sm:text-6xl font-black leading-none mt-2" style="view-transition-name:vt-tit-${g.id}">${esc(g.nombre)}</h3>
+        <p class="text-sm text-neutral-400 mt-3">${esc(esVol ? c.desc : `${g.items.length} ${g.items.length === 1 ? "modelo" : "modelos"}. Elige tu talla y agrégalo al pedido.`)}</p>
+        ${esVol ? `<p class="mt-4 flex items-baseline gap-2 flex-wrap"><span class="text-3xl font-black">${M(precio)}</span>${suma > precio ? `<span class="text-neutral-400 line-through">${M(suma)}</span><span class="bg-white text-black text-xs font-black px-2 py-1 rounded-full">al mayor</span>` : ""}</p>
+        <button onclick="ir('c/${c.id}${cf ? '/' + cf.id : ''}')" class="btn brilla mt-4 bg-ac rounded-2xl py-3.5 px-6 font-black self-start">Llevar el volumen completo →</button>` : ""}
+      </div>
+    </div>
+    <div class="grid gap-3 sm:gap-5 grid-cols-2 lg:grid-cols-3 mt-5">${g.items.map((x, k) => esVol ? tarjetaDiseno(x, k, cf) : tarjetaLinea(x, k)).join("")}</div>
+  </div>`;
+}
+function sincronizarPestanas() {
+  $$("#tabs button").forEach(b => { b.classList.toggle("text-black", b.dataset.tab === filtro); b.classList.toggle("text-neutral-300", b.dataset.tab !== filtro); });
+  moverPill();
+}
+function conTransicion(fn) {
+  if (!document.startViewTransition || QUIETO) { fn(); return; }
+  document.startViewTransition(fn);
+}
+function abrirGrupo(id) {
+  const g = grupo(id); if (!g) return;
+  vibrar(8);
+  conTransicion(() => {
+    grupoAbierto = id;
+    if (g.tipo === "linea") filtro = g.nombre; else if (LINEA_TABS.includes(filtro)) filtro = "Todo";
+    renderCatalogo(); sincronizarPestanas(); observar();
+    const y = $("#secColecciones").getBoundingClientRect().top + scrollY - 120;
+    scrollTo({top: Math.max(0, y)});
+  });
+}
+function cerrarGrupo() {
+  const antes = grupoAbierto; if (!antes) return;
+  vibrar(6);
+  conTransicion(() => {
+    grupoAbierto = null;
+    if (LINEA_TABS.includes(filtro)) filtro = "Todo";
+    renderCatalogo(); sincronizarPestanas(); observar();
+    const b = document.querySelector(`[data-g-id="${antes}"]`);
+    if (b) { b.classList.add("in"); scrollTo({top: Math.max(0, b.getBoundingClientRect().top + scrollY - innerHeight / 3)}); }
+  });
 }
 function moverPill() {
   const b = document.querySelector(`[data-tab="${CSS.escape(filtro)}"]`), pill = $("#pill");
@@ -575,6 +686,8 @@ function moverPill() {
   pill.style.width = b.offsetWidth + "px"; pill.style.transform = `translateX(${b.offsetLeft}px)`;
 }
 function filtrar(c) {
+  if (LINEA_TABS.includes(c)) return abrirGrupo("l-" + slug(c));
+  if ((c === "Todo" || c === "Colecciones") && grupoAbierto) { filtro = c; return cerrarGrupo(); }
   const viejo = filtro; filtro = c;
   $$("#tabs button").forEach(b => { b.classList.toggle("text-black", b.dataset.tab === c); b.classList.toggle("text-neutral-300", b.dataset.tab !== c); });
   moverPill(); vibrar(8);
@@ -587,6 +700,7 @@ function ruta() {
   const h = decodeURIComponent(location.hash.slice(1));
   if (h.startsWith("p/") && P(h.split("/")[1])) verPrenda(h.split("/")[1], h.split("/")[2]);
   else if (h.startsWith("c/") && COLECCIONES.find(c => c.id === h.split("/")[1])) verColeccion(h.split("/")[1], h.split("/")[2]);
+  else if (h.startsWith("v/") && grupo(h.slice(2))) { cerrarModal(); abrirGrupo(h.slice(2)); }
   else if (h.startsWith("l/") && LIN(h.slice(2))) verLinea(h.slice(2));
   else if (h === "pedido" || h === "carrito") verCarrito();
   else if (h === "pago") verReportePago();
