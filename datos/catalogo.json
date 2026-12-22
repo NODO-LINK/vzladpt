@@ -1,1 +1,1566 @@
-{"version":1,"cortes":[{"id":"oversize","nombre":"Oversize","precio":22,"mayor":13.5},{"id":"boxyfit","nombre":"Boxy Fit","precio":22,"mayor":13.5}],"perso":{"precio":24},"colecciones":[{"id":"vol1","nombre":"Vol. 1","desc":"6 diseños: Hearts (negra y blanca), Dept Studio, Gift Sunshine, Disaster Worldwide y Devil Heart. Tú eliges el corte.","foto":"fotos/vol1/portada.jpg"},{"id":"vol2","nombre":"Vol. 2","desc":"8 diseños: Dept Police, Reverse Card, This Is Art, Member Only, See No Mercy, Playas Club, Nothing Kills y Dept Lips. Tú eliges el corte.","foto":"fotos/vol2/portada.jpg"},{"id":"vol3","nombre":"Vol. 3","desc":"7 diseños: Lighter +58, Call Me, Dept Popsicle, All We Love, Thinking Worldwide, Ice Dept y Make Venezuela. Tú eliges el corte.","foto":"fotos/vol3/portada.jpg"},{"id":"vol4","nombre":"Vol. 4","desc":"","foto":"fotos/vol4/portada.jpg"},{"id":"vol5","nombre":"Vol. 5","desc":"","foto":"fotos/vol5/portada.jpg"},{"id":"vol6","nombre":"Vol. 6","desc":"","foto":"fotos/vol6/portada.jpg"},{"id":"vol7","nombre":"Vol. 7","desc":"","foto":"fotos/vol7/portada.jpg"},{"id":"colab","nombre":"Colaboración","desc":"","foto":"fotos/colab/portada.jpg"}],"prendas":[{"id":"hearts-negra","col":"vol1","nombre":"Hearts · Negra","desc":"Cuatro corazones cromados al frente (pecho) y en grande en la espalda. VenezuelaDept · Clothing Departement · Based in Venezuela, CA 2026.","fotos":["fotos/vol1/hearts-negra-frente.jpg","fotos/vol1/hearts-negra-espalda.jpg"],"agotadas":[]},{"id":"dept-studio-negra","col":"vol1","nombre":"Dept Studio · Negra","desc":"Chupeta de corazón con hormigas y logo Dept Studio™. “Creating an international movement.”","fotos":["fotos/vol1/dept-studio-negra-frente.jpg","fotos/vol1/dept-studio-negra-espalda.jpg"],"agotadas":[]},{"id":"gift-sunshine-negra","col":"vol1","nombre":"Gift Sunshine · Negra","desc":"Cerezas de corazón. “Don't short-change yourself.”","fotos":["fotos/vol1/gift-sunshine-negra-frente.jpg","fotos/vol1/gift-sunshine-negra-espalda.jpg"],"agotadas":[]},{"id":"hearts-blanca","col":"vol1","nombre":"Hearts · Blanca","desc":"Versión blanca de Hearts, con el corazón roto en negro.","fotos":["fotos/vol1/hearts-blanca-frente.jpg","fotos/vol1/hearts-blanca-espalda.jpg"],"agotadas":[]},{"id":"disaster-worldwide-blanca","col":"vol1","nombre":"Disaster Worldwide · Blanca","desc":"Gráfico espejado “Disaster Worldwide” en negro y rojo.","fotos":["fotos/vol1/disaster-worldwide-blanca-frente.jpg","fotos/vol1/disaster-worldwide-blanca-espalda.jpg"],"agotadas":[]},{"id":"devil-blanca","col":"vol1","nombre":"Devil Heart · Blanca","desc":"Corazón diablo con la D en llamas®.","fotos":["fotos/vol1/devil-blanca-frente.jpg","fotos/vol1/devil-blanca-espalda.jpg"],"agotadas":[]},{"id":"dept-police-negra","col":"vol2","nombre":"Dept Police · Negra","desc":"Patrulla en llamas con mira y sello Parental Advisory.","fotos":["fotos/vol2/dept-police-negra-espalda.jpg"],"agotadas":[]},{"id":"reverse-card-blanca","col":"vol2","nombre":"Reverse Card · Blanca","desc":"Las cartas en la mano: tarjeta, Blue Eyes y la carta reverse. VenezuelaDept Worldwide Clothing ©2026.","fotos":["fotos/vol2/reverse-card-blanca-espalda.jpg"],"agotadas":[]},{"id":"this-is-art-blanca","col":"vol2","nombre":"This Is Art · Blanca","desc":"Dos figuras con doberman frente a la reja, flor roja y firma Dept.","fotos":["fotos/vol2/this-is-art-blanca-espalda.jpg"],"agotadas":[]},{"id":"member-only-negra","col":"vol2","nombre":"Member Only · Negra","desc":"Nueve chapas Dept de colores. VenezuelaDept Member Only 2026.","fotos":["fotos/vol2/member-only-negra-espalda.jpg"],"agotadas":[]},{"id":"see-no-mercy-blanca","col":"vol2","nombre":"See No Mercy · Blanca","desc":"See no mercy, hear no sympathy, feel no regret. Tres diablitos en rojo.","fotos":["fotos/vol2/see-no-mercy-blanca-espalda.jpg"],"agotadas":[]},{"id":"playas-club-blanca","col":"vol2","nombre":"Playas Club · Blanca","desc":"Collage Disaster: labios, Playas Club, “Crafted with pleasure”.","fotos":["fotos/vol2/playas-club-blanca-espalda.jpg"],"agotadas":[]},{"id":"nothing-kills-negra","col":"vol2","nombre":"Nothing Kills · Negra","desc":"DSSTR World. “Nothing kills you like your mind”, calaveras en rojo.","fotos":["fotos/vol2/nothing-kills-negra-espalda.jpg"],"agotadas":[]},{"id":"dept-lips-negra","col":"vol2","nombre":"Dept Lips · Negra","desc":"Labios rojos con las cuatro letras D·E·P·T de colores.","fotos":["fotos/vol2/dept-lips-negra-espalda.jpg"],"agotadas":[]},{"id":"lighter-58-blanca","col":"vol3","nombre":"Lighter +58 · Blanca","desc":"Yesquero con “Make Venezuela D’pinga Again” y el +58.","fotos":["fotos/vol3/lighter-58-blanca-frente.jpg","fotos/vol3/lighter-58-blanca-espalda.jpg"],"agotadas":[]},{"id":"call-me-blanca","col":"vol3","nombre":"Call Me · Blanca","desc":"Cuadro azul “Call Me — VenezuelaDept +58”.","fotos":["fotos/vol3/call-me-blanca-frente.jpg","fotos/vol3/call-me-blanca-espalda.jpg"],"agotadas":[]},{"id":"dept-popsicle-negra","col":"vol3","nombre":"Dept Popsicle · Negra","desc":"Helado de fresa mordido con DEPT en relieve.","fotos":["fotos/vol3/dept-popsicle-negra-frente.jpg","fotos/vol3/dept-popsicle-negra-espalda.jpg"],"agotadas":[]},{"id":"all-we-love-negra","col":"vol3","nombre":"All We Love · Negra","desc":"Tipografía blanca desgastada con la firma VenezuelaDept en rojo.","fotos":["fotos/vol3/all-we-love-negra-frente.jpg","fotos/vol3/all-we-love-negra-espalda.jpg"],"agotadas":[]},{"id":"thinking-worldwide-negra","col":"vol3","nombre":"Thinking Worldwide · Negra","desc":"Cenicero de corazón con humo y el logo Dept. Thinking worldwide.","fotos":["fotos/vol3/thinking-worldwide-negra-frente.jpg","fotos/vol3/thinking-worldwide-negra-espalda.jpg"],"agotadas":[]},{"id":"ice-dept-negra","col":"vol3","nombre":"Ice Dept · Negra","desc":"Cubo de hielo derritiéndose con Dept en letra cursiva.","fotos":["fotos/vol3/ice-dept-negra-frente.jpg","fotos/vol3/ice-dept-negra-espalda.jpg"],"agotadas":[]},{"id":"make-venezuela-negra","col":"vol3","nombre":"Make Venezuela · Negra","desc":"“Make Venezuela D’pinga Again” en letras gigantes.","fotos":["fotos/vol3/make-venezuela-negra-frente.jpg","fotos/vol3/make-venezuela-negra-espalda.jpg"],"agotadas":[]},{"id":"dept-star-blanca","col":"vol4","nombre":"Dept Star · Blanca","desc":"Logo dept★ en rojo, pequeño al frente y gigante en la espalda.","fotos":["fotos/vol4/dept-star-blanca-frente.jpg","fotos/vol4/dept-star-blanca-espalda.jpg"],"agotadas":[]},{"id":"certified-negra","col":"vol4","nombre":"Certified · Negra","desc":"Botellas y copa con D★PT “Certified” en la espalda.","fotos":["fotos/vol4/certified-negra-frente.jpg","fotos/vol4/certified-negra-espalda.jpg"],"agotadas":[]},{"id":"venezuela-glass-blanca","col":"vol4","nombre":"Venezuela Glass · Blanca","desc":"Copa rota con “Venezuela Dept” en la espalda.","fotos":["fotos/vol4/venezuela-glass-blanca-frente.jpg","fotos/vol4/venezuela-glass-blanca-espalda.jpg"],"agotadas":[]},{"id":"angels-beige","col":"vol4","nombre":"Angels Guard Our Hearts · Beige","desc":"Ángeles alrededor de un corazón: “Angels guard our hearts”.","fotos":["fotos/vol4/angels-beige-frente.jpg","fotos/vol4/angels-beige-espalda.jpg"],"agotadas":[]},{"id":"graffiti-spray-blanca","col":"vol4","nombre":"Graffiti Spray · Blanca","desc":"Tag de graffiti al frente y el personaje con spray en la espalda.","fotos":["fotos/vol4/graffiti-spray-blanca-frente.jpg","fotos/vol4/graffiti-spray-blanca-espalda.jpg"],"agotadas":[]},{"id":"casablanca-negra","col":"vol5","nombre":"Casablanca · Negra","desc":"Avenida Casablanca: arco con hojas y palacio.","fotos":["fotos/vol5/casablanca-negra-frente.jpg","fotos/vol5/casablanca-negra-espalda.jpg"],"agotadas":[]},{"id":"money-mind-negra","col":"vol5","nombre":"Money On My Mind · Negra","desc":"“Money on my mind” en blanco y verde.","fotos":["fotos/vol5/money-mind-negra-frente.jpg","fotos/vol5/money-mind-negra-espalda.jpg"],"agotadas":[]},{"id":"raise-beige","col":"vol5","nombre":"Raise · Beige","desc":"RAISE con querubines y el sello VenezuelaDept.","fotos":["fotos/vol5/raise-beige-frente.jpg","fotos/vol5/raise-beige-espalda.jpg"],"agotadas":[]},{"id":"no-risk-blanca","col":"vol5","nombre":"No Risk No Story · Blanca","desc":"“No risk, no story” escrito a mano en rojo.","fotos":["fotos/vol5/no-risk-blanca-frente.jpg","fotos/vol5/no-risk-blanca-espalda.jpg"],"agotadas":[]},{"id":"exodus-blanca","col":"vol5","nombre":"Exodus · Blanca","desc":"Pirámides y palmeras: “From slave to free”.","fotos":["fotos/vol5/exodus-blanca-espalda.jpg"],"agotadas":[]},{"id":"venezuela-classic-blanca","col":"vol5","nombre":"Venezuela Classic · Blanca","desc":"VENEZUELA DEPT en rojo y azul.","fotos":["fotos/vol5/venezuela-classic-blanca-espalda.jpg"],"agotadas":[]},{"id":"saved-by-christ-blanca","col":"vol6","nombre":"Saved By Christ · Blanca","desc":"DEPT★ con “Jesus Christ” y 1 Juan 4:14.","fotos":["fotos/vol6/saved-by-christ-blanca-frente.jpg","fotos/vol6/saved-by-christ-blanca-espalda.jpg"],"agotadas":[]},{"id":"graffiti-negra","col":"vol6","nombre":"Graffiti · Negra","desc":"El tag y el personaje con spray, versión negra.","fotos":["fotos/vol6/graffiti-negra-frente.jpg","fotos/vol6/graffiti-negra-espalda.jpg"],"agotadas":[]},{"id":"make-venezuela-flag-negra","col":"vol6","nombre":"Make Venezuela Flag · Negra","desc":"Esqueleto corriendo con la bandera “Make Venezuela D’pinga Again”.","fotos":["fotos/vol6/make-venezuela-flag-negra-frente.jpg","fotos/vol6/make-venezuela-flag-negra-espalda.jpg"],"agotadas":[]},{"id":"sello-v-blanca","col":"vol6","nombre":"Sello V · Blanca","desc":"Sello de lacre rojo con la V de VenezuelaDept.","fotos":["fotos/vol6/sello-v-blanca-frente.jpg","fotos/vol6/sello-v-blanca-espalda.jpg"],"agotadas":[]},{"id":"palmeras-beige","col":"vol6","nombre":"Palmeras · Beige","desc":"Palmeras y guacamaya: “Make Venezuela D’pinga Again”.","fotos":["fotos/vol6/palmeras-beige-frente.jpg","fotos/vol6/palmeras-beige-espalda.jpg"],"agotadas":[]},{"id":"club-venezuela-negra","col":"vol7","nombre":"Club Venezuela · Negra","desc":"Club Venezuela Dept 30·01 en letra editorial.","fotos":["fotos/vol7/club-venezuela-negra-frente.jpg","fotos/vol7/club-venezuela-negra-espalda.jpg"],"agotadas":[]},{"id":"dpt-painter-blanca","col":"vol7","nombre":"D*PT Painter · Blanca","desc":"D✱PT con el pintor en la escalera.","fotos":["fotos/vol7/dpt-painter-blanca-frente.jpg","fotos/vol7/dpt-painter-blanca-espalda.jpg"],"agotadas":[]},{"id":"worldwide-horse-beige","col":"vol7","nombre":"Worldwide Horse · Beige","desc":"Caballo galopando: “World wide” Venezuela Dept.","fotos":["fotos/vol7/worldwide-horse-beige-frente.jpg","fotos/vol7/worldwide-horse-beige-espalda.jpg"],"agotadas":[]},{"id":"club-venezuela-blanca","col":"vol7","nombre":"Club Venezuela · Blanca","desc":"Club Venezuela Dept en rojo, 3001 al frente.","fotos":["fotos/vol7/club-venezuela-blanca-frente.jpg","fotos/vol7/club-venezuela-blanca-espalda.jpg"],"agotadas":[]},{"id":"chess-negra","col":"colab","nombre":"Chess · Negra","desc":"Tablero de ajedrez ondulado con piezas al frente.","fotos":["fotos/colab/chess-negra-frente.jpg","fotos/colab/chess-negra-espalda.jpg"],"agotadas":[]},{"id":"worldwide-negra","col":"colab","nombre":"Worldwide · Negra","desc":"Firmas de la colaboración, World Wide.","fotos":["fotos/colab/worldwide-negra-espalda.jpg"],"agotadas":[]},{"id":"always-win-blanca","col":"colab","nombre":"Always Win · Blanca","desc":"VZLA always win: 8·1·0 en rojo.","fotos":["fotos/colab/always-win-blanca-frente.jpg","fotos/colab/always-win-blanca-espalda.jpg"],"agotadas":[]},{"id":"mentality-blanca","col":"colab","nombre":"Mentality · Blanca","desc":"VenezuelaDept mentality, beyond limits.","fotos":["fotos/colab/mentality-blanca-frente.jpg","fotos/colab/mentality-blanca-espalda.jpg"],"agotadas":[]},{"id":"country-centro-beige","col":"colab","nombre":"Country Centro · Beige","desc":"Cartel de ruta: Country, Centro, C.C. Plaza, Terminal.","fotos":["fotos/colab/country-centro-beige-frente.jpg","fotos/colab/country-centro-beige-espalda.jpg"],"agotadas":[]},{"id":"dept-studio-tour-negra","col":"colab","nombre":"Dept Studio Tour · Negra","desc":"Dept Studio 180G Tour · Make Venezuela de pinga again.","fotos":["fotos/colab/dept-studio-tour-negra-espalda.jpg"],"agotadas":[]}],"lineas":[{"id":"hoodie-venezueladept","linea":"Hoodies","nombre":"Hoodie VenezuelaDept","desc":"Hoodie negro con capucha, líneas curvas blancas y VenezuelaDept.","precio":20,"mayor":16,"fotos":["fotos/lineas/hoodie-venezueladept-1.jpg"],"agotadas":[]},{"id":"chemise-blanca","linea":"Chemise","nombre":"Chemise Blanca","desc":"Chemise (polo) con VenezuelaDept en cursiva y 3001.","precio":28,"mayor":null,"fotos":["fotos/lineas/chemise-blanca-1.jpg"],"agotadas":[]},{"id":"chemise-verde","linea":"Chemise","nombre":"Chemise Verde Oliva","desc":"Chemise verde oliva con VenezuelaDept en cursiva.","precio":28,"mayor":null,"fotos":["fotos/lineas/chemise-verde-1.jpg"],"agotadas":[]},{"id":"chemise-negra","linea":"Chemise","nombre":"Chemise Negra","desc":"Chemise negra con VenezuelaDept en cursiva.","precio":28,"mayor":null,"fotos":["fotos/lineas/chemise-negra-1.jpg"],"agotadas":[]},{"id":"chemise-azul","linea":"Chemise","nombre":"Chemise Azul Marino","desc":"Chemise azul marino con VenezuelaDept en cursiva.","precio":28,"mayor":null,"fotos":["fotos/lineas/chemise-azul-1.jpg"],"agotadas":[]},{"id":"nfl-camo-rosa","linea":"NFL","nombre":"NFL Camo Rosa #30","desc":"Jersey de fútbol americano, camuflado rosa con el 30.","precio":22,"mayor":14,"fotos":["fotos/lineas/nfl-camo-rosa-1.jpg"],"agotadas":[]},{"id":"nfl-camo-azul","linea":"NFL","nombre":"NFL Camo Azul #30","desc":"Jersey camuflado azul con el 30.","precio":22,"mayor":14,"fotos":["fotos/lineas/nfl-camo-azul-1.jpg"],"agotadas":[]},{"id":"nfl-script-blanca","linea":"NFL","nombre":"NFL Script Blanca","desc":"Jersey blanco con cuello en V negro y VenezuelaDept en cursiva.","precio":22,"mayor":14,"fotos":["fotos/lineas/nfl-script-blanca-1.jpg"],"agotadas":[]},{"id":"nfl-camo-verde","linea":"NFL","nombre":"NFL Camo Verde","desc":"Jersey verde militar con mangas camufladas y estrellas.","precio":22,"mayor":14,"fotos":["fotos/lineas/nfl-camo-verde-1.jpg"],"agotadas":[]},{"id":"nfl-gods-plan","linea":"NFL","nombre":"NFL God's Plan","desc":"Jersey negro con La Última Cena y “God’s Plan”.","precio":22,"mayor":14,"fotos":["fotos/lineas/nfl-gods-plan-1.jpg"],"agotadas":[]},{"id":"nfl-script-negra","linea":"NFL","nombre":"NFL Script Negra","desc":"Jersey negro con cuello en V blanco y VenezuelaDept en cursiva.","precio":22,"mayor":14,"fotos":["fotos/lineas/nfl-script-negra-1.jpg"],"agotadas":[]},{"id":"mono-script","linea":"Sweatpants","nombre":"Sweatpants Script","desc":"Sweatpants negro de pierna ancha con VenezuelaDept en cursiva al costado.","precio":18,"mayor":null,"fotos":["fotos/lineas/mono-script-1.jpg"],"agotadas":[]},{"id":"mono-lineas","linea":"Sweatpants","nombre":"Sweatpants Líneas","desc":"Sweatpants negro con franjas laterales y logo dept.","precio":18,"mayor":null,"fotos":["fotos/lineas/mono-lineas-1.jpg"],"agotadas":[]},{"id":"mono-venezueladept","linea":"Sweatpants","nombre":"Sweatpants VenezuelaDept","desc":"Sweatpants negro con líneas curvas blancas y VenezuelaDept.","precio":18,"mayor":null,"fotos":["fotos/lineas/mono-venezueladept-1.jpg"],"agotadas":[]},{"id":"mono-ondas","linea":"Sweatpants","nombre":"Sweatpants Ondas","desc":"Sweatpants negro con líneas onduladas blancas.","precio":18,"mayor":null,"fotos":["fotos/lineas/mono-ondas-1.jpg"],"agotadas":[]},{"id":"short-dept","linea":"Shorts","nombre":"Short Dept","desc":"Short negro con el logo DEPT ovalado.","precio":14,"mayor":10.45,"fotos":["fotos/lineas/short-dept-1.jpg","fotos/lineas/short-dept-2.jpg"],"agotadas":[]},{"id":"short-venezueladept","linea":"Shorts","nombre":"Short VenezuelaDept","desc":"Short negro con VENEZUELADEPT en letra gótica.","precio":14,"mayor":10.45,"fotos":["fotos/lineas/short-venezueladept-1.jpg","fotos/lineas/short-venezueladept-2.jpg"],"agotadas":[]},{"id":"short-script","linea":"Shorts","nombre":"Short Script","desc":"Short negro con VenezuelaDept en cursiva.","precio":14,"mayor":10.45,"fotos":["fotos/lineas/short-script-1.jpg"],"agotadas":[]},{"id":"camisa-rayas-negra","linea":"Camisas","nombre":"Camisa de Rayas Negra","desc":"Camisa de botones a rayas con VenezuelaDept en cursiva.","precio":30,"mayor":null,"fotos":["fotos/lineas/camisa-rayas-negra-1.jpg","fotos/lineas/camisa-rayas-negra-2.jpg","fotos/lineas/camisa-rayas-negra-3.jpg"],"agotadas":[]},{"id":"camisa-rayas-azul","linea":"Camisas","nombre":"Camisa de Rayas Azul","desc":"Camisa de botones a rayas azules con VenezuelaDept en cursiva.","precio":30,"mayor":null,"fotos":["fotos/lineas/camisa-rayas-azul-1.jpg","fotos/lineas/camisa-rayas-azul-2.jpg","fotos/lineas/camisa-rayas-azul-3.jpg"],"agotadas":[]},{"id":"conjunto-lineas","linea":"Conjuntos","nombre":"Conjunto Líneas","desc":"Franela + mono negros con líneas curvas blancas.","precio":45,"mayor":null,"fotos":["fotos/lineas/conjunto-lineas-1.jpg","fotos/lineas/conjunto-lineas-2.jpg"],"agotadas":[]},{"id":"conjunto-dept","linea":"Conjuntos","nombre":"Conjunto Dept","desc":"Franela + mono con franjas laterales y logo dept.","precio":45,"mayor":null,"fotos":["fotos/lineas/conjunto-dept-1.jpg","fotos/lineas/conjunto-dept-2.jpg"],"agotadas":[]},{"id":"conjunto-hoodie","linea":"Conjuntos","nombre":"Conjunto Hoodie","desc":"Hoodie + mono negros con líneas blancas y VenezuelaDept.","precio":45,"mayor":null,"fotos":["fotos/lineas/conjunto-hoodie-1.jpg","fotos/lineas/conjunto-hoodie-2.jpg"],"agotadas":[]},{"id":"sweat-horse-blanca","linea":"Sweatshirts","nombre":"Sweatshirt Horse Blanca","desc":"Suéter blanco con caballo y VenezuelaDept en las mangas.","precio":28,"mayor":null,"fotos":["fotos/lineas/sweat-horse-blanca-1.jpg"],"agotadas":[]},{"id":"sweat-make-venezuela-negra","linea":"Sweatshirts","nombre":"Sweatshirt Make Venezuela Negra","desc":"Suéter negro “Make Venezuela D’pinga Again”.","precio":28,"mayor":null,"fotos":["fotos/lineas/sweat-make-venezuela-negra-1.jpg"],"agotadas":[]},{"id":"sweat-catedral-blanca","linea":"Sweatshirts","nombre":"Sweatshirt Catedral Blanca","desc":"Suéter blanco con catedral y detalles en rojo.","precio":28,"mayor":null,"fotos":["fotos/lineas/sweat-catedral-blanca-1.jpg"],"agotadas":[]},{"id":"sweat-chaleco-negra","linea":"Sweatshirts","nombre":"Sweatshirt Chaleco Negra","desc":"Suéter negro con el chaleco táctico DEPT en rayos X.","precio":28,"mayor":null,"fotos":["fotos/lineas/sweat-chaleco-negra-1.jpg"],"agotadas":[]},{"id":"sweat-raglan","linea":"Sweatshirts","nombre":"Sweatshirt Raglan","desc":"Suéter raglan blanco con mangas negras y VenezuelaDept.","precio":28,"mayor":null,"fotos":["fotos/lineas/sweat-raglan-1.jpg"],"agotadas":[]}]}
+{
+ "version": 3,
+ "cortes": [
+  {
+   "id": "oversize",
+   "nombre": "Oversize",
+   "precio": 22,
+   "mayor": 13.5
+  },
+  {
+   "id": "boxyfit",
+   "nombre": "Boxy Fit",
+   "precio": 22,
+   "mayor": 13.5
+  }
+ ],
+ "perso": {
+  "precio": 24
+ },
+ "colecciones": [
+  {
+   "id": "vol1",
+   "nombre": "Vol. 1",
+   "desc": "6 diseños: Hearts (negra y blanca), Dept Studio, Gift Sunshine, Disaster Worldwide y Devil Heart. Tú eliges el corte.",
+   "foto": "fotos/vol1/portada.jpg"
+  },
+  {
+   "id": "vol2",
+   "nombre": "Vol. 2",
+   "desc": "8 diseños: Dept Police, Reverse Card, This Is Art, Member Only, See No Mercy, Playas Club, Nothing Kills y Dept Lips. Tú eliges el corte.",
+   "foto": "fotos/vol2/portada.jpg"
+  },
+  {
+   "id": "vol3",
+   "nombre": "Vol. 3",
+   "desc": "7 diseños: Lighter +58, Call Me, Dept Popsicle, All We Love, Thinking Worldwide, Ice Dept y Make Venezuela. Tú eliges el corte.",
+   "foto": "fotos/vol3/portada.jpg"
+  },
+  {
+   "id": "vol4",
+   "nombre": "Vol. 4",
+   "desc": "",
+   "foto": "fotos/vol4/portada.jpg"
+  },
+  {
+   "id": "vol5",
+   "nombre": "Vol. 5",
+   "desc": "",
+   "foto": "fotos/vol5/portada.jpg"
+  },
+  {
+   "id": "vol6",
+   "nombre": "Vol. 6",
+   "desc": "",
+   "foto": "fotos/vol6/portada.jpg"
+  },
+  {
+   "id": "vol7",
+   "nombre": "Vol. 7",
+   "desc": "",
+   "foto": "fotos/vol7/portada.jpg"
+  },
+  {
+   "id": "vol8",
+   "nombre": "Vol. 8",
+   "desc": "18 diseños de flores: Live in the Moment, Flower Vase, Two Flowers, V3nezueladept Flowers y más, en negro, blanco, verde y azul. Tú eliges el corte.",
+   "foto": "fotos/vol8/portada.jpg"
+  },
+  {
+   "id": "vol9",
+   "nombre": "Vol. 9",
+   "desc": "18 diseños: Four Flowers, Studio Dept, Big Flower, Abuse of Flower, DPT Studios Swirl y VenezuelaDept Gothic, en negro, blanco, verde y azul. Tú eliges el corte.",
+   "foto": "fotos/vol9/portada.jpg"
+  },
+  {
+   "id": "colab",
+   "nombre": "Colaboración",
+   "desc": "",
+   "foto": "fotos/colab/portada.jpg"
+  }
+ ],
+ "prendas": [
+  {
+   "id": "hearts-negra",
+   "col": "vol1",
+   "nombre": "Hearts · Negra",
+   "desc": "Cuatro corazones cromados al frente (pecho) y en grande en la espalda. VenezuelaDept · Clothing Departement · Based in Venezuela, CA 2026.",
+   "fotos": [
+    "fotos/vol1/hearts-negra-frente.jpg",
+    "fotos/vol1/hearts-negra-espalda.jpg"
+   ],
+   "agotadas": []
+  },
+  {
+   "id": "dept-studio-negra",
+   "col": "vol1",
+   "nombre": "Dept Studio · Negra",
+   "desc": "Chupeta de corazón con hormigas y logo Dept Studio™. “Creating an international movement.”",
+   "fotos": [
+    "fotos/vol1/dept-studio-negra-frente.jpg",
+    "fotos/vol1/dept-studio-negra-espalda.jpg"
+   ],
+   "agotadas": []
+  },
+  {
+   "id": "gift-sunshine-negra",
+   "col": "vol1",
+   "nombre": "Gift Sunshine · Negra",
+   "desc": "Cerezas de corazón. “Don't short-change yourself.”",
+   "fotos": [
+    "fotos/vol1/gift-sunshine-negra-frente.jpg",
+    "fotos/vol1/gift-sunshine-negra-espalda.jpg"
+   ],
+   "agotadas": []
+  },
+  {
+   "id": "hearts-blanca",
+   "col": "vol1",
+   "nombre": "Hearts · Blanca",
+   "desc": "Versión blanca de Hearts, con el corazón roto en negro.",
+   "fotos": [
+    "fotos/vol1/hearts-blanca-frente.jpg",
+    "fotos/vol1/hearts-blanca-espalda.jpg"
+   ],
+   "agotadas": []
+  },
+  {
+   "id": "disaster-worldwide-blanca",
+   "col": "vol1",
+   "nombre": "Disaster Worldwide · Blanca",
+   "desc": "Gráfico espejado “Disaster Worldwide” en negro y rojo.",
+   "fotos": [
+    "fotos/vol1/disaster-worldwide-blanca-frente.jpg",
+    "fotos/vol1/disaster-worldwide-blanca-espalda.jpg"
+   ],
+   "agotadas": []
+  },
+  {
+   "id": "devil-blanca",
+   "col": "vol1",
+   "nombre": "Devil Heart · Blanca",
+   "desc": "Corazón diablo con la D en llamas®.",
+   "fotos": [
+    "fotos/vol1/devil-blanca-frente.jpg",
+    "fotos/vol1/devil-blanca-espalda.jpg"
+   ],
+   "agotadas": []
+  },
+  {
+   "id": "dept-police-negra",
+   "col": "vol2",
+   "nombre": "Dept Police · Negra",
+   "desc": "Patrulla en llamas con mira y sello Parental Advisory.",
+   "fotos": [
+    "fotos/vol2/dept-police-negra-espalda.jpg"
+   ],
+   "agotadas": []
+  },
+  {
+   "id": "reverse-card-blanca",
+   "col": "vol2",
+   "nombre": "Reverse Card · Blanca",
+   "desc": "Las cartas en la mano: tarjeta, Blue Eyes y la carta reverse. VenezuelaDept Worldwide Clothing ©2026.",
+   "fotos": [
+    "fotos/vol2/reverse-card-blanca-espalda.jpg"
+   ],
+   "agotadas": []
+  },
+  {
+   "id": "this-is-art-blanca",
+   "col": "vol2",
+   "nombre": "This Is Art · Blanca",
+   "desc": "Dos figuras con doberman frente a la reja, flor roja y firma Dept.",
+   "fotos": [
+    "fotos/vol2/this-is-art-blanca-espalda.jpg"
+   ],
+   "agotadas": []
+  },
+  {
+   "id": "member-only-negra",
+   "col": "vol2",
+   "nombre": "Member Only · Negra",
+   "desc": "Nueve chapas Dept de colores. VenezuelaDept Member Only 2026.",
+   "fotos": [
+    "fotos/vol2/member-only-negra-espalda.jpg"
+   ],
+   "agotadas": []
+  },
+  {
+   "id": "see-no-mercy-blanca",
+   "col": "vol2",
+   "nombre": "See No Mercy · Blanca",
+   "desc": "See no mercy, hear no sympathy, feel no regret. Tres diablitos en rojo.",
+   "fotos": [
+    "fotos/vol2/see-no-mercy-blanca-espalda.jpg"
+   ],
+   "agotadas": []
+  },
+  {
+   "id": "playas-club-blanca",
+   "col": "vol2",
+   "nombre": "Playas Club · Blanca",
+   "desc": "Collage Disaster: labios, Playas Club, “Crafted with pleasure”.",
+   "fotos": [
+    "fotos/vol2/playas-club-blanca-espalda.jpg"
+   ],
+   "agotadas": []
+  },
+  {
+   "id": "nothing-kills-negra",
+   "col": "vol2",
+   "nombre": "Nothing Kills · Negra",
+   "desc": "DSSTR World. “Nothing kills you like your mind”, calaveras en rojo.",
+   "fotos": [
+    "fotos/vol2/nothing-kills-negra-espalda.jpg"
+   ],
+   "agotadas": []
+  },
+  {
+   "id": "dept-lips-negra",
+   "col": "vol2",
+   "nombre": "Dept Lips · Negra",
+   "desc": "Labios rojos con las cuatro letras D·E·P·T de colores.",
+   "fotos": [
+    "fotos/vol2/dept-lips-negra-espalda.jpg"
+   ],
+   "agotadas": []
+  },
+  {
+   "id": "lighter-58-blanca",
+   "col": "vol3",
+   "nombre": "Lighter +58 · Blanca",
+   "desc": "Yesquero con “Make Venezuela D’pinga Again” y el +58.",
+   "fotos": [
+    "fotos/vol3/lighter-58-blanca-frente.jpg",
+    "fotos/vol3/lighter-58-blanca-espalda.jpg"
+   ],
+   "agotadas": []
+  },
+  {
+   "id": "call-me-blanca",
+   "col": "vol3",
+   "nombre": "Call Me · Blanca",
+   "desc": "Cuadro azul “Call Me — VenezuelaDept +58”.",
+   "fotos": [
+    "fotos/vol3/call-me-blanca-frente.jpg",
+    "fotos/vol3/call-me-blanca-espalda.jpg"
+   ],
+   "agotadas": []
+  },
+  {
+   "id": "dept-popsicle-negra",
+   "col": "vol3",
+   "nombre": "Dept Popsicle · Negra",
+   "desc": "Helado de fresa mordido con DEPT en relieve.",
+   "fotos": [
+    "fotos/vol3/dept-popsicle-negra-frente.jpg",
+    "fotos/vol3/dept-popsicle-negra-espalda.jpg"
+   ],
+   "agotadas": []
+  },
+  {
+   "id": "all-we-love-negra",
+   "col": "vol3",
+   "nombre": "All We Love · Negra",
+   "desc": "Tipografía blanca desgastada con la firma VenezuelaDept en rojo.",
+   "fotos": [
+    "fotos/vol3/all-we-love-negra-frente.jpg",
+    "fotos/vol3/all-we-love-negra-espalda.jpg"
+   ],
+   "agotadas": []
+  },
+  {
+   "id": "thinking-worldwide-negra",
+   "col": "vol3",
+   "nombre": "Thinking Worldwide · Negra",
+   "desc": "Cenicero de corazón con humo y el logo Dept. Thinking worldwide.",
+   "fotos": [
+    "fotos/vol3/thinking-worldwide-negra-frente.jpg",
+    "fotos/vol3/thinking-worldwide-negra-espalda.jpg"
+   ],
+   "agotadas": []
+  },
+  {
+   "id": "ice-dept-negra",
+   "col": "vol3",
+   "nombre": "Ice Dept · Negra",
+   "desc": "Cubo de hielo derritiéndose con Dept en letra cursiva.",
+   "fotos": [
+    "fotos/vol3/ice-dept-negra-frente.jpg",
+    "fotos/vol3/ice-dept-negra-espalda.jpg"
+   ],
+   "agotadas": []
+  },
+  {
+   "id": "make-venezuela-negra",
+   "col": "vol3",
+   "nombre": "Make Venezuela · Negra",
+   "desc": "“Make Venezuela D’pinga Again” en letras gigantes.",
+   "fotos": [
+    "fotos/vol3/make-venezuela-negra-frente.jpg",
+    "fotos/vol3/make-venezuela-negra-espalda.jpg"
+   ],
+   "agotadas": []
+  },
+  {
+   "id": "dept-star-blanca",
+   "col": "vol4",
+   "nombre": "Dept Star · Blanca",
+   "desc": "Logo dept★ en rojo, pequeño al frente y gigante en la espalda.",
+   "fotos": [
+    "fotos/vol4/dept-star-blanca-frente.jpg",
+    "fotos/vol4/dept-star-blanca-espalda.jpg"
+   ],
+   "agotadas": []
+  },
+  {
+   "id": "certified-negra",
+   "col": "vol4",
+   "nombre": "Certified · Negra",
+   "desc": "Botellas y copa con D★PT “Certified” en la espalda.",
+   "fotos": [
+    "fotos/vol4/certified-negra-frente.jpg",
+    "fotos/vol4/certified-negra-espalda.jpg"
+   ],
+   "agotadas": []
+  },
+  {
+   "id": "venezuela-glass-blanca",
+   "col": "vol4",
+   "nombre": "Venezuela Glass · Blanca",
+   "desc": "Copa rota con “Venezuela Dept” en la espalda.",
+   "fotos": [
+    "fotos/vol4/venezuela-glass-blanca-frente.jpg",
+    "fotos/vol4/venezuela-glass-blanca-espalda.jpg"
+   ],
+   "agotadas": []
+  },
+  {
+   "id": "angels-beige",
+   "col": "vol4",
+   "nombre": "Angels Guard Our Hearts · Beige",
+   "desc": "Ángeles alrededor de un corazón: “Angels guard our hearts”.",
+   "fotos": [
+    "fotos/vol4/angels-beige-frente.jpg",
+    "fotos/vol4/angels-beige-espalda.jpg"
+   ],
+   "agotadas": []
+  },
+  {
+   "id": "graffiti-spray-blanca",
+   "col": "vol4",
+   "nombre": "Graffiti Spray · Blanca",
+   "desc": "Tag de graffiti al frente y el personaje con spray en la espalda.",
+   "fotos": [
+    "fotos/vol4/graffiti-spray-blanca-frente.jpg",
+    "fotos/vol4/graffiti-spray-blanca-espalda.jpg"
+   ],
+   "agotadas": []
+  },
+  {
+   "id": "casablanca-negra",
+   "col": "vol5",
+   "nombre": "Casablanca · Negra",
+   "desc": "Avenida Casablanca: arco con hojas y palacio.",
+   "fotos": [
+    "fotos/vol5/casablanca-negra-frente.jpg",
+    "fotos/vol5/casablanca-negra-espalda.jpg"
+   ],
+   "agotadas": []
+  },
+  {
+   "id": "money-mind-negra",
+   "col": "vol5",
+   "nombre": "Money On My Mind · Negra",
+   "desc": "“Money on my mind” en blanco y verde.",
+   "fotos": [
+    "fotos/vol5/money-mind-negra-frente.jpg",
+    "fotos/vol5/money-mind-negra-espalda.jpg"
+   ],
+   "agotadas": []
+  },
+  {
+   "id": "raise-beige",
+   "col": "vol5",
+   "nombre": "Raise · Beige",
+   "desc": "RAISE con querubines y el sello VenezuelaDept.",
+   "fotos": [
+    "fotos/vol5/raise-beige-frente.jpg",
+    "fotos/vol5/raise-beige-espalda.jpg"
+   ],
+   "agotadas": []
+  },
+  {
+   "id": "no-risk-blanca",
+   "col": "vol5",
+   "nombre": "No Risk No Story · Blanca",
+   "desc": "“No risk, no story” escrito a mano en rojo.",
+   "fotos": [
+    "fotos/vol5/no-risk-blanca-frente.jpg",
+    "fotos/vol5/no-risk-blanca-espalda.jpg"
+   ],
+   "agotadas": []
+  },
+  {
+   "id": "exodus-blanca",
+   "col": "vol5",
+   "nombre": "Exodus · Blanca",
+   "desc": "Pirámides y palmeras: “From slave to free”.",
+   "fotos": [
+    "fotos/vol5/exodus-blanca-espalda.jpg"
+   ],
+   "agotadas": []
+  },
+  {
+   "id": "venezuela-classic-blanca",
+   "col": "vol5",
+   "nombre": "Venezuela Classic · Blanca",
+   "desc": "VENEZUELA DEPT en rojo y azul.",
+   "fotos": [
+    "fotos/vol5/venezuela-classic-blanca-espalda.jpg"
+   ],
+   "agotadas": []
+  },
+  {
+   "id": "saved-by-christ-blanca",
+   "col": "vol6",
+   "nombre": "Saved By Christ · Blanca",
+   "desc": "DEPT★ con “Jesus Christ” y 1 Juan 4:14.",
+   "fotos": [
+    "fotos/vol6/saved-by-christ-blanca-frente.jpg",
+    "fotos/vol6/saved-by-christ-blanca-espalda.jpg"
+   ],
+   "agotadas": []
+  },
+  {
+   "id": "graffiti-negra",
+   "col": "vol6",
+   "nombre": "Graffiti · Negra",
+   "desc": "El tag y el personaje con spray, versión negra.",
+   "fotos": [
+    "fotos/vol6/graffiti-negra-frente.jpg",
+    "fotos/vol6/graffiti-negra-espalda.jpg"
+   ],
+   "agotadas": []
+  },
+  {
+   "id": "make-venezuela-flag-negra",
+   "col": "vol6",
+   "nombre": "Make Venezuela Flag · Negra",
+   "desc": "Esqueleto corriendo con la bandera “Make Venezuela D’pinga Again”.",
+   "fotos": [
+    "fotos/vol6/make-venezuela-flag-negra-frente.jpg",
+    "fotos/vol6/make-venezuela-flag-negra-espalda.jpg"
+   ],
+   "agotadas": []
+  },
+  {
+   "id": "sello-v-blanca",
+   "col": "vol6",
+   "nombre": "Sello V · Blanca",
+   "desc": "Sello de lacre rojo con la V de VenezuelaDept.",
+   "fotos": [
+    "fotos/vol6/sello-v-blanca-frente.jpg",
+    "fotos/vol6/sello-v-blanca-espalda.jpg"
+   ],
+   "agotadas": []
+  },
+  {
+   "id": "palmeras-beige",
+   "col": "vol6",
+   "nombre": "Palmeras · Beige",
+   "desc": "Palmeras y guacamaya: “Make Venezuela D’pinga Again”.",
+   "fotos": [
+    "fotos/vol6/palmeras-beige-frente.jpg",
+    "fotos/vol6/palmeras-beige-espalda.jpg"
+   ],
+   "agotadas": []
+  },
+  {
+   "id": "club-venezuela-negra",
+   "col": "vol7",
+   "nombre": "Club Venezuela · Negra",
+   "desc": "Club Venezuela Dept 30·01 en letra editorial.",
+   "fotos": [
+    "fotos/vol7/club-venezuela-negra-frente.jpg",
+    "fotos/vol7/club-venezuela-negra-espalda.jpg"
+   ],
+   "agotadas": []
+  },
+  {
+   "id": "dpt-painter-blanca",
+   "col": "vol7",
+   "nombre": "D*PT Painter · Blanca",
+   "desc": "D✱PT con el pintor en la escalera.",
+   "fotos": [
+    "fotos/vol7/dpt-painter-blanca-frente.jpg",
+    "fotos/vol7/dpt-painter-blanca-espalda.jpg"
+   ],
+   "agotadas": []
+  },
+  {
+   "id": "worldwide-horse-beige",
+   "col": "vol7",
+   "nombre": "Worldwide Horse · Beige",
+   "desc": "Caballo galopando: “World wide” Venezuela Dept.",
+   "fotos": [
+    "fotos/vol7/worldwide-horse-beige-frente.jpg",
+    "fotos/vol7/worldwide-horse-beige-espalda.jpg"
+   ],
+   "agotadas": []
+  },
+  {
+   "id": "club-venezuela-blanca",
+   "col": "vol7",
+   "nombre": "Club Venezuela · Blanca",
+   "desc": "Club Venezuela Dept en rojo, 3001 al frente.",
+   "fotos": [
+    "fotos/vol7/club-venezuela-blanca-frente.jpg",
+    "fotos/vol7/club-venezuela-blanca-espalda.jpg"
+   ],
+   "agotadas": []
+  },
+  {
+   "id": "chess-negra",
+   "col": "colab",
+   "nombre": "Chess · Negra",
+   "desc": "Tablero de ajedrez ondulado con piezas al frente.",
+   "fotos": [
+    "fotos/colab/chess-negra-frente.jpg",
+    "fotos/colab/chess-negra-espalda.jpg"
+   ],
+   "agotadas": []
+  },
+  {
+   "id": "worldwide-negra",
+   "col": "colab",
+   "nombre": "Worldwide · Negra",
+   "desc": "Firmas de la colaboración, World Wide.",
+   "fotos": [
+    "fotos/colab/worldwide-negra-espalda.jpg"
+   ],
+   "agotadas": []
+  },
+  {
+   "id": "always-win-blanca",
+   "col": "colab",
+   "nombre": "Always Win · Blanca",
+   "desc": "VZLA always win: 8·1·0 en rojo.",
+   "fotos": [
+    "fotos/colab/always-win-blanca-frente.jpg",
+    "fotos/colab/always-win-blanca-espalda.jpg"
+   ],
+   "agotadas": []
+  },
+  {
+   "id": "mentality-blanca",
+   "col": "colab",
+   "nombre": "Mentality · Blanca",
+   "desc": "VenezuelaDept mentality, beyond limits.",
+   "fotos": [
+    "fotos/colab/mentality-blanca-frente.jpg",
+    "fotos/colab/mentality-blanca-espalda.jpg"
+   ],
+   "agotadas": []
+  },
+  {
+   "id": "country-centro-beige",
+   "col": "colab",
+   "nombre": "Country Centro · Beige",
+   "desc": "Cartel de ruta: Country, Centro, C.C. Plaza, Terminal.",
+   "fotos": [
+    "fotos/colab/country-centro-beige-frente.jpg",
+    "fotos/colab/country-centro-beige-espalda.jpg"
+   ],
+   "agotadas": []
+  },
+  {
+   "id": "dept-studio-tour-negra",
+   "col": "colab",
+   "nombre": "Dept Studio Tour · Negra",
+   "desc": "Dept Studio 180G Tour · Make Venezuela de pinga again.",
+   "fotos": [
+    "fotos/colab/dept-studio-tour-negra-espalda.jpg"
+   ],
+   "agotadas": []
+  },
+  {
+   "id": "moment-red-negra",
+   "col": "vol8",
+   "nombre": "Live in the Moment Red · Negra",
+   "desc": "“Live in the moment” con flor grande atrás y florecita al frente. Do things at your own pace.",
+   "fotos": [
+    "fotos/vol8/moment-red-negra-frente.jpg",
+    "fotos/vol8/moment-red-negra-espalda.jpg"
+   ],
+   "agotadas": []
+  },
+  {
+   "id": "flower-blanca",
+   "col": "vol8",
+   "nombre": "Flower · Blanca",
+   "desc": "Flor grande con tallo en la espalda y flor pequeña al frente.",
+   "fotos": [
+    "fotos/vol8/flower-blanca-frente.jpg",
+    "fotos/vol8/flower-blanca-espalda.jpg"
+   ],
+   "agotadas": []
+  },
+  {
+   "id": "flower-vase-negra",
+   "col": "vol8",
+   "nombre": "Flower Vase · Negra",
+   "desc": "Florero dibujado a mano en la espalda y uno pequeño al frente.",
+   "fotos": [
+    "fotos/vol8/flower-vase-negra-frente.jpg",
+    "fotos/vol8/flower-vase-negra-espalda.jpg"
+   ],
+   "agotadas": []
+  },
+  {
+   "id": "flower-vase-blanca",
+   "col": "vol8",
+   "nombre": "Flower Vase · Blanca",
+   "desc": "Florero dibujado a mano en la espalda y uno pequeño al frente.",
+   "fotos": [
+    "fotos/vol8/flower-vase-blanca-frente.jpg",
+    "fotos/vol8/flower-vase-blanca-espalda.jpg"
+   ],
+   "agotadas": []
+  },
+  {
+   "id": "moment-white-negra",
+   "col": "vol8",
+   "nombre": "Live in the Moment White · Negra",
+   "desc": "“Live in the moment” con flor grande atrás y florecita al frente. Do things at your own pace.",
+   "fotos": [
+    "fotos/vol8/moment-white-negra-frente.jpg",
+    "fotos/vol8/moment-white-negra-espalda.jpg"
+   ],
+   "agotadas": []
+  },
+  {
+   "id": "moment-purple-negra",
+   "col": "vol8",
+   "nombre": "Live in the Moment Purple · Negra",
+   "desc": "“Live in the moment” con flor grande atrás y florecita al frente. Do things at your own pace.",
+   "fotos": [
+    "fotos/vol8/moment-purple-negra-frente.jpg",
+    "fotos/vol8/moment-purple-negra-espalda.jpg"
+   ],
+   "agotadas": []
+  },
+  {
+   "id": "moment-red-blanca",
+   "col": "vol8",
+   "nombre": "Live in the Moment Red · Blanca",
+   "desc": "“Live in the moment” con flor grande atrás y florecita al frente. Do things at your own pace.",
+   "fotos": [
+    "fotos/vol8/moment-red-blanca-frente.jpg",
+    "fotos/vol8/moment-red-blanca-espalda.jpg"
+   ],
+   "agotadas": []
+  },
+  {
+   "id": "abuse-of-flower-verde",
+   "col": "vol8",
+   "nombre": "Abuse of Flower · Verde",
+   "desc": "“Abuse of flower comes as no surprise” con flor en la espalda y flor pequeña al frente.",
+   "fotos": [
+    "fotos/vol8/abuse-of-flower-verde-frente.jpg",
+    "fotos/vol8/abuse-of-flower-verde-espalda.jpg"
+   ],
+   "agotadas": []
+  },
+  {
+   "id": "moment-black-blanca",
+   "col": "vol8",
+   "nombre": "Live in the Moment Black · Blanca",
+   "desc": "“Live in the moment” con flor grande atrás y florecita al frente. Do things at your own pace.",
+   "fotos": [
+    "fotos/vol8/moment-black-blanca-frente.jpg",
+    "fotos/vol8/moment-black-blanca-espalda.jpg"
+   ],
+   "agotadas": []
+  },
+  {
+   "id": "moment-pink-blanca",
+   "col": "vol8",
+   "nombre": "Live in the Moment Pink · Blanca",
+   "desc": "“Live in the moment” con flor grande atrás y florecita al frente. Do things at your own pace.",
+   "fotos": [
+    "fotos/vol8/moment-pink-blanca-frente.jpg",
+    "fotos/vol8/moment-pink-blanca-espalda.jpg"
+   ],
+   "agotadas": []
+  },
+  {
+   "id": "two-flowers-blanca",
+   "col": "vol8",
+   "nombre": "Two Flowers · Blanca",
+   "desc": "Dos flores en la espalda con la firma Dept; firma Dept al frente.",
+   "fotos": [
+    "fotos/vol8/two-flowers-blanca-frente.jpg",
+    "fotos/vol8/two-flowers-blanca-espalda.jpg"
+   ],
+   "agotadas": []
+  },
+  {
+   "id": "two-flowers-verde",
+   "col": "vol8",
+   "nombre": "Two Flowers · Verde",
+   "desc": "Dos flores en la espalda con la firma Dept; firma Dept al frente.",
+   "fotos": [
+    "fotos/vol8/two-flowers-verde-frente.jpg",
+    "fotos/vol8/two-flowers-verde-espalda.jpg"
+   ],
+   "agotadas": []
+  },
+  {
+   "id": "two-flowers-negra",
+   "col": "vol8",
+   "nombre": "Two Flowers · Negra",
+   "desc": "Dos flores en la espalda con la firma Dept; firma Dept al frente.",
+   "fotos": [
+    "fotos/vol8/two-flowers-negra-frente.jpg",
+    "fotos/vol8/two-flowers-negra-espalda.jpg"
+   ],
+   "agotadas": []
+  },
+  {
+   "id": "v3nezueladept-flowers-blanca",
+   "col": "vol8",
+   "nombre": "V3nezueladept Flowers · Blanca",
+   "desc": "V3NEZUELADEPT con flores de colores en la espalda y flor de tallo largo al frente.",
+   "fotos": [
+    "fotos/vol8/v3nezueladept-flowers-blanca-frente.jpg",
+    "fotos/vol8/v3nezueladept-flowers-blanca-espalda.jpg"
+   ],
+   "agotadas": []
+  },
+  {
+   "id": "v3nezueladept-flowers-negra",
+   "col": "vol8",
+   "nombre": "V3nezueladept Flowers · Negra",
+   "desc": "V3NEZUELADEPT con flores de colores en la espalda y flor de tallo largo al frente.",
+   "fotos": [
+    "fotos/vol8/v3nezueladept-flowers-negra-frente.jpg",
+    "fotos/vol8/v3nezueladept-flowers-negra-espalda.jpg"
+   ],
+   "agotadas": []
+  },
+  {
+   "id": "two-flowers-azul",
+   "col": "vol8",
+   "nombre": "Two Flowers · Azul",
+   "desc": "Dos flores en la espalda con la firma Dept; firma Dept al frente.",
+   "fotos": [
+    "fotos/vol8/two-flowers-azul-frente.jpg",
+    "fotos/vol8/two-flowers-azul-espalda.jpg"
+   ],
+   "agotadas": []
+  },
+  {
+   "id": "venezuela-colors-negra",
+   "col": "vol8",
+   "nombre": "Venezuela Colors · Negra",
+   "desc": "Flores de colores con VenezuelaDept atrás y VENEZUELA multicolor al frente.",
+   "fotos": [
+    "fotos/vol8/venezuela-colors-negra-frente.jpg",
+    "fotos/vol8/venezuela-colors-negra-espalda.jpg"
+   ],
+   "agotadas": []
+  },
+  {
+   "id": "venezuela-colors-blanca",
+   "col": "vol8",
+   "nombre": "Venezuela Colors · Blanca",
+   "desc": "Flores de colores con VenezuelaDept atrás y VENEZUELA multicolor al frente.",
+   "fotos": [
+    "fotos/vol8/venezuela-colors-blanca-frente.jpg",
+    "fotos/vol8/venezuela-colors-blanca-espalda.jpg"
+   ],
+   "agotadas": []
+  },
+  {
+   "id": "abuse-of-flower-pink-blanca",
+   "col": "vol9",
+   "nombre": "Abuse of Flower Pink · Blanca",
+   "desc": "“Abuse of flower comes as no surprise” con flor en la espalda y flor pequeña al frente.",
+   "fotos": [
+    "fotos/vol9/abuse-of-flower-pink-blanca-frente.jpg",
+    "fotos/vol9/abuse-of-flower-pink-blanca-espalda.jpg"
+   ],
+   "agotadas": []
+  },
+  {
+   "id": "big-flower-verde",
+   "col": "vol9",
+   "nombre": "Big Flower · Verde",
+   "desc": "Flor grande con tallo en la espalda y flor pequeña al frente.",
+   "fotos": [
+    "fotos/vol9/big-flower-verde-frente.jpg",
+    "fotos/vol9/big-flower-verde-espalda.jpg"
+   ],
+   "agotadas": []
+  },
+  {
+   "id": "big-flower-negra",
+   "col": "vol9",
+   "nombre": "Big Flower · Negra",
+   "desc": "Flor grande con tallo en la espalda y flor pequeña al frente.",
+   "fotos": [
+    "fotos/vol9/big-flower-negra-frente.jpg",
+    "fotos/vol9/big-flower-negra-espalda.jpg"
+   ],
+   "agotadas": []
+  },
+  {
+   "id": "big-flower-azul",
+   "col": "vol9",
+   "nombre": "Big Flower · Azul",
+   "desc": "Flor grande con tallo en la espalda y flor pequeña al frente.",
+   "fotos": [
+    "fotos/vol9/big-flower-azul-frente.jpg",
+    "fotos/vol9/big-flower-azul-espalda.jpg"
+   ],
+   "agotadas": []
+  },
+  {
+   "id": "studio-dept-blanca",
+   "col": "vol9",
+   "nombre": "Studio Dept · Blanca",
+   "desc": "Studio Dept: flor grande con VENEZUELA en la espalda y flor pequeña al frente.",
+   "fotos": [
+    "fotos/vol9/studio-dept-blanca-frente.jpg",
+    "fotos/vol9/studio-dept-blanca-espalda.jpg"
+   ],
+   "agotadas": []
+  },
+  {
+   "id": "studio-dept-verde",
+   "col": "vol9",
+   "nombre": "Studio Dept · Verde",
+   "desc": "Studio Dept: flor grande con VENEZUELA en la espalda y flor pequeña al frente.",
+   "fotos": [
+    "fotos/vol9/studio-dept-verde-frente.jpg",
+    "fotos/vol9/studio-dept-verde-espalda.jpg"
+   ],
+   "agotadas": []
+  },
+  {
+   "id": "studio-dept-negra",
+   "col": "vol9",
+   "nombre": "Studio Dept · Negra",
+   "desc": "Studio Dept: flor grande con VENEZUELA en la espalda y flor pequeña al frente.",
+   "fotos": [
+    "fotos/vol9/studio-dept-negra-frente.jpg",
+    "fotos/vol9/studio-dept-negra-espalda.jpg"
+   ],
+   "agotadas": []
+  },
+  {
+   "id": "abuse-of-flower-red-negra",
+   "col": "vol9",
+   "nombre": "Abuse of Flower Red · Negra",
+   "desc": "“Abuse of flower comes as no surprise” con flor en la espalda y flor pequeña al frente.",
+   "fotos": [
+    "fotos/vol9/abuse-of-flower-red-negra-frente.jpg",
+    "fotos/vol9/abuse-of-flower-red-negra-espalda.jpg"
+   ],
+   "agotadas": []
+  },
+  {
+   "id": "studio-dept-azul",
+   "col": "vol9",
+   "nombre": "Studio Dept · Azul",
+   "desc": "Studio Dept: flor grande con VENEZUELA en la espalda y flor pequeña al frente.",
+   "fotos": [
+    "fotos/vol9/studio-dept-azul-frente.jpg",
+    "fotos/vol9/studio-dept-azul-espalda.jpg"
+   ],
+   "agotadas": []
+  },
+  {
+   "id": "abuse-of-flower-azul",
+   "col": "vol9",
+   "nombre": "Abuse of Flower · Azul",
+   "desc": "“Abuse of flower comes as no surprise” con flor en la espalda y flor pequeña al frente.",
+   "fotos": [
+    "fotos/vol9/abuse-of-flower-azul-frente.jpg",
+    "fotos/vol9/abuse-of-flower-azul-espalda.jpg"
+   ],
+   "agotadas": []
+  },
+  {
+   "id": "four-flowers-negra",
+   "col": "vol9",
+   "nombre": "Four Flowers · Negra",
+   "desc": "Cuatro flores de colores en la espalda y el mismo diseño en pequeño al frente.",
+   "fotos": [
+    "fotos/vol9/four-flowers-negra-frente.jpg",
+    "fotos/vol9/four-flowers-negra-espalda.jpg"
+   ],
+   "agotadas": []
+  },
+  {
+   "id": "four-flowers-azul",
+   "col": "vol9",
+   "nombre": "Four Flowers · Azul",
+   "desc": "Cuatro flores de colores en la espalda y el mismo diseño en pequeño al frente.",
+   "fotos": [
+    "fotos/vol9/four-flowers-azul-frente.jpg",
+    "fotos/vol9/four-flowers-azul-espalda.jpg"
+   ],
+   "agotadas": []
+  },
+  {
+   "id": "four-flowers-blanca",
+   "col": "vol9",
+   "nombre": "Four Flowers · Blanca",
+   "desc": "Cuatro flores de colores en la espalda y el mismo diseño en pequeño al frente.",
+   "fotos": [
+    "fotos/vol9/four-flowers-blanca-frente.jpg",
+    "fotos/vol9/four-flowers-blanca-espalda.jpg"
+   ],
+   "agotadas": []
+  },
+  {
+   "id": "dpt-studios-swirl-blanca",
+   "col": "vol9",
+   "nombre": "DPT Studios Swirl · Blanca",
+   "desc": "DPT Studios con flor en espiral en la espalda y versión pequeña al frente.",
+   "fotos": [
+    "fotos/vol9/dpt-studios-swirl-blanca-frente.jpg",
+    "fotos/vol9/dpt-studios-swirl-blanca-espalda.jpg"
+   ],
+   "agotadas": []
+  },
+  {
+   "id": "dpt-studios-swirl-negra",
+   "col": "vol9",
+   "nombre": "DPT Studios Swirl · Negra",
+   "desc": "DPT Studios con flor en espiral en la espalda y versión pequeña al frente.",
+   "fotos": [
+    "fotos/vol9/dpt-studios-swirl-negra-frente.jpg",
+    "fotos/vol9/dpt-studios-swirl-negra-espalda.jpg"
+   ],
+   "agotadas": []
+  },
+  {
+   "id": "four-flowers-verde",
+   "col": "vol9",
+   "nombre": "Four Flowers · Verde",
+   "desc": "Cuatro flores de colores en la espalda y el mismo diseño en pequeño al frente.",
+   "fotos": [
+    "fotos/vol9/four-flowers-verde-frente.jpg",
+    "fotos/vol9/four-flowers-verde-espalda.jpg"
+   ],
+   "agotadas": []
+  },
+  {
+   "id": "venezueladept-gothic-blanca",
+   "col": "vol9",
+   "nombre": "VenezuelaDept Gothic · Blanca",
+   "desc": "VenezuelaDept en letra gótica al frente con costuras curvas.",
+   "fotos": [
+    "fotos/vol9/venezueladept-gothic-blanca-espalda.jpg"
+   ],
+   "agotadas": []
+  },
+  {
+   "id": "venezueladept-gothic-negra",
+   "col": "vol9",
+   "nombre": "VenezuelaDept Gothic · Negra",
+   "desc": "VenezuelaDept en letra gótica al frente con costuras curvas.",
+   "fotos": [
+    "fotos/vol9/venezueladept-gothic-negra-espalda.jpg"
+   ],
+   "agotadas": []
+  }
+ ],
+ "lineas": [
+  {
+   "id": "hoodie-venezueladept",
+   "linea": "Hoodies",
+   "nombre": "Hoodie VenezuelaDept",
+   "desc": "Hoodie negro con capucha, líneas curvas blancas y VenezuelaDept.",
+   "precio": 20,
+   "mayor": 16,
+   "fotos": [
+    "fotos/lineas/hoodie-venezueladept-1.jpg"
+   ],
+   "agotadas": []
+  },
+  {
+   "id": "hoodie-flower-negro",
+   "linea": "Hoodies",
+   "nombre": "Hoodie Flower Negro",
+   "desc": "Hoodie negro con la flor grande en la espalda y logo al frente.",
+   "precio": 20,
+   "mayor": 16,
+   "fotos": [
+    "fotos/lineas/hoodie-flower-negro-1.jpg",
+    "fotos/lineas/hoodie-flower-negro-2.jpg"
+   ],
+   "agotadas": []
+  },
+  {
+   "id": "hoodie-flower-blanco",
+   "linea": "Hoodies",
+   "nombre": "Hoodie Flower Blanco",
+   "desc": "Hoodie blanco con la flor grande en la espalda y logo al frente.",
+   "precio": 20,
+   "mayor": 16,
+   "fotos": [
+    "fotos/lineas/hoodie-flower-blanco-1.jpg",
+    "fotos/lineas/hoodie-flower-blanco-2.jpg"
+   ],
+   "agotadas": []
+  },
+  {
+   "id": "hoodie-flower-verde",
+   "linea": "Hoodies",
+   "nombre": "Hoodie Flower Verde Claro",
+   "desc": "Hoodie verde claro con la flor blanca en la espalda.",
+   "precio": 20,
+   "mayor": 16,
+   "fotos": [
+    "fotos/lineas/hoodie-flower-verde-1.jpg",
+    "fotos/lineas/hoodie-flower-verde-2.jpg"
+   ],
+   "agotadas": []
+  },
+  {
+   "id": "hoodie-vase-negro",
+   "linea": "Hoodies",
+   "nombre": "Hoodie Flower Vase Negro",
+   "desc": "Hoodie negro con el florero en la espalda.",
+   "precio": 20,
+   "mayor": 16,
+   "fotos": [
+    "fotos/lineas/hoodie-vase-negro-1.jpg",
+    "fotos/lineas/hoodie-vase-negro-2.jpg"
+   ],
+   "agotadas": []
+  },
+  {
+   "id": "hoodie-vase-blanco",
+   "linea": "Hoodies",
+   "nombre": "Hoodie Flower Vase Blanco",
+   "desc": "Hoodie blanco con el florero en la espalda.",
+   "precio": 20,
+   "mayor": 16,
+   "fotos": [
+    "fotos/lineas/hoodie-vase-blanco-1.jpg",
+    "fotos/lineas/hoodie-vase-blanco-2.jpg"
+   ],
+   "agotadas": []
+  },
+  {
+   "id": "hoodie-four-flowers-negro",
+   "linea": "Hoodies",
+   "nombre": "Hoodie Four Flowers Negro",
+   "desc": "Hoodie negro con las cuatro flores de colores en la espalda.",
+   "precio": 20,
+   "mayor": 16,
+   "fotos": [
+    "fotos/lineas/hoodie-four-flowers-negro-1.jpg",
+    "fotos/lineas/hoodie-four-flowers-negro-2.jpg"
+   ],
+   "agotadas": []
+  },
+  {
+   "id": "hoodie-four-flowers-blanco",
+   "linea": "Hoodies",
+   "nombre": "Hoodie Four Flowers Blanco",
+   "desc": "Hoodie blanco con las cuatro flores de colores en la espalda.",
+   "precio": 20,
+   "mayor": 16,
+   "fotos": [
+    "fotos/lineas/hoodie-four-flowers-blanco-1.jpg",
+    "fotos/lineas/hoodie-four-flowers-blanco-2.jpg"
+   ],
+   "agotadas": []
+  },
+  {
+   "id": "hoodie-fear-lives",
+   "linea": "Hoodies",
+   "nombre": "Hoodie Fear Lives",
+   "desc": "Hoodie negro: “Fear lives in every shadow” en la espalda y llamas en las mangas.",
+   "precio": 20,
+   "mayor": 16,
+   "fotos": [
+    "fotos/lineas/hoodie-fear-lives-1.jpg",
+    "fotos/lineas/hoodie-fear-lives-2.jpg"
+   ],
+   "agotadas": []
+  },
+  {
+   "id": "chemise-blanca",
+   "linea": "Chemise",
+   "nombre": "Chemise Blanca",
+   "desc": "Chemise (polo) con VenezuelaDept en cursiva y 3001.",
+   "precio": 28,
+   "mayor": null,
+   "fotos": [
+    "fotos/lineas/chemise-blanca-1.jpg"
+   ],
+   "agotadas": []
+  },
+  {
+   "id": "chemise-verde",
+   "linea": "Chemise",
+   "nombre": "Chemise Verde Oliva",
+   "desc": "Chemise verde oliva con VenezuelaDept en cursiva.",
+   "precio": 28,
+   "mayor": null,
+   "fotos": [
+    "fotos/lineas/chemise-verde-1.jpg"
+   ],
+   "agotadas": []
+  },
+  {
+   "id": "chemise-negra",
+   "linea": "Chemise",
+   "nombre": "Chemise Negra",
+   "desc": "Chemise negra con VenezuelaDept en cursiva.",
+   "precio": 28,
+   "mayor": null,
+   "fotos": [
+    "fotos/lineas/chemise-negra-1.jpg"
+   ],
+   "agotadas": []
+  },
+  {
+   "id": "chemise-azul",
+   "linea": "Chemise",
+   "nombre": "Chemise Azul Marino",
+   "desc": "Chemise azul marino con VenezuelaDept en cursiva.",
+   "precio": 28,
+   "mayor": null,
+   "fotos": [
+    "fotos/lineas/chemise-azul-1.jpg"
+   ],
+   "agotadas": []
+  },
+  {
+   "id": "nfl-camo-rosa",
+   "linea": "NFL",
+   "nombre": "NFL Camo Rosa #30",
+   "desc": "Jersey de fútbol americano, camuflado rosa con el 30.",
+   "precio": 22,
+   "mayor": 14,
+   "fotos": [
+    "fotos/lineas/nfl-camo-rosa-1.jpg"
+   ],
+   "agotadas": []
+  },
+  {
+   "id": "nfl-camo-azul",
+   "linea": "NFL",
+   "nombre": "NFL Camo Azul #30",
+   "desc": "Jersey camuflado azul con el 30.",
+   "precio": 22,
+   "mayor": 14,
+   "fotos": [
+    "fotos/lineas/nfl-camo-azul-1.jpg"
+   ],
+   "agotadas": []
+  },
+  {
+   "id": "nfl-script-blanca",
+   "linea": "NFL",
+   "nombre": "NFL Script Blanca",
+   "desc": "Jersey blanco con cuello en V negro y VenezuelaDept en cursiva.",
+   "precio": 22,
+   "mayor": 14,
+   "fotos": [
+    "fotos/lineas/nfl-script-blanca-1.jpg"
+   ],
+   "agotadas": []
+  },
+  {
+   "id": "nfl-camo-verde",
+   "linea": "NFL",
+   "nombre": "NFL Camo Verde",
+   "desc": "Jersey verde militar con mangas camufladas y estrellas.",
+   "precio": 22,
+   "mayor": 14,
+   "fotos": [
+    "fotos/lineas/nfl-camo-verde-1.jpg"
+   ],
+   "agotadas": []
+  },
+  {
+   "id": "nfl-gods-plan",
+   "linea": "NFL",
+   "nombre": "NFL God's Plan",
+   "desc": "Jersey negro con La Última Cena y “God’s Plan”.",
+   "precio": 22,
+   "mayor": 14,
+   "fotos": [
+    "fotos/lineas/nfl-gods-plan-1.jpg"
+   ],
+   "agotadas": []
+  },
+  {
+   "id": "nfl-script-negra",
+   "linea": "NFL",
+   "nombre": "NFL Script Negra",
+   "desc": "Jersey negro con cuello en V blanco y VenezuelaDept en cursiva.",
+   "precio": 22,
+   "mayor": 14,
+   "fotos": [
+    "fotos/lineas/nfl-script-negra-1.jpg"
+   ],
+   "agotadas": []
+  },
+  {
+   "id": "mono-script",
+   "linea": "Sweatpants",
+   "nombre": "Sweatpants Script",
+   "desc": "Sweatpants negro de pierna ancha con VenezuelaDept en cursiva al costado.",
+   "precio": 18,
+   "mayor": null,
+   "fotos": [
+    "fotos/lineas/mono-script-1.jpg"
+   ],
+   "agotadas": []
+  },
+  {
+   "id": "mono-lineas",
+   "linea": "Sweatpants",
+   "nombre": "Sweatpants Líneas",
+   "desc": "Sweatpants negro con franjas laterales y logo dept.",
+   "precio": 18,
+   "mayor": null,
+   "fotos": [
+    "fotos/lineas/mono-lineas-1.jpg"
+   ],
+   "agotadas": []
+  },
+  {
+   "id": "mono-venezueladept",
+   "linea": "Sweatpants",
+   "nombre": "Sweatpants VenezuelaDept",
+   "desc": "Sweatpants negro con líneas curvas blancas y VenezuelaDept.",
+   "precio": 18,
+   "mayor": null,
+   "fotos": [
+    "fotos/lineas/mono-venezueladept-1.jpg"
+   ],
+   "agotadas": []
+  },
+  {
+   "id": "mono-ondas",
+   "linea": "Sweatpants",
+   "nombre": "Sweatpants Ondas",
+   "desc": "Sweatpants negro con líneas onduladas blancas.",
+   "precio": 18,
+   "mayor": null,
+   "fotos": [
+    "fotos/lineas/mono-ondas-1.jpg"
+   ],
+   "agotadas": []
+  },
+  {
+   "id": "sweatpants-script-rosa",
+   "linea": "Sweatpants",
+   "nombre": "Sweatpants Script Rosa",
+   "desc": "Sweatpants rosado de pierna ancha con VenezuelaDept en cursiva.",
+   "precio": 18,
+   "mayor": null,
+   "fotos": [
+    "fotos/lineas/sweatpants-script-rosa-1.jpg"
+   ],
+   "agotadas": []
+  },
+  {
+   "id": "sweatpants-script-gris",
+   "linea": "Sweatpants",
+   "nombre": "Sweatpants Script Gris",
+   "desc": "Sweatpants gris oscuro de pierna ancha con VenezuelaDept en cursiva.",
+   "precio": 18,
+   "mayor": null,
+   "fotos": [
+    "fotos/lineas/sweatpants-script-gris-1.jpg"
+   ],
+   "agotadas": []
+  },
+  {
+   "id": "sweatpants-script-negro",
+   "linea": "Sweatpants",
+   "nombre": "Sweatpants Script Negro",
+   "desc": "Sweatpants negro de pierna ancha con VenezuelaDept en cursiva.",
+   "precio": 18,
+   "mayor": null,
+   "fotos": [
+    "fotos/lineas/sweatpants-script-negro-1.jpg"
+   ],
+   "agotadas": []
+  },
+  {
+   "id": "sweatpants-panel-negro",
+   "linea": "Sweatpants",
+   "nombre": "Sweatpants Panel Negro",
+   "desc": "Sweatpants negro con paneles blancos y VenezuelaDept en cursiva.",
+   "precio": 18,
+   "mayor": null,
+   "fotos": [
+    "fotos/lineas/sweatpants-panel-negro-1.jpg"
+   ],
+   "agotadas": []
+  },
+  {
+   "id": "sweatpants-panel-gris",
+   "linea": "Sweatpants",
+   "nombre": "Sweatpants Panel Gris",
+   "desc": "Sweatpants gris claro con paneles negros y VenezuelaDept en cursiva.",
+   "precio": 18,
+   "mayor": null,
+   "fotos": [
+    "fotos/lineas/sweatpants-panel-gris-1.jpg"
+   ],
+   "agotadas": []
+  },
+  {
+   "id": "short-dept",
+   "linea": "Shorts",
+   "nombre": "Short Dept",
+   "desc": "Short negro con el logo DEPT ovalado.",
+   "precio": 14,
+   "mayor": 10.45,
+   "fotos": [
+    "fotos/lineas/short-dept-1.jpg",
+    "fotos/lineas/short-dept-2.jpg"
+   ],
+   "agotadas": []
+  },
+  {
+   "id": "short-venezueladept",
+   "linea": "Shorts",
+   "nombre": "Short VenezuelaDept",
+   "desc": "Short negro con VENEZUELADEPT en letra gótica.",
+   "precio": 14,
+   "mayor": 10.45,
+   "fotos": [
+    "fotos/lineas/short-venezueladept-1.jpg",
+    "fotos/lineas/short-venezueladept-2.jpg"
+   ],
+   "agotadas": []
+  },
+  {
+   "id": "short-script",
+   "linea": "Shorts",
+   "nombre": "Short Script",
+   "desc": "Short negro con VenezuelaDept en cursiva.",
+   "precio": 14,
+   "mayor": 10.45,
+   "fotos": [
+    "fotos/lineas/short-script-1.jpg"
+   ],
+   "agotadas": []
+  },
+  {
+   "id": "camisa-rayas-negra",
+   "linea": "Camisas",
+   "nombre": "Camisa de Rayas Negra",
+   "desc": "Camisa de botones a rayas con VenezuelaDept en cursiva.",
+   "precio": 30,
+   "mayor": null,
+   "fotos": [
+    "fotos/lineas/camisa-rayas-negra-1.jpg",
+    "fotos/lineas/camisa-rayas-negra-2.jpg",
+    "fotos/lineas/camisa-rayas-negra-3.jpg"
+   ],
+   "agotadas": []
+  },
+  {
+   "id": "camisa-rayas-azul",
+   "linea": "Camisas",
+   "nombre": "Camisa de Rayas Azul",
+   "desc": "Camisa de botones a rayas azules con VenezuelaDept en cursiva.",
+   "precio": 30,
+   "mayor": null,
+   "fotos": [
+    "fotos/lineas/camisa-rayas-azul-1.jpg",
+    "fotos/lineas/camisa-rayas-azul-2.jpg",
+    "fotos/lineas/camisa-rayas-azul-3.jpg"
+   ],
+   "agotadas": []
+  },
+  {
+   "id": "conjunto-lineas",
+   "linea": "Conjuntos",
+   "nombre": "Conjunto Líneas",
+   "desc": "Franela + mono negros con líneas curvas blancas.",
+   "precio": 45,
+   "mayor": null,
+   "fotos": [
+    "fotos/lineas/conjunto-lineas-1.jpg",
+    "fotos/lineas/conjunto-lineas-2.jpg"
+   ],
+   "agotadas": []
+  },
+  {
+   "id": "conjunto-dept",
+   "linea": "Conjuntos",
+   "nombre": "Conjunto Dept",
+   "desc": "Franela + mono con franjas laterales y logo dept.",
+   "precio": 45,
+   "mayor": null,
+   "fotos": [
+    "fotos/lineas/conjunto-dept-1.jpg",
+    "fotos/lineas/conjunto-dept-2.jpg"
+   ],
+   "agotadas": []
+  },
+  {
+   "id": "conjunto-hoodie",
+   "linea": "Conjuntos",
+   "nombre": "Conjunto Hoodie",
+   "desc": "Hoodie + mono negros con líneas blancas y VenezuelaDept.",
+   "precio": 45,
+   "mayor": null,
+   "fotos": [
+    "fotos/lineas/conjunto-hoodie-1.jpg",
+    "fotos/lineas/conjunto-hoodie-2.jpg"
+   ],
+   "agotadas": []
+  },
+  {
+   "id": "conjunto-layer-negro",
+   "linea": "Conjuntos",
+   "nombre": "Conjunto Layer Negro",
+   "desc": "Franela negra con mangas largas blancas + sweatpants negro, VenezuelaDept en cursiva.",
+   "precio": 45,
+   "mayor": null,
+   "fotos": [
+    "fotos/lineas/conjunto-layer-negro-1.jpg"
+   ],
+   "agotadas": []
+  },
+  {
+   "id": "conjunto-layer-gris",
+   "linea": "Conjuntos",
+   "nombre": "Conjunto Layer Gris",
+   "desc": "Franela gris con mangas largas negras + sweatpants gris, VenezuelaDept en cursiva.",
+   "precio": 45,
+   "mayor": null,
+   "fotos": [
+    "fotos/lineas/conjunto-layer-gris-1.jpg"
+   ],
+   "agotadas": []
+  },
+  {
+   "id": "conjunto-layer-rosa",
+   "linea": "Conjuntos",
+   "nombre": "Conjunto Layer Rosa",
+   "desc": "Franela rosada con mangas largas blancas + sweatpants rosado, VenezuelaDept en cursiva.",
+   "precio": 45,
+   "mayor": null,
+   "fotos": [
+    "fotos/lineas/conjunto-layer-rosa-1.jpg"
+   ],
+   "agotadas": []
+  },
+  {
+   "id": "sweat-horse-blanca",
+   "linea": "Sweatshirts",
+   "nombre": "Sweatshirt Horse Blanca",
+   "desc": "Suéter blanco con caballo y VenezuelaDept en las mangas.",
+   "precio": 28,
+   "mayor": null,
+   "fotos": [
+    "fotos/lineas/sweat-horse-blanca-1.jpg"
+   ],
+   "agotadas": []
+  },
+  {
+   "id": "sweat-make-venezuela-negra",
+   "linea": "Sweatshirts",
+   "nombre": "Sweatshirt Make Venezuela Negra",
+   "desc": "Suéter negro “Make Venezuela D’pinga Again”.",
+   "precio": 28,
+   "mayor": null,
+   "fotos": [
+    "fotos/lineas/sweat-make-venezuela-negra-1.jpg"
+   ],
+   "agotadas": []
+  },
+  {
+   "id": "sweat-catedral-blanca",
+   "linea": "Sweatshirts",
+   "nombre": "Sweatshirt Catedral Blanca",
+   "desc": "Suéter blanco con catedral y detalles en rojo.",
+   "precio": 28,
+   "mayor": null,
+   "fotos": [
+    "fotos/lineas/sweat-catedral-blanca-1.jpg"
+   ],
+   "agotadas": []
+  },
+  {
+   "id": "sweat-chaleco-negra",
+   "linea": "Sweatshirts",
+   "nombre": "Sweatshirt Chaleco Negra",
+   "desc": "Suéter negro con el chaleco táctico DEPT en rayos X.",
+   "precio": 28,
+   "mayor": null,
+   "fotos": [
+    "fotos/lineas/sweat-chaleco-negra-1.jpg"
+   ],
+   "agotadas": []
+  },
+  {
+   "id": "sweat-raglan",
+   "linea": "Sweatshirts",
+   "nombre": "Sweatshirt Raglan",
+   "desc": "Suéter raglan blanco con mangas negras y VenezuelaDept.",
+   "precio": 28,
+   "mayor": null,
+   "fotos": [
+    "fotos/lineas/sweat-raglan-1.jpg"
+   ],
+   "agotadas": []
+  },
+  {
+   "id": "sweat-layer-negro",
+   "linea": "Sweatshirts",
+   "nombre": "Sweatshirt Layer Negro",
+   "desc": "Franela negra con mangas largas blancas y VenezuelaDept en cursiva.",
+   "precio": 28,
+   "mayor": null,
+   "fotos": [
+    "fotos/lineas/sweat-layer-negro-1.jpg"
+   ],
+   "agotadas": []
+  },
+  {
+   "id": "sweat-layer-gris",
+   "linea": "Sweatshirts",
+   "nombre": "Sweatshirt Layer Gris",
+   "desc": "Franela gris con mangas largas negras y VenezuelaDept en cursiva.",
+   "precio": 28,
+   "mayor": null,
+   "fotos": [
+    "fotos/lineas/sweat-layer-gris-1.jpg"
+   ],
+   "agotadas": []
+  },
+  {
+   "id": "sweat-layer-rosa",
+   "linea": "Sweatshirts",
+   "nombre": "Sweatshirt Layer Rosa",
+   "desc": "Franela rosada con mangas largas blancas y VenezuelaDept en cursiva.",
+   "precio": 28,
+   "mayor": null,
+   "fotos": [
+    "fotos/lineas/sweat-layer-rosa-1.jpg"
+   ],
+   "agotadas": []
+  }
+ ]
+}

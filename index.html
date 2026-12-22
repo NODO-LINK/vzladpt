@@ -228,7 +228,8 @@ function nuevoVol(vol, carpeta, items) {
     cat: /negra$/i.test(nombre) ? "Negras" : /beige$/i.test(nombre) ? "Beige" : "Blancas",
     fotos: frente ? [`fotos/${carpeta}/${id}-frente.jpg`, `fotos/${carpeta}/${id}-espalda.jpg`] : [`fotos/${carpeta}/${id}-espalda.jpg`]}));
 }                       // colores de prenda que el cliente puede elegir
-const colorBase = p => /negra$/i.test(p.nombre) ? "Negro" : /beige$/i.test(p.nombre) ? "Beige" : "Blanco";
+const colorBase = p => /negra$/i.test(p.nombre) ? "Negro" : /beige$/i.test(p.nombre) ? "Beige" : /verde$/i.test(p.nombre) ? "Verde" : /azul$/i.test(p.nombre) ? "Azul marino" : "Blanco";
+const catDe = n => /negra$/i.test(n) ? "Negras" : /beige$/i.test(n) ? "Beige" : /verde$/i.test(n) ? "Verdes" : /azul$/i.test(n) ? "Azules" : "Blancas";
 const CON_FRENTE = ["make-venezuela-negra","ice-dept-negra","dept-popsicle-negra","lighter-58-blanca","all-we-love-negra","thinking-worldwide-negra","call-me-blanca"];
 // Cortes: todos los diseños se hacen en cualquiera de estos cortes. El cliente elige el corte y la talla.
 const CORTES = [
@@ -867,7 +868,7 @@ function botonesCorte(g, sel, alCambiar = "") {
 const SWATCH_OTRO = "conic-gradient(#e53935,#fdd835,#43a047,#1e88e5,#8e24aa,#e53935)";
 function botonesColor(g, sel, chico) {
   const cls = chico ? "px-2.5 py-1.5 rounded-lg text-xs" : "px-3 py-2 rounded-xl text-sm", dot = chico ? "w-3 h-3" : "w-3.5 h-3.5";
-  return [...COLORES, "Otro"].map(c => `<button type="button" data-g="${g}" data-t="${c}" onclick="elegirTalla(this);colorOtro('${g}')" class="talla ${sel===c?'on':''} ${cls} font-bold flex items-center gap-1.5"><span class="${dot} rounded-full border border-white/40" style="background:${c === "Negro" ? "#000" : c === "Blanco" ? "#fff" : c === "Beige" ? "#d6cbb3" : SWATCH_OTRO}"></span>${c}</button>`).join("")
+  return [...new Set([...COLORES, ...(sel && sel !== "Otro" ? [sel] : []), "Otro"])].map(c => `<button type="button" data-g="${g}" data-t="${c}" onclick="elegirTalla(this);colorOtro('${g}')" class="talla ${sel===c?'on':''} ${cls} font-bold flex items-center gap-1.5"><span class="${dot} rounded-full border border-white/40" style="background:${c === "Negro" ? "#000" : c === "Blanco" ? "#fff" : c === "Beige" ? "#d6cbb3" : c === "Verde" ? "#0f4d1f" : c === "Azul marino" ? "#1a1a7a" : SWATCH_OTRO}"></span>${c}</button>`).join("")
     + `<input id="otro-${g}" maxlength="20" placeholder="¿Qué color? (ej. gris, beige, vinotinto)" class="campo hidden basis-full mt-1 ${chico ? "!py-2 !text-sm" : ""}">`;
 }
 function colorOtro(g) {
@@ -2016,7 +2017,7 @@ function aplicarCatalogo(d) {
   const prs = (d.prendas || []).filter(p => !p.oculto && cols.some(c => c.id === p.col)).map(p => {
     const c = cols.find(x => x.id === p.col);
     return {id: p.id, nombre: p.nombre, desc: p.desc || "", vol: c.nombre, tallas: T, agotadas: p.agotadas || [], fotos: (p.fotos || []).filter(Boolean),
-      cat: /negra$/i.test(p.nombre) ? "Negras" : /beige$/i.test(p.nombre) ? "Beige" : "Blancas"};
+      cat: catDe(p.nombre)};
   }).filter(p => p.fotos.length);
   PRENDAS.splice(0, PRENDAS.length, ...prs);
   COLECCIONES.splice(0, COLECCIONES.length, ...cols.map(c => {
@@ -2034,8 +2035,12 @@ function aplicarCatalogo(d) {
   try {
     const ctl = new AbortController(), t = setTimeout(() => ctl.abort(), 3500);
     const r = await fetch(CATALOGO_URL, {signal: ctl.signal, cache: "no-store"}); clearTimeout(t);
-    if (r.ok) aplicarCatalogo(JSON.parse((await r.json()).fields.json.stringValue));
-  } catch (e) { console.warn("Catálogo del panel no disponible; uso el incluido.", e.name); }
+    if (!r.ok) throw new Error("firebase " + r.status);
+    aplicarCatalogo(JSON.parse((await r.json()).fields.json.stringValue));
+  } catch (e) {
+    console.warn("Catálogo del panel no disponible; uso la copia del sitio.", e.message);
+    try { aplicarCatalogo(await (await fetch("datos/catalogo.json", {cache: "no-cache"})).json()); } catch (e2) { /* queda el catálogo escrito en la página */ }
+  }
   arrancar();
 })();
 </script>
