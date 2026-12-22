@@ -1864,7 +1864,7 @@ function arrancar() {
 // ---------- Rueda 3D mejorada: física con inercia, tela + RGB al girar, onda al tocar, luz con dedo/inclinación, volteo con rebote, nombre letra a letra + contador + barra ----------
 (() => {
   if (QUIETO) return;                                               // con "reducir movimiento" queda la rueda normal
-  const sh = $("#show"), n = SHOW.length, AUTO = 4200;
+  const sh = $("#show"), AUTO = 4200; let n = SHOW.length;
   const mod = k => ((k % n) + n) % n, wrap = o => { o = mod(o); return o > n / 2 ? o - n : o; };
   let pos = sIdx, vel = 0, raf = 0, drag = null, centro = -1, barra = null, visible = true;
   let giroT = 0, tilt = {x: 0, y: 0}, tiltObj = {x: 0, y: 0}, luz = {x: 70, y: 25}, luzObj = {x: 70, y: 25};
@@ -1971,6 +1971,7 @@ function arrancar() {
   }, {passive: true});
 
   armarShow = () => {
+    n = SHOW.length; sIdx = Math.min(sIdx, n - 1); pos = sIdx;
     sh.innerHTML = SHOW.map((p, k) => `<div class="carta" data-k="${k}">
       <div class="giro"><div class="cara"><img data-src="${esc(p.fotos[1] || p.fotos[0])}" alt="${esc(p.nombre)}" decoding="async" draggable="false"><span class="reflejo"></span></div>
       ${p.fotos[1] ? `<div class="cara dorso"><img data-src="${esc(p.fotos[0])}" alt="" decoding="async" draggable="false"><span class="reflejo"></span></div>` : ""}</div></div>`).join("");
@@ -2002,7 +2003,39 @@ function arrancar() {
 })();
 
 let rz; addEventListener("resize", () => { clearTimeout(rz); rz = setTimeout(() => { armarTitular(); moverPill(); }, 200); });
-arrancar();
+// ---------- Catálogo editable desde el panel (Firestore catalogo/datos) ----------
+// Si Firebase no responde a tiempo, se usa el catálogo que viene escrito arriba.
+const CATALOGO_URL = "https://firestore.googleapis.com/v1/projects/venezuela-dept/databases/(default)/documents/catalogo/datos?key=AIzaSyBkZsoiG9HCeYBKWurkcTrS7OqWIgR3UCA";
+function aplicarCatalogo(d) {
+  (d.cortes || []).forEach(c => { const k = CORTES.find(x => x.id === c.id); if (k) Object.assign(k, {nombre: c.nombre || k.nombre, precio: +c.precio, mayor: c.mayor === "" || c.mayor == null ? null : +c.mayor}); });
+  TIENDA.precioMayor = CORTES[0].mayor ?? TIENDA.precioMayor;
+  if (d.perso?.precio) PERSO.precio = +d.perso.precio;
+  const cols = (d.colecciones || []).filter(c => !c.oculto);
+  const prs = (d.prendas || []).filter(p => !p.oculto && cols.some(c => c.id === p.col)).map(p => {
+    const c = cols.find(x => x.id === p.col);
+    return {id: p.id, nombre: p.nombre, desc: p.desc || "", vol: c.nombre, tallas: T, agotadas: p.agotadas || [], fotos: (p.fotos || []).filter(Boolean),
+      cat: /negra$/i.test(p.nombre) ? "Negras" : /beige$/i.test(p.nombre) ? "Beige" : "Blancas"};
+  }).filter(p => p.fotos.length);
+  PRENDAS.splice(0, PRENDAS.length, ...prs);
+  COLECCIONES.splice(0, COLECCIONES.length, ...cols.map(c => {
+    const ps = prs.filter(p => p.vol === c.nombre);
+    return {id: c.id, nombre: c.nombre, prendas: ps.map(p => p.id), descuento: 0, foto: c.foto || ps[0]?.fotos.at(-1) || "",
+      desc: c.desc || `${ps.length} diseños: ${ps.map(p => p.nombre.split(" · ")[0]).join(", ").replace(/, ([^,]*)$/, " y $1")}. Tú eliges el corte.`};
+  }).filter(c => c.prendas.length));
+  const lin = (d.lineas || []).filter(x => !x.oculto && (x.fotos || []).filter(Boolean).length).map(x => ({id: x.id, linea: x.linea, nombre: x.nombre, desc: x.desc || "",
+    precio: x.precio === "" || x.precio == null ? null : +x.precio, mayor: x.mayor === "" || x.mayor == null ? null : +x.mayor, tallas: T, agotadas: x.agotadas || [], fotos: x.fotos.filter(Boolean)}));
+  LINEAS.splice(0, LINEAS.length, ...lin);
+  LINEA_TABS.splice(0, LINEA_TABS.length, ...new Set(lin.map(x => x.linea)));
+  SHOW.splice(0, SHOW.length, ...COLECCIONES.flatMap(c => c.prendas.slice(0, 2)).map(P).filter(Boolean));
+}
+(async () => {
+  try {
+    const ctl = new AbortController(), t = setTimeout(() => ctl.abort(), 3500);
+    const r = await fetch(CATALOGO_URL, {signal: ctl.signal, cache: "no-store"}); clearTimeout(t);
+    if (r.ok) aplicarCatalogo(JSON.parse((await r.json()).fields.json.stringValue));
+  } catch (e) { console.warn("Catálogo del panel no disponible; uso el incluido.", e.name); }
+  arrancar();
+})();
 </script>
 <script type="module">
 // Firebase VenezuelaDept: cada pedido queda anotado en Firestore → colección "pedidos".

@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="robots" content="noindex,nofollow">
 <meta name="theme-color" content="#000000">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' https://cdn.tailwindcss.com https://www.gstatic.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data: https://guajiranetwork.ve; connect-src 'self' https://*.googleapis.com https://venezuela-dept.firebaseapp.com; frame-src https://venezuela-dept.firebaseapp.com; object-src 'none'; base-uri 'self'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' https://cdn.tailwindcss.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data: blob: https://guajiranetwork.ve; connect-src 'self' https://guajiranetwork.ve https://firestore.googleapis.com">
 <title>Panel · VenezuelaDept</title>
 <link rel="icon" href="../assets/icon-192.png">
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -15,228 +15,433 @@
 <style>
   body{font-family:Archivo,system-ui,sans-serif;background:#000;color:#f2f2f2;-webkit-tap-highlight-color:transparent}
   .cond{font-family:"Archivo Narrow",Archivo,sans-serif;letter-spacing:-.01em;text-transform:uppercase}
-  .campo{font-size:16px;width:100%;background:rgba(255,255,255,.04);border:1px solid #2e2e2e;border-radius:.9rem;padding:.85rem 1rem;color:#fff;outline:none}
+  .campo{font-size:16px;width:100%;background:rgba(255,255,255,.04);border:1px solid #2e2e2e;border-radius:.8rem;padding:.65rem .85rem;color:#fff;outline:none}
   .campo:focus{border-color:#fff}
-  .chip{display:inline-flex;align-items:center;gap:.4rem;border:1px solid rgba(255,255,255,.15);border-radius:999px;padding:.5rem .9rem;font-size:.82rem;font-weight:700;color:#d4d4d4;white-space:nowrap;transition:background .2s,color .2s}
+  select.campo option{background:#111}
+  textarea.campo{resize:vertical;min-height:2.8rem}
+  .lbl{display:block;font-size:11px;font-weight:800;text-transform:uppercase;letter-spacing:.06em;color:#8a8a8a;margin-bottom:.3rem}
+  .chip{display:inline-flex;align-items:center;justify-content:center;gap:.35rem;border:1px solid rgba(255,255,255,.18);border-radius:999px;padding:.45rem .8rem;font-size:.8rem;font-weight:800;color:#d4d4d4;white-space:nowrap;min-width:2.6rem}
   .chip.on{background:#fff;color:#000;border-color:#fff}
-  .tarjeta{border:1px solid rgba(255,255,255,.1);background:#0b0b0b;border-radius:1.4rem}
-  .est{font-size:11px;font-weight:800;text-transform:uppercase;letter-spacing:.08em;border-radius:999px;padding:.3rem .65rem}
-  .est-nuevo,.est-por-verificar{background:#fff;color:#000}
-  .est-pagado,.est-verificado{background:#1f7a3a;color:#fff}
-  .est-enviado{background:#1d4ed8;color:#fff}
-  .est-entregado{background:#3f3f46;color:#fff}
-  .est-cancelado,.est-rechazado{background:#7f1d1d;color:#fff}
-  .hide-sb::-webkit-scrollbar{display:none}.hide-sb{scrollbar-width:none}
-  .aparece{animation:ap .35s cubic-bezier(.23,1,.32,1) both}
-  @keyframes ap{from{opacity:0;transform:translateY(8px)}}
+  .chip.ago{background:#7f1d1d;border-color:#b91c1c;color:#fff;text-decoration:line-through}
+  .btn{display:inline-flex;align-items:center;justify-content:center;gap:.4rem;border-radius:999px;padding:.6rem 1rem;font-weight:800;font-size:.85rem;border:1px solid rgba(255,255,255,.18);color:#e5e5e5}
+  .btn:active{transform:scale(.97)}
+  .btn-w{background:#fff;color:#000;border-color:#fff}
+  .btn-r{border-color:#7f1d1d;color:#fca5a5}
+  .tarjeta{border:1px solid rgba(255,255,255,.1);background:#0b0b0b;border-radius:1.2rem}
+  .foto{position:relative;aspect-ratio:4/5;border-radius:.9rem;overflow:hidden;background:#151515;border:1px dashed #333;display:grid;place-items:center;text-align:center;cursor:pointer}
+  .foto img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+  .foto .x{position:absolute;top:.35rem;right:.35rem;width:1.9rem;height:1.9rem;border-radius:999px;background:rgba(0,0,0,.8);color:#fff;font-weight:900;z-index:2}
+  .foto .tag{position:absolute;left:.4rem;bottom:.4rem;z-index:2;font-size:10px;font-weight:900;text-transform:uppercase;background:rgba(0,0,0,.75);padding:.2rem .5rem;border-radius:999px}
+  .foto.sube::after{content:"Subiendo…";position:absolute;inset:0;display:grid;place-items:center;background:rgba(0,0,0,.7);font-weight:800;font-size:.8rem;z-index:3}
+  .oculto>summary{opacity:.45}
   details>summary{list-style:none;cursor:pointer}details>summary::-webkit-details-marker{display:none}
+  details[open]>summary .flecha{transform:rotate(90deg)}
+  .flecha{transition:transform .2s}
+  .hide-sb::-webkit-scrollbar{display:none}.hide-sb{scrollbar-width:none}
+  #aviso{transition:transform .3s cubic-bezier(.23,1,.32,1),opacity .3s}
 </style>
 </head>
-<body class="min-h-screen">
+<body class="min-h-screen pb-32">
 
-<!-- Entrar -->
-<section id="vLogin" class="hidden min-h-screen grid place-items-center p-5">
-  <form id="fLogin" class="w-full max-w-sm tarjeta p-6 space-y-3">
-    <img src="../assets/flor-256.png" alt="" class="w-14 mb-2">
-    <h1 class="cond text-4xl font-black">Panel de pedidos</h1>
-    <p class="text-sm text-neutral-400 -mt-1 mb-2">VenezuelaDept · solo para la tienda</p>
-    <input name="correo" type="email" required autocomplete="username" placeholder="Correo" class="campo">
-    <input name="clave" type="password" required autocomplete="current-password" placeholder="Clave" class="campo">
-    <p id="loginErr" class="text-sm text-red-400 hidden"></p>
-    <button class="w-full bg-white text-black rounded-2xl py-4 font-black">Entrar</button>
-  </form>
-</section>
-
-<!-- Panel -->
-<section id="vPanel" class="hidden">
-  <header class="sticky top-0 z-20 bg-black/85 backdrop-blur-xl border-b border-white/10">
-    <div class="max-w-5xl mx-auto px-4 h-16 flex items-center justify-between gap-3">
-      <div class="flex items-center gap-2"><img src="../assets/flor-256.png" alt="" class="w-8"><p class="cond text-xl font-black">Venezuela<span class="text-neutral-400">Dept</span> · Panel</p></div>
-      <button id="btnSalir" class="text-sm font-bold border border-white/20 rounded-full px-4 py-2">Salir</button>
+<header class="sticky top-0 z-20 bg-black/90 backdrop-blur border-b border-white/10">
+  <div class="max-w-3xl mx-auto px-4 pt-3 pb-2 flex items-center gap-3">
+    <img src="../assets/flor-256.png" alt="" class="w-8 h-8">
+    <div class="flex-1 min-w-0">
+      <div class="cond text-xl leading-none">Panel del catálogo</div>
+      <div class="text-xs text-white/50" id="estado">Cargando…</div>
     </div>
-    <div class="max-w-5xl mx-auto px-4 pb-3 flex gap-2">
-      <button data-vista="pedidos" class="chip on">Pedidos <span id="nPed" class="opacity-60"></span></button>
-      <button data-vista="pagos" class="chip">Pagos <span id="nPag" class="opacity-60"></span></button>
-    </div>
-  </header>
+    <a href="../" target="_blank" class="btn text-xs">Ver catálogo ↗</a>
+  </div>
+  <nav class="max-w-3xl mx-auto px-4 pb-3 flex gap-2 overflow-x-auto hide-sb" id="tabs">
+    <button class="chip on" data-tab="vol">Volúmenes</button>
+    <button class="chip" data-tab="lin">Otras prendas</button>
+    <button class="chip" data-tab="pre">Precios</button>
+  </nav>
+</header>
 
-  <main class="max-w-5xl mx-auto px-4 py-5 pb-24">
-    <div id="resumen" class="grid grid-cols-2 sm:grid-cols-4 gap-2"></div>
-    <div class="mt-5 flex flex-col sm:flex-row gap-2">
-      <input id="buscar" type="search" placeholder="Buscar por nombre, número o referencia" class="campo sm:max-w-xs">
-      <div id="filtros" class="hide-sb flex gap-2 overflow-x-auto"></div>
-    </div>
-    <p id="estado" class="text-sm text-neutral-400 mt-6"></p>
-    <div id="lista" class="mt-3 space-y-3"></div>
-  </main>
-</section>
+<main class="max-w-3xl mx-auto px-4 py-4" id="vista"></main>
 
-<div id="toast" class="fixed top-4 left-1/2 -translate-x-1/2 z-50 bg-white text-black font-bold text-sm rounded-full px-5 py-3 opacity-0 pointer-events-none transition-opacity"></div>
+<!-- Barra de guardar -->
+<div class="fixed inset-x-0 bottom-0 z-30 bg-black/95 border-t border-white/10" style="padding-bottom:env(safe-area-inset-bottom)">
+  <div class="max-w-3xl mx-auto px-4 py-3 flex items-center gap-3">
+    <div class="flex-1 text-sm text-white/70" id="cambios">Sin cambios</div>
+    <button id="btnGuardar" class="btn btn-w px-6 py-3 text-base disabled:opacity-40" disabled>Guardar cambios</button>
+  </div>
+</div>
+<div id="aviso" class="fixed left-1/2 bottom-24 z-40 opacity-0 pointer-events-none bg-white text-black font-bold text-sm rounded-full px-5 py-3 shadow-xl text-center" style="transform:translate(-50%,1.5rem);width:max-content;max-width:90vw"></div>
+<input type="file" id="archivo" accept="image/*" class="hidden">
 
-<script type="module">
-import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
-import { getAuth, onAuthStateChanged, signInWithEmailAndPassword, signOut, setPersistence, browserLocalPersistence } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
-import { getFirestore, collection, query, orderBy, limit, onSnapshot, doc, updateDoc, deleteDoc, serverTimestamp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
+<script>
+const DOC = "https://firestore.googleapis.com/v1/projects/venezuela-dept/databases/(default)/documents/catalogo/datos?key=AIzaSyBkZsoiG9HCeYBKWurkcTrS7OqWIgR3UCA";
+const API_FOTO = "https://guajiranetwork.ve/catalogo/api/foto";
+const TALLAS = ["S", "M", "L", "XL", "XXL"];
+const $ = s => document.querySelector(s);
+const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const src = u => !u ? "" : /^https?:/.test(u) ? u : "../" + u;
+const slug = s => String(s).normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "").slice(0, 30) || "prenda";
+const nuevoId = (base, lista) => { let id = slug(base), k = 2; while (lista.some(x => x.id === id)) id = slug(base) + "-" + k++; return id; };
+let D = null, tab = "vol", sucio = 0, abiertos = new Set();
 
-const app = initializeApp({
-  apiKey: "AIzaSyBkZsoiG9HCeYBKWurkcTrS7OqWIgR3UCA",
-  authDomain: "venezuela-dept.firebaseapp.com",
-  projectId: "venezuela-dept",
-  storageBucket: "venezuela-dept.firebasestorage.app",
-  messagingSenderId: "19635534072",
-  appId: "1:19635534072:web:eb137b28b4cf4278a3e30d"
-});
-const auth = getAuth(app), db = getFirestore(app);
-setPersistence(auth, browserLocalPersistence).catch(() => {});
+function aviso(t) {
+  const a = $("#aviso"); a.textContent = t;
+  a.style.opacity = 1; a.style.transform = "translate(-50%,0)";
+  clearTimeout(aviso.t); aviso.t = setTimeout(() => { a.style.opacity = 0; a.style.transform = "translate(-50%,1.5rem)"; }, 2800);
+}
+function marcar() {
+  sucio++;
+  $("#cambios").innerHTML = `<b class="text-white">Cambios sin guardar</b> · los clientes aún no los ven`;
+  $("#btnGuardar").disabled = false;
+}
+addEventListener("beforeunload", e => { if (sucio) { e.preventDefault(); e.returnValue = ""; } });
 
-const $ = s => document.querySelector(s), $$ = s => [...document.querySelectorAll(s)];
-const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;"}[c]));
-const M = n => "$" + (Math.round((+n || 0) * 100) / 100).toLocaleString("es-VE", {maximumFractionDigits: 2});
-const fecha = t => t?.toDate ? t.toDate().toLocaleString("es-VE", {day: "2-digit", month: "short", hour: "2-digit", minute: "2-digit"}) : "—";
-const slug = s => String(s).toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/\s+/g, "-");
-function toast(m) { const t = $("#toast"); t.textContent = m; t.style.opacity = 1; clearTimeout(toast.t); toast.t = setTimeout(() => t.style.opacity = 0, 1800); }
-
-const ESTADOS = {
-  pedidos: ["nuevo", "pagado", "enviado", "entregado", "cancelado"],
-  pagos: ["por verificar", "verificado", "rechazado"],
-};
-let vista = "pedidos", filtroEst = "todos", texto = "", datos = {pedidos: [], pagos: []}, subs = [];
-
-// ---------- Entrar / salir ----------
-$("#fLogin").addEventListener("submit", async e => {
-  e.preventDefault();
-  const f = Object.fromEntries(new FormData(e.target)), err = $("#loginErr"), b = e.target.querySelector("button");
-  err.classList.add("hidden"); b.disabled = true; b.textContent = "Entrando…";
-  try { await signInWithEmailAndPassword(auth, f.correo.trim(), f.clave); }
-  catch (er) {
-    err.textContent = /invalid-credential|wrong-password|user-not-found|invalid-email/.test(er.code) ? "Correo o clave incorrectos." : /too-many/.test(er.code) ? "Demasiados intentos. Espera unos minutos." : /operation-not-allowed|configuration-not-found/.test(er.code) ? "Falta activar «Correo/contraseña» en Firebase Authentication." : "No se pudo entrar (" + er.code + ").";
-    err.classList.remove("hidden");
+// ---------- Cargar: Firebase; si aún no hay nada, la carga inicial del catálogo ----------
+async function cargar() {
+  let falla = "";
+  try {
+    const r = await fetch(DOC, {cache: "no-store"});
+    if (r.ok) D = JSON.parse((await r.json()).fields.json.stringValue);
+    else if (r.status !== 404) falla = "Firebase respondió " + r.status;
+  } catch (e) { falla = "sin conexión con Firebase"; }
+  if (D) $("#estado").textContent = "Conectado ✓";
+  else {
+    D = await (await fetch("../datos/catalogo.json", {cache: "no-store"})).json();
+    $("#estado").textContent = falla ? `Ojo: ${falla}. Muestro el catálogo base.` : "Primera vez: toca Guardar para activar el panel.";
+    if (!falla) marcar();
   }
-  b.disabled = false; b.textContent = "Entrar";
-});
-$("#btnSalir").onclick = () => signOut(auth);
+  D.colecciones ||= []; D.prendas ||= []; D.lineas ||= []; D.cortes ||= []; D.perso ||= {precio: 24};
+  pintar();
+}
 
-onAuthStateChanged(auth, u => {
-  subs.forEach(f => f()); subs = [];
-  $("#vLogin").classList.toggle("hidden", !!u); $("#vPanel").classList.toggle("hidden", !u);
-  if (!u) return;
-  $("#estado").textContent = "Cargando…";
-  for (const col of ["pedidos", "pagos"]) {
-    subs.push(onSnapshot(query(collection(db, col), orderBy("creado", "desc"), limit(300)), snap => {
-      datos[col] = snap.docs.map(d => ({id: d.id, ...d.data()}));
-      pintar();
-    }, er => {
-      $("#estado").innerHTML = er.code === "permission-denied"
-        ? `Esta cuenta (<b>${esc(u.email)}</b>) no tiene permiso para ver los pedidos. Revisa que su correo esté en las reglas de Firestore.`
-        : "Error al cargar: " + esc(er.code || er.message);
-      $("#lista").innerHTML = "";
-    }));
+// ---------- Guardar ----------
+$("#btnGuardar").onclick = async () => {
+  const b = $("#btnGuardar");
+  const sinFoto = [...D.prendas, ...D.lineas].filter(p => !p.oculto && !(p.fotos || []).filter(Boolean).length).length;
+  b.disabled = true; b.textContent = "Guardando…";
+  try {
+    D.version = (D.version || 1) + 1;
+    const r = await fetch(DOC.replace("?key", "?updateMask.fieldPaths=json&updateMask.fieldPaths=actualizado&key"), {
+      method: "PATCH", headers: {"Content-Type": "application/json"},
+      body: JSON.stringify({fields: {json: {stringValue: JSON.stringify(D)}, actualizado: {timestampValue: new Date().toISOString()}}})
+    });
+    if (!r.ok) throw new Error((await r.json().catch(() => ({}))).error?.status || r.status);
+    sucio = 0;
+    $("#cambios").textContent = "Guardado ✓ · ya está en el catálogo";
+    $("#estado").textContent = "Conectado ✓";
+    aviso(sinFoto ? `Guardado. Ojo: ${sinFoto} prenda(s) sin foto no salen en el catálogo.` : "Guardado. Ya está en el catálogo.");
+  } catch (e) {
+    b.disabled = false;
+    aviso(/PERMISSION/.test(e.message) ? "Firebase no dejó guardar: faltan las reglas nuevas." : "No se pudo guardar (" + e.message + "). Intenta otra vez.");
   }
-});
-
-// ---------- Vista ----------
-$$("[data-vista]").forEach(b => b.onclick = () => { vista = b.dataset.vista; filtroEst = "todos"; $$("[data-vista]").forEach(x => x.classList.toggle("on", x === b)); pintar(); });
-$("#buscar").oninput = e => { texto = e.target.value.trim().toLowerCase(); pintar(); };
-
-const CORTE = k => ({oversize: "Oversize", boxyfit: "Boxy Fit"}[k] || k || "");
-const nombreItem = i => {
-  const nom = String(i.id || "").replace(/^l-/, "").replace(/-/g, " ").replace(/\b\w/g, c => c.toUpperCase());
-  if (i.tipo === "c") return `◆ ${nom} completo` + (i.tallas?.length ? ` (${i.tallas.join(", ")})` : "");
-  if (i.tipo === "x") return `★ Prenda personalizada · ${CORTE(i.corte)} · ${i.color || ""}`;
-  return nom + (i.tipo === "p" ? ` · ${CORTE(i.corte)}${i.color ? " · " + i.color : ""}` : "");
+  b.textContent = "Guardar cambios";
 };
-const telDe = p => (String(p.direccion || "").match(/Teléfono:\s*([\d+\-\s()]{7,20})/) || [])[1]?.replace(/\D/g, "");
+
+// ---------- Fotos: se achican en el teléfono y se suben al servidor ----------
+function comprimir(file) {
+  return new Promise((ok, mal) => {
+    const img = new Image(), u = URL.createObjectURL(file);
+    img.onload = () => {
+      const k = Math.min(1, 1400 / Math.max(img.width, img.height)), c = document.createElement("canvas");
+      c.width = Math.round(img.width * k); c.height = Math.round(img.height * k);
+      const x = c.getContext("2d"); x.fillStyle = "#fff"; x.fillRect(0, 0, c.width, c.height); x.drawImage(img, 0, 0, c.width, c.height);
+      URL.revokeObjectURL(u); ok(c.toDataURL("image/jpeg", .82));
+    };
+    img.onerror = () => mal(new Error("la imagen no se pudo abrir"));
+    img.src = u;
+  });
+}
+function elegirFoto() {
+  return new Promise(ok => { const i = $("#archivo"); i.value = ""; i.onchange = () => ok(i.files[0] || null); i.click(); });
+}
+async function subirFoto(nombre, caja) {
+  const f = await elegirFoto(); if (!f) return null;
+  caja?.classList.add("sube");
+  try {
+    const r = await fetch(API_FOTO, {method: "POST", headers: {"Content-Type": "application/json"}, body: JSON.stringify({imagen: await comprimir(f), nombre: slug(nombre)})});
+    const j = await r.json().catch(() => ({}));
+    if (!r.ok || !j.url) throw new Error(j.error || r.status);
+    return j.url;
+  } catch (e) { aviso("No se pudo subir la foto (" + e.message + ")"); return null; }
+  finally { caja?.classList.remove("sube"); }
+}
+
+// ---------- Pintar ----------
+const cajaFoto = (u, accion, tag, quitar) => `<div class="foto" data-acc="${accion}">
+  ${u ? `<img src="${esc(src(u))}" alt="" loading="lazy">${quitar ? `<button class="x" data-acc="${quitar}" aria-label="Quitar foto">✕</button>` : ""}<span class="tag">${esc(tag)}</span>`
+      : `<div class="text-xs text-white/50 font-bold px-2">＋ Subir<br>${esc(tag)}</div>`}
+</div>`;
+
+const estadoTallas = x => TALLAS.every(t => (x.agotadas || []).includes(t)) ? '<span class="text-red-400 font-bold">Agotado</span>'
+  : (x.agotadas || []).length ? "Agotado en " + x.agotadas.join(", ") : "Disponible";
+
+const chipsTallas = (tipo, x) => `<div>
+  <span class="lbl">Tallas · toca una para agotarla</span>
+  <div class="flex flex-wrap gap-1.5">
+    ${TALLAS.map(t => `<button class="chip ${(x.agotadas || []).includes(t) ? "ago" : "on"}" data-acc="talla" data-tipo="${tipo}" data-id="${x.id}" data-t="${t}">${t}</button>`).join("")}
+    <button class="chip" data-acc="agotarTodo" data-tipo="${tipo}" data-id="${x.id}">${TALLAS.every(t => (x.agotadas || []).includes(t)) ? "Hay de todo" : "Agotar todo"}</button>
+  </div>
+</div>`;
+
+const botonesFin = (tipo, x) => `
+  <button class="btn text-xs" data-acc="ocultar" data-tipo="${tipo}" data-id="${x.id}">${x.oculto ? "👁 Mostrar" : "🚫 Ocultar"}</button>
+  <button class="btn btn-r text-xs" data-acc="borrar" data-tipo="${tipo}" data-id="${x.id}">🗑 Borrar</button>`;
+
+function tarjetaPrenda(p) {
+  const fr = p.fotos?.length > 1 ? p.fotos[0] : null, es = p.fotos?.length ? p.fotos.at(-1) : null;
+  return `<details class="tarjeta ${p.oculto ? "oculto" : ""}" data-abre="pr:${p.id}" ${abiertos.has("pr:" + p.id) ? "open" : ""}>
+    <summary class="flex items-center gap-3 p-2.5">
+      ${es ? `<img src="${esc(src(es))}" alt="" class="w-12 h-14 object-cover rounded-lg shrink-0" loading="lazy">` : `<div class="w-12 h-14 rounded-lg bg-white/5 shrink-0"></div>`}
+      <div class="flex-1 min-w-0">
+        <div class="font-bold truncate">${esc(p.nombre) || "<i>Sin nombre</i>"}</div>
+        <div class="text-xs text-white/50">${p.oculto ? "Oculta" : estadoTallas(p)}${!es ? ' · <span class="text-amber-400">sin foto</span>' : ""}</div>
+      </div>
+      <span class="flecha text-white/40 text-lg">›</span>
+    </summary>
+    <div class="p-3 pt-1 space-y-3">
+      <div class="grid grid-cols-2 gap-2">
+        ${cajaFoto(fr, `fotoFr|${p.id}`, "Frente", `quitaFr|${p.id}`)}
+        ${cajaFoto(es, `fotoEs|${p.id}`, "Detrás", `quitaEs|${p.id}`)}
+      </div>
+      <div class="grid grid-cols-3 gap-2">
+        <label class="col-span-2"><span class="lbl">Nombre</span><input class="campo" data-tipo="pr" data-id="${p.id}" data-f="nombreBase" value="${esc(p.nombre.split(" · ")[0])}"></label>
+        <label><span class="lbl">Color</span><input class="campo" data-tipo="pr" data-id="${p.id}" data-f="color" value="${esc(p.nombre.split(" · ")[1] || "")}" placeholder="Negra"></label>
+      </div>
+      <label class="block"><span class="lbl">Descripción</span><textarea class="campo" rows="2" data-tipo="pr" data-id="${p.id}" data-f="desc">${esc(p.desc)}</textarea></label>
+      <label class="block"><span class="lbl">Volumen</span><select class="campo" data-tipo="pr" data-id="${p.id}" data-f="col">
+        ${D.colecciones.map(c => `<option value="${c.id}" ${c.id === p.col ? "selected" : ""}>${esc(c.nombre)}</option>`).join("")}</select></label>
+      ${chipsTallas("pr", p)}
+      <div class="flex flex-wrap gap-2">${botonesFin("pr", p)}</div>
+    </div>
+  </details>`;
+}
+
+function vistaVol() {
+  return `<div class="flex items-center justify-between gap-3 mb-3">
+      <p class="text-sm text-white/60">Toca un volumen para ver y editar sus prendas.</p>
+      <button class="btn btn-w text-xs shrink-0" data-acc="nuevoVol">＋ Nuevo volumen</button>
+    </div>
+    <div class="space-y-3">
+    ${D.colecciones.map((c, i) => {
+      const ps = D.prendas.filter(p => p.col === c.id), mini = c.foto || ps[0]?.fotos?.at(-1);
+      return `<details class="tarjeta ${c.oculto ? "oculto" : ""}" data-abre="col:${c.id}" ${abiertos.has("col:" + c.id) ? "open" : ""}>
+        <summary class="flex items-center gap-3 p-3">
+          ${mini ? `<img src="${esc(src(mini))}" alt="" class="w-14 h-14 object-cover rounded-xl shrink-0">` : `<div class="w-14 h-14 rounded-xl bg-white/5 shrink-0"></div>`}
+          <div class="flex-1 min-w-0">
+            <div class="cond text-2xl leading-none truncate">${esc(c.nombre)}</div>
+            <div class="text-xs text-white/50 mt-1">${ps.length} prendas${c.oculto ? " · oculto" : ""}${ps.filter(p => TALLAS.every(t => (p.agotadas || []).includes(t))).length ? " · " + ps.filter(p => TALLAS.every(t => (p.agotadas || []).includes(t))).length + " agotadas" : ""}</div>
+          </div>
+          <span class="flecha text-white/40 text-xl">›</span>
+        </summary>
+        <div class="px-3 pb-3 space-y-3">
+          <div class="grid grid-cols-[6rem_1fr] gap-3">
+            ${cajaFoto(c.foto, `portada|${c.id}`, "Portada", "")}
+            <div class="space-y-2">
+              <label class="block"><span class="lbl">Nombre</span><input class="campo" data-tipo="col" data-id="${c.id}" data-f="nombre" value="${esc(c.nombre)}"></label>
+              <label class="block"><span class="lbl">Descripción (vacía = automática)</span><textarea class="campo" rows="2" data-tipo="col" data-id="${c.id}" data-f="desc">${esc(c.desc)}</textarea></label>
+            </div>
+          </div>
+          <div class="flex flex-wrap gap-2">
+            <button class="btn text-xs ${i ? "" : "opacity-30 pointer-events-none"}" data-acc="subir" data-id="${c.id}">↑ Subir</button>
+            <button class="btn text-xs ${i < D.colecciones.length - 1 ? "" : "opacity-30 pointer-events-none"}" data-acc="bajar" data-id="${c.id}">↓ Bajar</button>
+            ${botonesFin("col", c)}
+          </div>
+          <div class="space-y-2">${ps.map(tarjetaPrenda).join("")}</div>
+          <button class="btn btn-w w-full" data-acc="nuevaPrenda" data-id="${c.id}">＋ Agregar prenda a ${esc(c.nombre)}</button>
+        </div>
+      </details>`;
+    }).join("")}
+    </div>`;
+}
+
+function tarjetaLinea(x) {
+  return `<details class="tarjeta ${x.oculto ? "oculto" : ""}" data-abre="li:${x.id}" ${abiertos.has("li:" + x.id) ? "open" : ""}>
+    <summary class="flex items-center gap-3 p-2.5">
+      ${x.fotos?.[0] ? `<img src="${esc(src(x.fotos[0]))}" alt="" class="w-12 h-14 object-cover rounded-lg shrink-0" loading="lazy">` : `<div class="w-12 h-14 rounded-lg bg-white/5 shrink-0"></div>`}
+      <div class="flex-1 min-w-0">
+        <div class="font-bold truncate">${esc(x.nombre) || "<i>Sin nombre</i>"}</div>
+        <div class="text-xs text-white/50">${x.precio ? "$" + x.precio : "Precio por WhatsApp"}${x.mayor ? " · mayor $" + x.mayor : ""} · ${x.oculto ? "Oculto" : estadoTallas(x)}${!x.fotos?.length ? ' · <span class="text-amber-400">sin foto</span>' : ""}</div>
+      </div>
+      <span class="flecha text-white/40 text-lg">›</span>
+    </summary>
+    <div class="p-3 pt-1 space-y-3">
+      <div class="grid grid-cols-3 gap-2">
+        ${(x.fotos || []).map((u, k) => cajaFoto(u, `cambiaLf|${x.id}|${k}`, k ? "Foto " + (k + 1) : "Principal", `quitaLf|${x.id}|${k}`)).join("")}
+        ${cajaFoto(null, `agregaLf|${x.id}`, "otra foto", "")}
+      </div>
+      <label class="block"><span class="lbl">Nombre</span><input class="campo" data-tipo="li" data-id="${x.id}" data-f="nombre" value="${esc(x.nombre)}"></label>
+      <label class="block"><span class="lbl">Descripción</span><textarea class="campo" rows="2" data-tipo="li" data-id="${x.id}" data-f="desc">${esc(x.desc)}</textarea></label>
+      <div class="grid grid-cols-2 gap-2">
+        <label><span class="lbl">Precio $ (vacío = por WhatsApp)</span><input class="campo" inputmode="decimal" data-tipo="li" data-id="${x.id}" data-f="precio" value="${x.precio ?? ""}"></label>
+        <label><span class="lbl">Precio al mayor $</span><input class="campo" inputmode="decimal" data-tipo="li" data-id="${x.id}" data-f="mayor" value="${x.mayor ?? ""}" placeholder="sin mayor"></label>
+      </div>
+      ${chipsTallas("li", x)}
+      <div class="flex flex-wrap gap-2">${botonesFin("li", x)}</div>
+    </div>
+  </details>`;
+}
+
+function vistaLin() {
+  const grupos = [...new Set(D.lineas.map(x => x.linea))];
+  return `<div class="flex items-center justify-between gap-3 mb-3">
+      <p class="text-sm text-white/60">Hoodies, sweatpants, NFL… cada producto con su precio.</p>
+      <button class="btn btn-w text-xs shrink-0" data-acc="nuevaLinea">＋ Nueva línea</button>
+    </div>
+    <div class="space-y-3">
+    ${grupos.map(g => {
+      const xs = D.lineas.filter(x => x.linea === g), mini = xs.find(x => x.fotos?.[0])?.fotos[0];
+      return `<details class="tarjeta" data-abre="gr:${esc(g)}" ${abiertos.has("gr:" + g) ? "open" : ""}>
+        <summary class="flex items-center gap-3 p-3">
+          ${mini ? `<img src="${esc(src(mini))}" alt="" class="w-14 h-14 object-cover rounded-xl shrink-0">` : `<div class="w-14 h-14 rounded-xl bg-white/5 shrink-0"></div>`}
+          <div class="flex-1 min-w-0"><div class="cond text-2xl leading-none truncate">${esc(g)}</div><div class="text-xs text-white/50 mt-1">${xs.length} productos</div></div>
+          <span class="flecha text-white/40 text-xl">›</span>
+        </summary>
+        <div class="px-3 pb-3 space-y-2">
+          <div class="flex flex-wrap gap-2 pb-1">
+            <button class="btn text-xs" data-acc="precioLinea" data-g="${esc(g)}">$ Precio a toda la línea</button>
+            <button class="btn text-xs" data-acc="renombrarLinea" data-g="${esc(g)}">✎ Cambiar nombre</button>
+          </div>
+          ${xs.map(tarjetaLinea).join("")}
+          <button class="btn btn-w w-full" data-acc="nuevoProd" data-g="${esc(g)}">＋ Agregar producto a ${esc(g)}</button>
+        </div>
+      </details>`;
+    }).join("")}
+    </div>`;
+}
+
+function vistaPre() {
+  return `<div class="space-y-3">
+    <div class="tarjeta p-4 space-y-3">
+      <div class="cond text-2xl">Franelas de los volúmenes</div>
+      <p class="text-xs text-white/50">El precio al mayor se aplica solo cuando el pedido suma 6 piezas o más.</p>
+      ${D.cortes.map(c => `<div class="grid grid-cols-[1fr_6rem_6rem] gap-2 items-end">
+        <div class="font-bold pb-3">${esc(c.nombre)}</div>
+        <label><span class="lbl">Precio $</span><input class="campo" inputmode="decimal" data-tipo="corte" data-id="${c.id}" data-f="precio" value="${c.precio ?? ""}"></label>
+        <label><span class="lbl">Mayor $</span><input class="campo" inputmode="decimal" data-tipo="corte" data-id="${c.id}" data-f="mayor" value="${c.mayor ?? ""}"></label>
+      </div>`).join("")}
+    </div>
+    <div class="tarjeta p-4 space-y-2">
+      <div class="cond text-2xl">Prenda personalizada</div>
+      <label class="block max-w-[10rem]"><span class="lbl">Precio $</span><input class="campo" inputmode="decimal" data-tipo="perso" data-f="precio" value="${D.perso.precio ?? ""}"></label>
+    </div>
+    <div class="tarjeta p-4 text-sm text-white/60">Los precios de hoodies, sweatpants, NFL, etc. se cambian en <b class="text-white">Otras prendas</b>, dentro de cada línea.</div>
+  </div>`;
+}
 
 function pintar() {
-  const lista = datos[vista];
-  $("#nPed").textContent = datos.pedidos.length ? "· " + datos.pedidos.length : "";
-  $("#nPag").textContent = datos.pagos.length ? "· " + datos.pagos.length : "";
-
-  // Resumen
-  if (vista === "pedidos") {
-    const hoy = new Date().toDateString(), activos = datos.pedidos.filter(p => p.estado !== "cancelado");
-    const deHoy = activos.filter(p => p.creado?.toDate?.().toDateString() === hoy);
-    const cobrado = activos.filter(p => ["pagado", "enviado", "entregado"].includes(p.estado));
-    $("#resumen").innerHTML = [
-      ["Nuevos", datos.pedidos.filter(p => p.estado === "nuevo").length], ["Hoy", `${deHoy.length} · ${M(deHoy.reduce((s, p) => s + (p.total || 0), 0))}`],
-      ["Por enviar", datos.pedidos.filter(p => p.estado === "pagado").length], ["Cobrado", M(cobrado.reduce((s, p) => s + (p.total || 0), 0))],
-    ].map(([a, b]) => `<div class="tarjeta p-4"><p class="text-[11px] uppercase tracking-[.18em] text-neutral-400 font-bold">${a}</p><p class="cond text-3xl font-black mt-1">${b}</p></div>`).join("");
-  } else {
-    $("#resumen").innerHTML = [["Por verificar", datos.pagos.filter(p => p.estado === "por verificar").length], ["Verificados", datos.pagos.filter(p => p.estado === "verificado").length]]
-      .map(([a, b]) => `<div class="tarjeta p-4"><p class="text-[11px] uppercase tracking-[.18em] text-neutral-400 font-bold">${a}</p><p class="cond text-3xl font-black mt-1">${b}</p></div>`).join("");
-  }
-  // Filtros por estado
-  $("#filtros").innerHTML = ["todos", ...ESTADOS[vista]].map(e => `<button data-f="${e}" class="chip ${filtroEst === e ? "on" : ""}">${e === "todos" ? "Todos" : e[0].toUpperCase() + e.slice(1)} <span class="opacity-60">${e === "todos" ? lista.length : lista.filter(x => x.estado === e).length}</span></button>`).join("");
-  $$("[data-f]").forEach(b => b.onclick = () => { filtroEst = b.dataset.f; pintar(); });
-
-  const vis = lista.filter(x => (filtroEst === "todos" || x.estado === filtroEst) &&
-    (!texto || [x.nombre, x.nro, x.pedido, x.referencia, x.cedula].some(v => String(v || "").toLowerCase().includes(texto))));
-  $("#estado").textContent = lista.length ? (vis.length ? "" : "No hay resultados con ese filtro.") : (vista === "pedidos" ? "Todavía no hay pedidos." : "Todavía no hay reportes de pago.");
-  $("#lista").innerHTML = vis.map(vista === "pedidos" ? tarjetaPedido : tarjetaPago).join("");
+  const y = scrollY;
+  $("#vista").innerHTML = tab === "vol" ? vistaVol() : tab === "lin" ? vistaLin() : vistaPre();
+  document.querySelectorAll("#tabs .chip").forEach(b => b.classList.toggle("on", b.dataset.tab === tab));
+  scrollTo(0, y);
 }
+$("#tabs").onclick = e => { const b = e.target.closest("[data-tab]"); if (!b) return; tab = b.dataset.tab; scrollTo(0, 0); pintar(); };
+// recordar qué está abierto para que no se cierre al repintar
+$("#vista").addEventListener("toggle", e => { const k = e.target.dataset?.abre; if (k) e.target.open ? abiertos.add(k) : abiertos.delete(k); }, true);
 
-function selectorEstado(col, x) {
-  return `<select data-col="${col}" data-id="${esc(x.id)}" class="cambiaEstado est est-${slug(x.estado)} border-0 outline-none cursor-pointer">${ESTADOS[col].map(e => `<option ${e === x.estado ? "selected" : ""} value="${e}">${e}</option>`).join("")}</select>`;
-}
-function tarjetaPedido(p) {
-  const tel = telDe(p);
-  return `<details class="tarjeta aparece overflow-hidden">
-    <summary class="p-4 flex items-center gap-3">
-      <div class="min-w-0 flex-1">
-        <div class="flex items-center gap-2 flex-wrap"><span class="cond text-2xl font-black">#${esc(p.nro)}</span>${selectorEstado("pedidos", p)}</div>
-        <p class="text-sm mt-1 truncate"><b>${esc(p.nombre)}</b> <span class="text-neutral-400">· ${fecha(p.creado)} · ${p.piezas || 0} ${p.piezas === 1 ? "pieza" : "piezas"}</span></p>
-      </div>
-      <div class="text-right shrink-0"><p class="cond text-3xl font-black">${M(p.total)}</p><p class="text-xs text-neutral-400 max-w-[9rem] truncate">${esc(p.pago)}</p></div>
-    </summary>
-    <div class="px-4 pb-4 pt-1 border-t border-white/10 text-sm space-y-3">
-      <ul class="mt-3 space-y-1">${(p.items || []).map(i => `<li class="flex justify-between gap-3"><span>${esc(nombreItem(i))}${i.talla ? ` · <b>${esc(i.talla)}</b>` : ""}</span><span class="text-neutral-400 shrink-0">× ${i.cant || 1}</span></li>`).join("")}</ul>
-      <dl class="grid grid-cols-[auto_1fr] gap-x-4 gap-y-1.5 text-[13px]">
-        ${[["Cédula", p.cedula], ["Entrega", p.envio], ["Datos de envío", p.direccion], ["Referencia", p.referencia || "Pendiente"], ["Nota", p.nota]].filter(x => x[1]).map(([a, b]) => `<dt class="text-neutral-400">${a}</dt><dd class="break-words">${esc(b)}</dd>`).join("")}
-      </dl>
-      <div class="flex flex-wrap gap-2 pt-1">
-        ${p.url ? `<a href="${esc(p.url)}" target="_blank" rel="noopener" class="chip">Ver pedido e imagen ↗</a>` : ""}
-        ${tel ? `<a href="https://api.whatsapp.com/send?phone=${tel.startsWith("0") ? "58" + tel.slice(1) : tel}" target="_blank" rel="noopener" class="chip">WhatsApp del cliente ↗</a>` : ""}
-        <button data-borrar="pedidos/${esc(p.id)}" class="chip text-red-300 border-red-900">Borrar</button>
-      </div>
-    </div></details>`;
-}
-function tarjetaPago(p) {
-  return `<div class="tarjeta aparece p-4">
-    <div class="flex items-start gap-3">
-      <div class="min-w-0 flex-1">
-        <div class="flex items-center gap-2 flex-wrap"><span class="cond text-2xl font-black">${p.pedido ? "#" + esc(p.pedido) : "Sin n° de pedido"}</span>${selectorEstado("pagos", p)}</div>
-        <p class="text-sm mt-1"><b>${esc(p.nombre)}</b> <span class="text-neutral-400">· ${esc(p.metodo)} · ${fecha(p.creado)}</span></p>
-        <p class="text-sm mt-1">Ref. <b>${esc(p.referencia)}</b>${p.fecha ? ` <span class="text-neutral-400">· pagó el ${esc(p.fecha.split("-").reverse().join("/"))}</span>` : ""}</p>
-      </div>
-      <p class="cond text-3xl font-black shrink-0">${esc(p.monto)}</p>
-    </div>
-    <div class="flex flex-wrap gap-2 mt-3">
-      ${p.pedido ? `<button data-ver="${esc(p.pedido)}" class="chip">Ver pedido #${esc(p.pedido)}</button>` : ""}
-      <button data-borrar="pagos/${esc(p.id)}" class="chip text-red-300 border-red-900">Borrar</button>
-    </div>
-    <p class="text-xs text-neutral-500 mt-3">Confirma el pago en el banco antes de marcarlo como verificado.</p></div>`;
-}
-
-// ---------- Acciones ----------
-document.addEventListener("change", async e => {
-  const s = e.target.closest(".cambiaEstado"); if (!s) return;
-  try { await updateDoc(doc(db, s.dataset.col, s.dataset.id), {estado: s.value, actualizado: serverTimestamp()}); toast("Estado: " + s.value); }
-  catch (er) { toast("No se pudo cambiar (" + (er.code || "error") + ")"); pintar(); }
+// ---------- Escribir en los campos ----------
+const num = v => { v = String(v ?? "").replace(",", ".").trim(); return v === "" ? null : (isFinite(+v) && +v >= 0 ? +v : NaN); };
+const buscar = (tipo, id) => ({pr: D.prendas, li: D.lineas, col: D.colecciones, corte: D.cortes}[tipo]?.find(x => x.id === id)) || (tipo === "perso" ? D.perso : null);
+$("#vista").addEventListener("input", e => {
+  const el = e.target, {tipo, id, f} = el.dataset; if (!f) return;
+  const o = buscar(tipo, id); if (!o) return;
+  if (f === "nombreBase" || f === "color") {
+    const [b, c] = [o.nombre.split(" · ")[0], o.nombre.split(" · ")[1] || ""];
+    const nb = f === "nombreBase" ? el.value.trim() : b, nc = f === "color" ? el.value.trim() : c;
+    o.nombre = nc ? `${nb} · ${nc}` : nb;
+  } else if (f === "precio" || f === "mayor") {
+    const v = num(el.value), malo = Number.isNaN(v) || (v === null && f === "precio" && tipo !== "li");
+    el.style.borderColor = malo ? "#dc2626" : "";
+    if (malo) return;
+    o[f] = v;
+  } else o[f] = el.value;
+  marcar();
 });
-document.addEventListener("click", async e => {
-  const b = e.target.closest("[data-borrar]");
-  if (b) {
-    e.preventDefault();
-    if (!confirm("¿Borrar este registro? No se puede deshacer.")) return;
-    const [col, id] = b.dataset.borrar.split("/");
-    try { await deleteDoc(doc(db, col, id)); toast("Borrado"); } catch (er) { toast("No se pudo borrar (" + (er.code || "error") + ")"); }
-    return;
+$("#vista").addEventListener("change", e => { if (e.target.dataset.f === "col") { aviso("Prenda movida de volumen."); pintar(); } });
+
+// ---------- Botones ----------
+$("#vista").addEventListener("click", async e => {
+  const b = e.target.closest("[data-acc]"); if (!b) return;
+  e.preventDefault(); e.stopPropagation();
+  const [acc, a1, a2] = b.dataset.acc.split("|"), {tipo, id, g} = b.dataset;
+  const o = tipo ? buscar(tipo, id) : null;
+
+  if (acc === "talla") { const s = new Set(o.agotadas || []); s.has(b.dataset.t) ? s.delete(b.dataset.t) : s.add(b.dataset.t); o.agotadas = TALLAS.filter(t => s.has(t)); }
+  else if (acc === "agotarTodo") o.agotadas = TALLAS.every(t => (o.agotadas || []).includes(t)) ? [] : [...TALLAS];
+  else if (acc === "ocultar") o.oculto = !o.oculto;
+  else if (acc === "borrar") {
+    if (tipo === "col") {
+      const n = D.prendas.filter(p => p.col === id).length;
+      if (!confirm(`¿Borrar ${o.nombre}${n ? ` y sus ${n} prendas` : ""}?\n\nSi solo quieres esconderlo, usa «Ocultar».`)) return;
+      D.colecciones = D.colecciones.filter(x => x.id !== id); D.prendas = D.prendas.filter(p => p.col !== id);
+    } else {
+      if (!confirm(`¿Borrar «${o.nombre}»?\n\nSi solo quieres esconderla, usa «Ocultar».`)) return;
+      if (tipo === "pr") D.prendas = D.prendas.filter(x => x.id !== id); else D.lineas = D.lineas.filter(x => x.id !== id);
+    }
   }
-  const v = e.target.closest("[data-ver]");
-  if (v) { vista = "pedidos"; filtroEst = "todos"; texto = v.dataset.ver.toLowerCase(); $("#buscar").value = v.dataset.ver; $$("[data-vista]").forEach(x => x.classList.toggle("on", x.dataset.vista === "pedidos")); pintar(); }
+  else if (acc === "subir" || acc === "bajar") {
+    const i = D.colecciones.findIndex(x => x.id === id), j = acc === "subir" ? i - 1 : i + 1;
+    if (j < 0 || j >= D.colecciones.length) return;
+    [D.colecciones[i], D.colecciones[j]] = [D.colecciones[j], D.colecciones[i]];
+  }
+  else if (acc === "nuevoVol") {
+    const n = Math.max(0, ...D.colecciones.map(c => +(c.nombre.match(/^Vol\. (\d+)$/)?.[1] || 0))) + 1;
+    const nombre = prompt("Nombre del volumen nuevo:", `Vol. ${n}`); if (!nombre?.trim()) return;
+    const c = {id: nuevoId(nombre, D.colecciones), nombre: nombre.trim(), desc: "", foto: ""};
+    D.colecciones.push(c); abiertos.add("col:" + c.id);
+    aviso("Volumen creado. Agrégale prendas (sin prendas no sale en el catálogo).");
+  }
+  else if (acc === "nuevaPrenda") {
+    const nombre = prompt("Nombre del diseño (ej: Hearts):"); if (!nombre?.trim()) return;
+    const color = prompt("Color de la franela (ej: Negra, Blanca, Beige):", "Negra") ?? "";
+    const full = color.trim() ? `${nombre.trim()} · ${color.trim()}` : nombre.trim();
+    const p = {id: nuevoId(full, D.prendas), col: id, nombre: full, desc: "", fotos: [], agotadas: []};
+    D.prendas.push(p); abiertos.add("col:" + id); abiertos.add("pr:" + p.id);
+    aviso("Prenda creada. Súbele la foto de frente y la de detrás.");
+  }
+  else if (acc === "nuevaLinea") {
+    const nombre = prompt("Nombre de la línea nueva (ej: Gorras):"); if (!nombre?.trim()) return;
+    const prod = prompt("Nombre del primer producto:", nombre.trim()); if (!prod?.trim()) return;
+    const x = {id: nuevoId(prod, D.lineas), linea: nombre.trim(), nombre: prod.trim(), desc: "", precio: null, mayor: null, fotos: [], agotadas: []};
+    D.lineas.push(x); abiertos.add("gr:" + x.linea); abiertos.add("li:" + x.id);
+  }
+  else if (acc === "nuevoProd") {
+    const prod = prompt(`Nombre del producto nuevo en ${g}:`); if (!prod?.trim()) return;
+    const ref = D.lineas.find(x => x.linea === g);
+    const x = {id: nuevoId(prod, D.lineas), linea: g, nombre: prod.trim(), desc: "", precio: ref?.precio ?? null, mayor: ref?.mayor ?? null, fotos: [], agotadas: []};
+    D.lineas.push(x); abiertos.add("li:" + x.id);
+  }
+  else if (acc === "precioLinea") {
+    const ref = D.lineas.find(x => x.linea === g);
+    const p = prompt(`Precio para todo ${g} en $ (vacío = por WhatsApp):`, ref?.precio ?? ""); if (p === null) return;
+    const m = prompt(`Precio al mayor para ${g} en $ (vacío = sin mayor):`, ref?.mayor ?? ""); if (m === null) return;
+    const vp = num(p), vm = num(m); if (Number.isNaN(vp) || Number.isNaN(vm)) return aviso("Escribe solo números, ej: 18 o 13.5");
+    D.lineas.filter(x => x.linea === g).forEach(x => { x.precio = vp; x.mayor = vm; });
+  }
+  else if (acc === "renombrarLinea") {
+    const n = prompt("Nuevo nombre de la línea:", g); if (!n?.trim() || n.trim() === g) return;
+    D.lineas.filter(x => x.linea === g).forEach(x => x.linea = n.trim()); abiertos.add("gr:" + n.trim());
+  }
+  else if (["portada", "fotoFr", "fotoEs", "agregaLf", "cambiaLf"].includes(acc)) {
+    const obj = acc === "portada" ? D.colecciones.find(x => x.id === a1) : acc.endsWith("Lf") ? D.lineas.find(x => x.id === a1) : D.prendas.find(x => x.id === a1);
+    const url = await subirFoto(obj.nombre + (acc === "fotoFr" ? " frente" : acc === "fotoEs" ? " detras" : ""), b); if (!url) return;
+    if (acc === "portada") obj.foto = url;
+    else if (acc === "agregaLf") (obj.fotos ||= []).push(url);
+    else if (acc === "cambiaLf") obj.fotos[+a2] = url;
+    else {
+      const fr = obj.fotos?.length > 1 ? obj.fotos[0] : null, es = obj.fotos?.length ? obj.fotos.at(-1) : null;
+      obj.fotos = (acc === "fotoFr" ? [url, es] : [fr, url]).filter(Boolean);
+    }
+    aviso(acc === "fotoFr" && obj.fotos.length < 2 ? "Frente listo. Falta la de detrás (es la que sale primero)." : "Foto lista. Toca Guardar para publicarla.");
+  }
+  else if (acc === "quitaFr" || acc === "quitaEs") {
+    const obj = D.prendas.find(x => x.id === a1);
+    const fr = obj.fotos.length > 1 ? obj.fotos[0] : null, es = obj.fotos.at(-1);
+    obj.fotos = (acc === "quitaFr" ? [es] : [fr]).filter(Boolean);
+  }
+  else if (acc === "quitaLf") D.lineas.find(x => x.id === a1).fotos.splice(+a2, 1);
+  else return;
+  marcar(); pintar();
 });
-// Para pruebas locales sin Firebase
-window.__panel = {datos, pintar, mostrar: () => { $("#vLogin").classList.add("hidden"); $("#vPanel").classList.remove("hidden"); }};
+
+cargar();
 </script>
 </body>
 </html>
