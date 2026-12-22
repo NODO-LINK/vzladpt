@@ -679,8 +679,6 @@ function render() {
   $("#gridMayor").innerHTML = MAYOR.map((m, k) => `<button data-r style="--d:${k*.05}s" onclick="ir('mayor/${m.id}')" class="tilt relative text-left rounded-2xl border border-white/10 bg-black/50 p-4 sm:p-5 overflow-hidden hover:border-white/40 flex items-center gap-4">
     <span class="brillo"></span><span class="cond text-3xl font-black text-neutral-600 tabular-nums">0${k + 1}</span><span class="min-w-0 flex-1"><span class="block cond text-2xl font-black leading-none">${esc(m.titulo)}</span><span class="block text-[13px] text-neutral-400 mt-1.5 leading-snug">${esc(m.texto)}</span></span><span class="w-8 h-8 shrink-0 grid place-items-center rounded-full border border-white/20 text-sm" aria-hidden="true">→</span></button>`).join("");
   renderCatalogo();
-  const cfTab = corteDeTab(filtro);                                   // en Oversize / Boxy Fit se ven las piezas sueltas por volumen
-  $("#secColecciones").style.display = cfTab ? "none" : ""; $("#secPrendas").style.display = cfTab ? "" : "none"; $("#secLineas").style.display = "none";
   pintarCarrito();
   observar();
 }
@@ -734,6 +732,9 @@ function botonGrupo(g, k) {
 }
 function renderCatalogo() {
   const el = $("#gridColecciones"), cf = corteDeTab(filtro), g = grupoAbierto && grupo(grupoAbierto);
+  // Oversize / Boxy Fit: solo las piezas sueltas por volumen. Cualquier otra pestaña o grupo abierto: los botones del catálogo.
+  const soloPiezas = !!cf && !g;
+  $("#secColecciones").style.display = soloPiezas ? "none" : ""; $("#secPrendas").style.display = soloPiezas ? "" : "none"; $("#secLineas").style.display = "none";
   if (!g) {
     const gs = GRUPOS(), vols = gs.filter(x => x.tipo === "vol"), lins = gs.filter(x => x.tipo === "linea");
     el.innerHTML = `<p class="col-span-full text-[11px] font-bold uppercase tracking-[.3em] text-neutral-400 -mb-1">Volúmenes${cf ? " en " + esc(cf.nombre.toLowerCase()) : ""} · ${vols.length}</p>` + vols.map(botonGrupo).join("")
@@ -803,6 +804,7 @@ function filtrar(c) {
   if (LINEA_TABS.includes(c)) return abrirGrupo("l-" + slug(c));
   if ((c === "Todo" || c === "Colecciones") && grupoAbierto) { filtro = c; return cerrarGrupo(); }
   const viejo = filtro; filtro = c;
+  if (corteDeTab(c)) grupoAbierto = null;                            // Oversize / Boxy Fit: cierra la línea que estaba abierta
   $$("#tabs button").forEach(b => { b.classList.toggle("text-black", b.dataset.tab === c); b.classList.toggle("text-neutral-300", b.dataset.tab !== c); });
   moverPill(); vibrar(8);
   if (viejo !== c) setTimeout(() => { render(); const y = $("#tabsWrap").getBoundingClientRect().top + scrollY - 70; if (scrollY > y) scrollTo({top:y, behavior:"smooth"}); }, 120);
