@@ -138,11 +138,12 @@ onAuthStateChanged(auth, u => {
 $$("[data-vista]").forEach(b => b.onclick = () => { vista = b.dataset.vista; filtroEst = "todos"; $$("[data-vista]").forEach(x => x.classList.toggle("on", x === b)); pintar(); });
 $("#buscar").oninput = e => { texto = e.target.value.trim().toLowerCase(); pintar(); };
 
+const CORTE = k => ({oversize: "Oversize", boxyfit: "Boxy Fit"}[k] || k || "");
 const nombreItem = i => {
   const nom = String(i.id || "").replace(/^l-/, "").replace(/-/g, " ").replace(/\b\w/g, c => c.toUpperCase());
   if (i.tipo === "c") return `◆ ${nom} completo` + (i.tallas?.length ? ` (${i.tallas.join(", ")})` : "");
-  if (i.tipo === "x") return `★ Prenda personalizada · ${i.corte || ""} · ${i.color || ""}`;
-  return nom + (i.tipo === "p" ? ` · ${i.corte || ""}${i.color ? " · " + i.color : ""}` : "");
+  if (i.tipo === "x") return `★ Prenda personalizada · ${CORTE(i.corte)} · ${i.color || ""}`;
+  return nom + (i.tipo === "p" ? ` · ${CORTE(i.corte)}${i.color ? " · " + i.color : ""}` : "");
 };
 const telDe = p => (String(p.direccion || "").match(/Teléfono:\s*([\d+\-\s()]{7,20})/) || [])[1]?.replace(/\D/g, "");
 
