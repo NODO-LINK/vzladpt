@@ -1,9 +1,17 @@
 rules_version = '2';
 // VenezuelaDept — reglas de Firestore.
 // El catálogo SOLO puede crear pedidos nuevos con formato válido.
-// Nadie puede leer, editar ni borrar desde el sitio (los pedidos se ven en la consola de Firebase).
+// Solo la cuenta de la tienda (panel/) puede leer, cambiar el estado y borrar.
 service cloud.firestore {
   match /databases/{database}/documents {
+    // Correos con acceso al panel (créalos en Authentication → Usuarios)
+    function esAdmin() {
+      return request.auth != null && request.auth.token.email.lower() in ['venezueladept@gmail.com'];
+    }
+    // El panel solo puede cambiar el estado
+    function soloEstado() {
+      return request.resource.data.diff(resource.data).affectedKeys().hasOnly(['estado', 'actualizado']);
+    }
     match /pedidos/{id} {
       allow create: if
         request.resource.data.keys().hasOnly(['nro','url','total','piezas','nombre','cedula','envio','direccion','pago','referencia','nota','items','estado','creado'])
@@ -21,7 +29,9 @@ service cloud.firestore {
         && request.resource.data.items is list && request.resource.data.items.size() > 0 && request.resource.data.items.size() <= 50
         && request.resource.data.estado == 'nuevo'
         && request.resource.data.creado == request.time;
-      allow read, update, delete: if false;
+      allow read, delete: if esAdmin();
+      allow update: if esAdmin() && soloEstado()
+        && request.resource.data.estado in ['nuevo', 'pagado', 'enviado', 'entregado', 'cancelado'];
     }
     // Reportes de pago: solo crear (la tienda los revisa en la consola de Firebase)
     match /pagos/{id} {
@@ -35,7 +45,9 @@ service cloud.firestore {
         && request.resource.data.fecha is string && request.resource.data.fecha.size() <= 10
         && request.resource.data.estado == 'por verificar'
         && request.resource.data.creado == request.time;
-      allow read, update, delete: if false;
+      allow read, delete: if esAdmin();
+      allow update: if esAdmin() && soloEstado()
+        && request.resource.data.estado in ['por verificar', 'verificado', 'rechazado'];
     }
     // Todo lo demás, cerrado.
     match /{document=**} {

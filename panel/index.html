@@ -1,0 +1,241 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="robots" content="noindex,nofollow">
+<meta name="theme-color" content="#000000">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' https://cdn.tailwindcss.com https://www.gstatic.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data: https://guajiranetwork.ve; connect-src 'self' https://*.googleapis.com https://venezuela-dept.firebaseapp.com; frame-src https://venezuela-dept.firebaseapp.com; object-src 'none'; base-uri 'self'; form-action 'none'">
+<title>Panel · VenezuelaDept</title>
+<link rel="icon" href="../assets/icon-192.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wght@400;500;600;700;800;900&family=Archivo+Narrow:wght@700&display=swap" rel="stylesheet">
+<script src="https://cdn.tailwindcss.com"></script>
+<script>tailwind.config = {future: {hoverOnlyWhenSupported: true}};</script>
+<style>
+  body{font-family:Archivo,system-ui,sans-serif;background:#000;color:#f2f2f2;-webkit-tap-highlight-color:transparent}
+  .cond{font-family:"Archivo Narrow",Archivo,sans-serif;letter-spacing:-.01em;text-transform:uppercase}
+  .campo{font-size:16px;width:100%;background:rgba(255,255,255,.04);border:1px solid #2e2e2e;border-radius:.9rem;padding:.85rem 1rem;color:#fff;outline:none}
+  .campo:focus{border-color:#fff}
+  .chip{display:inline-flex;align-items:center;gap:.4rem;border:1px solid rgba(255,255,255,.15);border-radius:999px;padding:.5rem .9rem;font-size:.82rem;font-weight:700;color:#d4d4d4;white-space:nowrap;transition:background .2s,color .2s}
+  .chip.on{background:#fff;color:#000;border-color:#fff}
+  .tarjeta{border:1px solid rgba(255,255,255,.1);background:#0b0b0b;border-radius:1.4rem}
+  .est{font-size:11px;font-weight:800;text-transform:uppercase;letter-spacing:.08em;border-radius:999px;padding:.3rem .65rem}
+  .est-nuevo,.est-por-verificar{background:#fff;color:#000}
+  .est-pagado,.est-verificado{background:#1f7a3a;color:#fff}
+  .est-enviado{background:#1d4ed8;color:#fff}
+  .est-entregado{background:#3f3f46;color:#fff}
+  .est-cancelado,.est-rechazado{background:#7f1d1d;color:#fff}
+  .hide-sb::-webkit-scrollbar{display:none}.hide-sb{scrollbar-width:none}
+  .aparece{animation:ap .35s cubic-bezier(.23,1,.32,1) both}
+  @keyframes ap{from{opacity:0;transform:translateY(8px)}}
+  details>summary{list-style:none;cursor:pointer}details>summary::-webkit-details-marker{display:none}
+</style>
+</head>
+<body class="min-h-screen">
+
+<!-- Entrar -->
+<section id="vLogin" class="hidden min-h-screen grid place-items-center p-5">
+  <form id="fLogin" class="w-full max-w-sm tarjeta p-6 space-y-3">
+    <img src="../assets/flor-256.png" alt="" class="w-14 mb-2">
+    <h1 class="cond text-4xl font-black">Panel de pedidos</h1>
+    <p class="text-sm text-neutral-400 -mt-1 mb-2">VenezuelaDept · solo para la tienda</p>
+    <input name="correo" type="email" required autocomplete="username" placeholder="Correo" class="campo">
+    <input name="clave" type="password" required autocomplete="current-password" placeholder="Clave" class="campo">
+    <p id="loginErr" class="text-sm text-red-400 hidden"></p>
+    <button class="w-full bg-white text-black rounded-2xl py-4 font-black">Entrar</button>
+  </form>
+</section>
+
+<!-- Panel -->
+<section id="vPanel" class="hidden">
+  <header class="sticky top-0 z-20 bg-black/85 backdrop-blur-xl border-b border-white/10">
+    <div class="max-w-5xl mx-auto px-4 h-16 flex items-center justify-between gap-3">
+      <div class="flex items-center gap-2"><img src="../assets/flor-256.png" alt="" class="w-8"><p class="cond text-xl font-black">Venezuela<span class="text-neutral-400">Dept</span> · Panel</p></div>
+      <button id="btnSalir" class="text-sm font-bold border border-white/20 rounded-full px-4 py-2">Salir</button>
+    </div>
+    <div class="max-w-5xl mx-auto px-4 pb-3 flex gap-2">
+      <button data-vista="pedidos" class="chip on">Pedidos <span id="nPed" class="opacity-60"></span></button>
+      <button data-vista="pagos" class="chip">Pagos <span id="nPag" class="opacity-60"></span></button>
+    </div>
+  </header>
+
+  <main class="max-w-5xl mx-auto px-4 py-5 pb-24">
+    <div id="resumen" class="grid grid-cols-2 sm:grid-cols-4 gap-2"></div>
+    <div class="mt-5 flex flex-col sm:flex-row gap-2">
+      <input id="buscar" type="search" placeholder="Buscar por nombre, número o referencia" class="campo sm:max-w-xs">
+      <div id="filtros" class="hide-sb flex gap-2 overflow-x-auto"></div>
+    </div>
+    <p id="estado" class="text-sm text-neutral-400 mt-6"></p>
+    <div id="lista" class="mt-3 space-y-3"></div>
+  </main>
+</section>
+
+<div id="toast" class="fixed top-4 left-1/2 -translate-x-1/2 z-50 bg-white text-black font-bold text-sm rounded-full px-5 py-3 opacity-0 pointer-events-none transition-opacity"></div>
+
+<script type="module">
+import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
+import { getAuth, onAuthStateChanged, signInWithEmailAndPassword, signOut, setPersistence, browserLocalPersistence } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
+import { getFirestore, collection, query, orderBy, limit, onSnapshot, doc, updateDoc, deleteDoc, serverTimestamp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
+
+const app = initializeApp({
+  apiKey: "AIzaSyBkZsoiG9HCeYBKWurkcTrS7OqWIgR3UCA",
+  authDomain: "venezuela-dept.firebaseapp.com",
+  projectId: "venezuela-dept",
+  storageBucket: "venezuela-dept.firebasestorage.app",
+  messagingSenderId: "19635534072",
+  appId: "1:19635534072:web:eb137b28b4cf4278a3e30d"
+});
+const auth = getAuth(app), db = getFirestore(app);
+setPersistence(auth, browserLocalPersistence).catch(() => {});
+
+const $ = s => document.querySelector(s), $$ = s => [...document.querySelectorAll(s)];
+const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;"}[c]));
+const M = n => "$" + (Math.round((+n || 0) * 100) / 100).toLocaleString("es-VE", {maximumFractionDigits: 2});
+const fecha = t => t?.toDate ? t.toDate().toLocaleString("es-VE", {day: "2-digit", month: "short", hour: "2-digit", minute: "2-digit"}) : "—";
+const slug = s => String(s).toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/\s+/g, "-");
+function toast(m) { const t = $("#toast"); t.textContent = m; t.style.opacity = 1; clearTimeout(toast.t); toast.t = setTimeout(() => t.style.opacity = 0, 1800); }
+
+const ESTADOS = {
+  pedidos: ["nuevo", "pagado", "enviado", "entregado", "cancelado"],
+  pagos: ["por verificar", "verificado", "rechazado"],
+};
+let vista = "pedidos", filtroEst = "todos", texto = "", datos = {pedidos: [], pagos: []}, subs = [];
+
+// ---------- Entrar / salir ----------
+$("#fLogin").addEventListener("submit", async e => {
+  e.preventDefault();
+  const f = Object.fromEntries(new FormData(e.target)), err = $("#loginErr"), b = e.target.querySelector("button");
+  err.classList.add("hidden"); b.disabled = true; b.textContent = "Entrando…";
+  try { await signInWithEmailAndPassword(auth, f.correo.trim(), f.clave); }
+  catch (er) {
+    err.textContent = /invalid-credential|wrong-password|user-not-found|invalid-email/.test(er.code) ? "Correo o clave incorrectos." : /too-many/.test(er.code) ? "Demasiados intentos. Espera unos minutos." : /operation-not-allowed|configuration-not-found/.test(er.code) ? "Falta activar «Correo/contraseña» en Firebase Authentication." : "No se pudo entrar (" + er.code + ").";
+    err.classList.remove("hidden");
+  }
+  b.disabled = false; b.textContent = "Entrar";
+});
+$("#btnSalir").onclick = () => signOut(auth);
+
+onAuthStateChanged(auth, u => {
+  subs.forEach(f => f()); subs = [];
+  $("#vLogin").classList.toggle("hidden", !!u); $("#vPanel").classList.toggle("hidden", !u);
+  if (!u) return;
+  $("#estado").textContent = "Cargando…";
+  for (const col of ["pedidos", "pagos"]) {
+    subs.push(onSnapshot(query(collection(db, col), orderBy("creado", "desc"), limit(300)), snap => {
+      datos[col] = snap.docs.map(d => ({id: d.id, ...d.data()}));
+      pintar();
+    }, er => {
+      $("#estado").innerHTML = er.code === "permission-denied"
+        ? `Esta cuenta (<b>${esc(u.email)}</b>) no tiene permiso para ver los pedidos. Revisa que su correo esté en las reglas de Firestore.`
+        : "Error al cargar: " + esc(er.code || er.message);
+      $("#lista").innerHTML = "";
+    }));
+  }
+});
+
+// ---------- Vista ----------
+$$("[data-vista]").forEach(b => b.onclick = () => { vista = b.dataset.vista; filtroEst = "todos"; $$("[data-vista]").forEach(x => x.classList.toggle("on", x === b)); pintar(); });
+$("#buscar").oninput = e => { texto = e.target.value.trim().toLowerCase(); pintar(); };
+
+const nombreItem = i => {
+  const nom = String(i.id || "").replace(/^l-/, "").replace(/-/g, " ").replace(/\b\w/g, c => c.toUpperCase());
+  if (i.tipo === "c") return `◆ ${nom} completo` + (i.tallas?.length ? ` (${i.tallas.join(", ")})` : "");
+  if (i.tipo === "x") return `★ Prenda personalizada · ${i.corte || ""} · ${i.color || ""}`;
+  return nom + (i.tipo === "p" ? ` · ${i.corte || ""}${i.color ? " · " + i.color : ""}` : "");
+};
+const telDe = p => (String(p.direccion || "").match(/Teléfono:\s*([\d+\-\s()]{7,20})/) || [])[1]?.replace(/\D/g, "");
+
+function pintar() {
+  const lista = datos[vista];
+  $("#nPed").textContent = datos.pedidos.length ? "· " + datos.pedidos.length : "";
+  $("#nPag").textContent = datos.pagos.length ? "· " + datos.pagos.length : "";
+
+  // Resumen
+  if (vista === "pedidos") {
+    const hoy = new Date().toDateString(), activos = datos.pedidos.filter(p => p.estado !== "cancelado");
+    const deHoy = activos.filter(p => p.creado?.toDate?.().toDateString() === hoy);
+    const cobrado = activos.filter(p => ["pagado", "enviado", "entregado"].includes(p.estado));
+    $("#resumen").innerHTML = [
+      ["Nuevos", datos.pedidos.filter(p => p.estado === "nuevo").length], ["Hoy", `${deHoy.length} · ${M(deHoy.reduce((s, p) => s + (p.total || 0), 0))}`],
+      ["Por enviar", datos.pedidos.filter(p => p.estado === "pagado").length], ["Cobrado", M(cobrado.reduce((s, p) => s + (p.total || 0), 0))],
+    ].map(([a, b]) => `<div class="tarjeta p-4"><p class="text-[11px] uppercase tracking-[.18em] text-neutral-400 font-bold">${a}</p><p class="cond text-3xl font-black mt-1">${b}</p></div>`).join("");
+  } else {
+    $("#resumen").innerHTML = [["Por verificar", datos.pagos.filter(p => p.estado === "por verificar").length], ["Verificados", datos.pagos.filter(p => p.estado === "verificado").length]]
+      .map(([a, b]) => `<div class="tarjeta p-4"><p class="text-[11px] uppercase tracking-[.18em] text-neutral-400 font-bold">${a}</p><p class="cond text-3xl font-black mt-1">${b}</p></div>`).join("");
+  }
+  // Filtros por estado
+  $("#filtros").innerHTML = ["todos", ...ESTADOS[vista]].map(e => `<button data-f="${e}" class="chip ${filtroEst === e ? "on" : ""}">${e === "todos" ? "Todos" : e[0].toUpperCase() + e.slice(1)} <span class="opacity-60">${e === "todos" ? lista.length : lista.filter(x => x.estado === e).length}</span></button>`).join("");
+  $$("[data-f]").forEach(b => b.onclick = () => { filtroEst = b.dataset.f; pintar(); });
+
+  const vis = lista.filter(x => (filtroEst === "todos" || x.estado === filtroEst) &&
+    (!texto || [x.nombre, x.nro, x.pedido, x.referencia, x.cedula].some(v => String(v || "").toLowerCase().includes(texto))));
+  $("#estado").textContent = lista.length ? (vis.length ? "" : "No hay resultados con ese filtro.") : (vista === "pedidos" ? "Todavía no hay pedidos." : "Todavía no hay reportes de pago.");
+  $("#lista").innerHTML = vis.map(vista === "pedidos" ? tarjetaPedido : tarjetaPago).join("");
+}
+
+function selectorEstado(col, x) {
+  return `<select data-col="${col}" data-id="${esc(x.id)}" class="cambiaEstado est est-${slug(x.estado)} border-0 outline-none cursor-pointer">${ESTADOS[col].map(e => `<option ${e === x.estado ? "selected" : ""} value="${e}">${e}</option>`).join("")}</select>`;
+}
+function tarjetaPedido(p) {
+  const tel = telDe(p);
+  return `<details class="tarjeta aparece overflow-hidden">
+    <summary class="p-4 flex items-center gap-3">
+      <div class="min-w-0 flex-1">
+        <div class="flex items-center gap-2 flex-wrap"><span class="cond text-2xl font-black">#${esc(p.nro)}</span>${selectorEstado("pedidos", p)}</div>
+        <p class="text-sm mt-1 truncate"><b>${esc(p.nombre)}</b> <span class="text-neutral-400">· ${fecha(p.creado)} · ${p.piezas || 0} ${p.piezas === 1 ? "pieza" : "piezas"}</span></p>
+      </div>
+      <div class="text-right shrink-0"><p class="cond text-3xl font-black">${M(p.total)}</p><p class="text-xs text-neutral-400 max-w-[9rem] truncate">${esc(p.pago)}</p></div>
+    </summary>
+    <div class="px-4 pb-4 pt-1 border-t border-white/10 text-sm space-y-3">
+      <ul class="mt-3 space-y-1">${(p.items || []).map(i => `<li class="flex justify-between gap-3"><span>${esc(nombreItem(i))}${i.talla ? ` · <b>${esc(i.talla)}</b>` : ""}</span><span class="text-neutral-400 shrink-0">× ${i.cant || 1}</span></li>`).join("")}</ul>
+      <dl class="grid grid-cols-[auto_1fr] gap-x-4 gap-y-1.5 text-[13px]">
+        ${[["Cédula", p.cedula], ["Entrega", p.envio], ["Datos de envío", p.direccion], ["Referencia", p.referencia || "Pendiente"], ["Nota", p.nota]].filter(x => x[1]).map(([a, b]) => `<dt class="text-neutral-400">${a}</dt><dd class="break-words">${esc(b)}</dd>`).join("")}
+      </dl>
+      <div class="flex flex-wrap gap-2 pt-1">
+        ${p.url ? `<a href="${esc(p.url)}" target="_blank" rel="noopener" class="chip">Ver pedido e imagen ↗</a>` : ""}
+        ${tel ? `<a href="https://api.whatsapp.com/send?phone=${tel.startsWith("0") ? "58" + tel.slice(1) : tel}" target="_blank" rel="noopener" class="chip">WhatsApp del cliente ↗</a>` : ""}
+        <button data-borrar="pedidos/${esc(p.id)}" class="chip text-red-300 border-red-900">Borrar</button>
+      </div>
+    </div></details>`;
+}
+function tarjetaPago(p) {
+  return `<div class="tarjeta aparece p-4">
+    <div class="flex items-start gap-3">
+      <div class="min-w-0 flex-1">
+        <div class="flex items-center gap-2 flex-wrap"><span class="cond text-2xl font-black">${p.pedido ? "#" + esc(p.pedido) : "Sin n° de pedido"}</span>${selectorEstado("pagos", p)}</div>
+        <p class="text-sm mt-1"><b>${esc(p.nombre)}</b> <span class="text-neutral-400">· ${esc(p.metodo)} · ${fecha(p.creado)}</span></p>
+        <p class="text-sm mt-1">Ref. <b>${esc(p.referencia)}</b>${p.fecha ? ` <span class="text-neutral-400">· pagó el ${esc(p.fecha.split("-").reverse().join("/"))}</span>` : ""}</p>
+      </div>
+      <p class="cond text-3xl font-black shrink-0">${esc(p.monto)}</p>
+    </div>
+    <div class="flex flex-wrap gap-2 mt-3">
+      ${p.pedido ? `<button data-ver="${esc(p.pedido)}" class="chip">Ver pedido #${esc(p.pedido)}</button>` : ""}
+      <button data-borrar="pagos/${esc(p.id)}" class="chip text-red-300 border-red-900">Borrar</button>
+    </div>
+    <p class="text-xs text-neutral-500 mt-3">Confirma el pago en el banco antes de marcarlo como verificado.</p></div>`;
+}
+
+// ---------- Acciones ----------
+document.addEventListener("change", async e => {
+  const s = e.target.closest(".cambiaEstado"); if (!s) return;
+  try { await updateDoc(doc(db, s.dataset.col, s.dataset.id), {estado: s.value, actualizado: serverTimestamp()}); toast("Estado: " + s.value); }
+  catch (er) { toast("No se pudo cambiar (" + (er.code || "error") + ")"); pintar(); }
+});
+document.addEventListener("click", async e => {
+  const b = e.target.closest("[data-borrar]");
+  if (b) {
+    e.preventDefault();
+    if (!confirm("¿Borrar este registro? No se puede deshacer.")) return;
+    const [col, id] = b.dataset.borrar.split("/");
+    try { await deleteDoc(doc(db, col, id)); toast("Borrado"); } catch (er) { toast("No se pudo borrar (" + (er.code || "error") + ")"); }
+    return;
+  }
+  const v = e.target.closest("[data-ver]");
+  if (v) { vista = "pedidos"; filtroEst = "todos"; texto = v.dataset.ver.toLowerCase(); $("#buscar").value = v.dataset.ver; $$("[data-vista]").forEach(x => x.classList.toggle("on", x.dataset.vista === "pedidos")); pintar(); }
+});
+// Para pruebas locales sin Firebase
+window.__panel = {datos, pintar, mostrar: () => { $("#vLogin").classList.add("hidden"); $("#vPanel").classList.remove("hidden"); }};
+</script>
+</body>
+</html>
