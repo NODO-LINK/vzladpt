@@ -185,6 +185,37 @@ const botonesFin = (tipo, x) => `
   <button class="btn text-xs" data-acc="ocultar" data-tipo="${tipo}" data-id="${x.id}">${x.oculto ? "👁 Mostrar" : "🚫 Ocultar"}</button>
   <button class="btn btn-r text-xs" data-acc="borrar" data-tipo="${tipo}" data-id="${x.id}">🗑 Borrar</button>`;
 
+// ---------- Mover una prenda a otro volumen o a otra parte del catálogo ----------
+function selectMover(tipo, x) {
+  const aqui = tipo === "pr" ? "v:" + x.col : "l:" + x.linea;
+  const lineas = [...new Set(D.lineas.map(y => y.linea))];
+  return `<label class="block rounded-xl border border-white/15 bg-white/[.03] p-2.5"><span class="lbl">⇄ Mover a</span>
+    <select class="campo" data-tipo="${tipo}" data-id="${x.id}" data-mover="1">
+      <optgroup label="Volúmenes (franelas)">${D.colecciones.map(c => `<option value="v:${esc(c.id)}" ${aqui === "v:" + c.id ? "selected" : ""}>${esc(c.nombre)}</option>`).join("")}</optgroup>
+      <optgroup label="Otras prendas">${lineas.map(l => `<option value="l:${esc(l)}" ${aqui === "l:" + l ? "selected" : ""}>${esc(l)}</option>`).join("")}</optgroup>
+    </select></label>`;
+}
+function mover(tipo, id, destino) {
+  const [clase, a] = [destino.slice(0, 1), destino.slice(2)];
+  if (tipo === "pr" && clase === "v") { D.prendas.find(x => x.id === id).col = a; abiertos.add("col:" + a); return "Movida a " + D.colecciones.find(c => c.id === a).nombre; }
+  if (tipo === "li" && clase === "l") { D.lineas.find(x => x.id === id).linea = a; abiertos.add("gr:" + a); return "Movida a " + a; }
+  if (tipo === "pr") {                                               // franela de volumen -> otra línea (hoodies, sweatpants…)
+    const p = D.prendas.find(x => x.id === id), ref = D.lineas.find(y => y.linea === a);
+    const fr = p.fotos.length > 1 ? p.fotos[0] : null, es = p.fotos.at(-1);
+    const nuevo = {id: nuevoId(p.id, D.lineas), linea: a, nombre: p.nombre.replace(" · ", " "), desc: p.desc, precio: ref?.precio ?? null, mayor: ref?.mayor ?? null,
+      fotos: [es, fr].filter(Boolean), agotadas: p.agotadas || [], ...(p.oculto ? {oculto: true} : {})};
+    D.prendas = D.prendas.filter(x => x.id !== id); D.lineas.push(nuevo);
+    abiertos.add("gr:" + a); abiertos.add("li:" + nuevo.id); tab = "lin";
+    return `Movida a ${a}. Revisa el precio.`;
+  }
+  const x = D.lineas.find(y => y.id === id);                         // producto de línea -> volumen (se pide por corte, precio de franela)
+  const nuevo = {id: nuevoId(x.id, D.prendas), col: a, nombre: x.nombre, desc: x.desc, fotos: x.fotos.length > 1 ? [x.fotos[1], x.fotos[0]] : [...x.fotos],
+    agotadas: x.agotadas || [], ...(x.oculto ? {oculto: true} : {})};
+  D.lineas = D.lineas.filter(y => y.id !== id); D.prendas.push(nuevo);
+  abiertos.add("col:" + a); abiertos.add("pr:" + nuevo.id); tab = "vol";
+  return `Movida a ${D.colecciones.find(c => c.id === a).nombre}. Ponle el color (Negra, Blanca…).`;
+}
+
 function tarjetaPrenda(p) {
   const fr = p.fotos?.length > 1 ? p.fotos[0] : null, es = p.fotos?.length ? p.fotos.at(-1) : null;
   return `<details class="tarjeta ${p.oculto ? "oculto" : ""}" data-abre="pr:${p.id}" ${abiertos.has("pr:" + p.id) ? "open" : ""}>
@@ -206,8 +237,7 @@ function tarjetaPrenda(p) {
         <label><span class="lbl">Color</span><input class="campo" data-tipo="pr" data-id="${p.id}" data-f="color" value="${esc(p.nombre.split(" · ")[1] || "")}" placeholder="Negra"></label>
       </div>
       <label class="block"><span class="lbl">Descripción</span><textarea class="campo" rows="2" data-tipo="pr" data-id="${p.id}" data-f="desc">${esc(p.desc)}</textarea></label>
-      <label class="block"><span class="lbl">Volumen</span><select class="campo" data-tipo="pr" data-id="${p.id}" data-f="col">
-        ${D.colecciones.map(c => `<option value="${c.id}" ${c.id === p.col ? "selected" : ""}>${esc(c.nombre)}</option>`).join("")}</select></label>
+      ${selectMover("pr", p)}
       ${chipsTallas("pr", p)}
       <div class="flex flex-wrap gap-2">${botonesFin("pr", p)}</div>
     </div>
@@ -273,6 +303,7 @@ function tarjetaLinea(x) {
         <label><span class="lbl">Precio $ (vacío = por WhatsApp)</span><input class="campo" inputmode="decimal" data-tipo="li" data-id="${x.id}" data-f="precio" value="${x.precio ?? ""}"></label>
         <label><span class="lbl">Precio al mayor $</span><input class="campo" inputmode="decimal" data-tipo="li" data-id="${x.id}" data-f="mayor" value="${x.mayor ?? ""}" placeholder="sin mayor"></label>
       </div>
+      ${selectMover("li", x)}
       ${chipsTallas("li", x)}
       <div class="flex flex-wrap gap-2">${botonesFin("li", x)}</div>
     </div>
@@ -354,7 +385,11 @@ $("#vista").addEventListener("input", e => {
   } else o[f] = el.value;
   marcar();
 });
-$("#vista").addEventListener("change", e => { if (e.target.dataset.f === "col") { aviso("Prenda movida de volumen."); pintar(); } });
+$("#vista").addEventListener("change", e => {
+  const el = e.target; if (!el.dataset.mover) return;
+  const msg = mover(el.dataset.tipo, el.dataset.id, el.value);
+  marcar(); pintar(); aviso(msg);
+});
 
 // ---------- Botones ----------
 $("#vista").addEventListener("click", async e => {
