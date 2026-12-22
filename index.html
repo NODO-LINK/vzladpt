@@ -8,7 +8,7 @@
 <meta property="og:title" content="VenezuelaDept · Catálogo">
 <meta property="og:description" content="Vol. 1 disponible. Pide por WhatsApp.">
 <meta name="theme-color" content="#000000">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' https://cdn.tailwindcss.com https://www.gstatic.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data: blob:; connect-src 'self' https://guajiranetwork.ve https://firestore.googleapis.com https://*.googleapis.com; frame-src 'none'; object-src 'none'; base-uri 'self'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' https://cdn.tailwindcss.com https://www.gstatic.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data: blob: https://guajiranetwork.ve; connect-src 'self' https://guajiranetwork.ve https://firestore.googleapis.com https://*.googleapis.com; frame-src 'none'; object-src 'none'; base-uri 'self'; form-action 'none'">
 <meta name="referrer" content="strict-origin-when-cross-origin">
 <link rel="icon" href="assets/icon-192.png">
 <link rel="apple-touch-icon" href="assets/icon-192.png">
@@ -329,7 +329,7 @@ const COLECCIONES = [
 
 // Líneas de producto propias (no son diseños para elegir corte). precio: null = por confirmar (se consulta por WhatsApp)
 // Precio por línea: [normal, mayor] (mayor null = sin precio al mayor)
-const PRECIO_LINEA = {"NFL":[22, 14], "Monos":[18, null], "Shorts":[14, 10.45], "Hoodies":[20, 16], "Chemise":[28, null], "Camisas":[30, null], "Conjuntos":[45, null], "Sweatshirts":[28, null]};
+const PRECIO_LINEA = {"NFL":[22, 14], "Sweatpants":[18, null], "Shorts":[14, 10.45], "Hoodies":[20, 16], "Chemise":[28, null], "Camisas":[30, null], "Conjuntos":[45, null], "Sweatshirts":[28, null]};
 const L = (linea, id, nombre, desc, n = 1) => ({id, linea, nombre, desc, precio: PRECIO_LINEA[linea]?.[0] ?? null, mayor: PRECIO_LINEA[linea]?.[1] ?? null, tallas:T, fotos: Array.from({length:n}, (_, k) => `fotos/lineas/${id}-${k + 1}.jpg`)});
 const LINEAS = [
   L("Hoodies", "hoodie-venezueladept", "Hoodie VenezuelaDept", "Hoodie negro con capucha, líneas curvas blancas y VenezuelaDept."),
@@ -343,10 +343,10 @@ const LINEAS = [
   L("NFL", "nfl-camo-verde", "NFL Camo Verde", "Jersey verde militar con mangas camufladas y estrellas."),
   L("NFL", "nfl-gods-plan", "NFL God's Plan", "Jersey negro con La Última Cena y “God’s Plan”."),
   L("NFL", "nfl-script-negra", "NFL Script Negra", "Jersey negro con cuello en V blanco y VenezuelaDept en cursiva."),
-  L("Monos", "mono-script", "Mono Script", "Mono negro de pierna ancha con VenezuelaDept en cursiva al costado."),
-  L("Monos", "mono-lineas", "Mono Líneas", "Mono negro con franjas laterales y logo dept."),
-  L("Monos", "mono-venezueladept", "Mono VenezuelaDept", "Mono negro con líneas curvas blancas y VenezuelaDept."),
-  L("Monos", "mono-ondas", "Mono Ondas", "Mono negro con líneas onduladas blancas."),
+  L("Sweatpants", "mono-script", "Sweatpants Script", "Sweatpants negro de pierna ancha con VenezuelaDept en cursiva al costado."),
+  L("Sweatpants", "mono-lineas", "Sweatpants Líneas", "Sweatpants negro con franjas laterales y logo dept."),
+  L("Sweatpants", "mono-venezueladept", "Sweatpants VenezuelaDept", "Sweatpants negro con líneas curvas blancas y VenezuelaDept."),
+  L("Sweatpants", "mono-ondas", "Sweatpants Ondas", "Sweatpants negro con líneas onduladas blancas."),
   L("Shorts", "short-dept", "Short Dept", "Short negro con el logo DEPT ovalado.", 2),
   L("Shorts", "short-venezueladept", "Short VenezuelaDept", "Short negro con VENEZUELADEPT en letra gótica.", 2),
   L("Shorts", "short-script", "Short Script", "Short negro con VenezuelaDept en cursiva."),
@@ -369,7 +369,7 @@ const MAYOR = [
   {id:"crudo", titulo:"Franelas en crudo", texto:"Oversize y boxy fit sin marca, listas para tu estampado o tu propia línea.", icono:"▢"},
   {id:"marcas", titulo:"Marcas emergentes", texto:"Manufactura de tu colección: patronaje, confección, etiquetas y empaque.", icono:"◆"},
   {id:"uniformes", titulo:"Uniformes", texto:"Empresas, equipos y eventos. Bordado o DTF con tu logo.", icono:"▤"},
-  {id:"promos", titulo:"Promociones estudiantiles", texto:"Franelas, hoodies y chaquetas de promo con diseño personalizado.", icono:"★"},
+  {id:"promos", titulo:"Franelas de promoción estudiantiles", texto:"Franelas, hoodies y chaquetas de promo con diseño personalizado.", icono:"★"},
 ];
 </script>
 <!-- ================================================================= -->
@@ -450,8 +450,25 @@ const MAYOR = [
   <section id="secLineas" class="mb-24">
     <p class="eyebrow">Líneas VenezuelaDept</p>
     <h2 id="tituloLineas" data-scr class="cond text-5xl sm:text-7xl font-black mt-2 mb-3">Más prendas</h2>
-    <p class="text-sm text-neutral-400 mb-7">Hoodies, chemises, NFL, monos, shorts, camisas, conjuntos y sweatshirts.</p>
+    <p class="text-sm text-neutral-400 mb-7">Hoodies, chemises, NFL, sweatpants, shorts, camisas, conjuntos y sweatshirts.</p>
     <div id="gridLineas" class="grid gap-3 sm:gap-5 grid-cols-2 lg:grid-cols-3"></div>
+  </section>
+
+  <section id="secPerso" data-r class="tilt relative overflow-hidden rounded-[2rem] border border-white/10 bg-[#0b0b0b] p-5 sm:p-12 mb-10 grid lg:grid-cols-[1.25fr_1fr] gap-8 items-center">
+    <span class="brillo"></span>
+    <div class="relative">
+      <p class="eyebrow">Hecha para ti · pieza única</p>
+      <h2 data-scr class="cond text-[13vw] sm:text-7xl font-black mt-2 leading-[.9]">Personaliza<br>tu prenda</h2>
+      <p class="text-neutral-400 mt-4 max-w-md">Tu idea en una sola prenda: eliges el corte, el color y la talla, y nos cuentas qué quieres estampar. Puedes subir una foto de referencia.</p>
+      <p class="mt-5 flex items-baseline gap-3"><span class="cond text-6xl sm:text-7xl font-black" id="precioPerso"></span><span class="text-neutral-400 text-sm">por prenda</span></p>
+      <button onclick="ir('perso')" data-mag class="btn brilla mt-6 w-full sm:w-auto bg-ac font-bold rounded-full px-8 py-4">Personalizar mi prenda →</button>
+    </div>
+    <ol class="relative grid gap-2">
+      <li class="rounded-2xl border border-white/10 bg-black/50 p-4 flex items-center gap-4"><span class="cond text-3xl font-black text-neutral-600">01</span><span><b class="cond text-2xl block leading-none">Corte</b><span class="text-[13px] text-neutral-400">Oversize o boxy fit</span></span></li>
+      <li class="rounded-2xl border border-white/10 bg-black/50 p-4 flex items-center gap-4"><span class="cond text-3xl font-black text-neutral-600">02</span><span><b class="cond text-2xl block leading-none">Color</b><span class="text-[13px] text-neutral-400">Negro, blanco, beige u otro</span></span></li>
+      <li class="rounded-2xl border border-white/10 bg-black/50 p-4 flex items-center gap-4"><span class="cond text-3xl font-black text-neutral-600">03</span><span><b class="cond text-2xl block leading-none">Talla</b><span class="text-[13px] text-neutral-400">Desde la 10 hasta XXL</span></span></li>
+      <li class="rounded-2xl border border-white/10 bg-black/50 p-4 flex items-center gap-4"><span class="cond text-3xl font-black text-neutral-600">04</span><span><b class="cond text-2xl block leading-none">Tu idea</b><span class="text-[13px] text-neutral-400">Texto, logo o foto de referencia</span></span></li>
+    </ol>
   </section>
 
   <section id="secMayor" data-r class="tilt relative overflow-hidden rounded-[2rem] border border-white/10 bg-[#0b0b0b] p-5 sm:p-12">
@@ -468,7 +485,14 @@ const MAYOR = [
   <section id="secFaq" class="mt-20 grid lg:grid-cols-[1fr_1.4fr] gap-x-12">
     <div><p class="eyebrow">Dudas</p>
       <h2 data-scr class="cond text-5xl sm:text-7xl font-black mt-2 mb-4">Preguntas<br>frecuentes</h2></div>
-    <div id="faqs" class="border-t border-white/10"></div>
+    <div><div id="faqs" class="border-t border-white/10"></div>
+      <form onsubmit="enviarDuda(event)" class="mt-8 rounded-[1.5rem] border border-white/10 bg-[#0d0d0d] p-5 space-y-3">
+        <p class="cond text-3xl font-black">¿Tienes otra duda?</p>
+        <p class="text-sm text-neutral-400 -mt-1">Escríbela aquí y te respondemos por WhatsApp.</p>
+        <input name="nombre" required maxlength="60" placeholder="Tu nombre" class="campo">
+        <textarea name="duda" required minlength="3" maxlength="600" rows="3" placeholder="Escribe tu pregunta…" class="campo"></textarea>
+        <button id="btnDuda" class="btn brilla w-full bg-white text-black rounded-2xl py-4 font-black flex items-center justify-center gap-2">Enviar mi duda</button>
+      </form></div>
   </section>
 </main>
 
@@ -629,6 +653,7 @@ function render() {
   }).join(""); }).join("");
 
   const pmin = Math.min(...CORTES.map(c => c.precio));
+  $("#precioPerso").textContent = M(PERSO.precio); $("#btnDuda").innerHTML = icoWA + " Enviar mi duda";
   $("#pasos").innerHTML = [
     ["Elige", "Un volumen completo o las piezas que te gusten del catálogo."],
     ["Personaliza", "Corte oversize o boxy fit, talla y color de cada pieza."],
@@ -644,8 +669,9 @@ function render() {
     ["¿Cómo funciona el precio al mayor?", `Al llevar ${TIENDA.minimoMayor} piezas o más, aunque sean diseños, cortes o líneas distintas, el precio al mayor se aplica solo en las prendas que lo tienen (franelas a ${M(TIENDA.precioMayor)}).`],
     ["¿Qué tallas hay?", `${T.join(", ")}. Si dudas entre dos, dínoslo en la nota del pedido y te asesoramos.`],
     ["¿Cómo pago?", "Pago móvil (Venezolano de Crédito o Banco del Tesoro), Zelle, Binance Pay o Zinli. Si pagas en bolívares, el monto se calcula con la tasa BCV del día. Puedes subir la referencia y el comprobante en el mismo pedido o después en «Reportar un pago»."],
-    ["¿Hacen envíos?", TIENDA.envio.join(" · ") + "."],
-    ["¿Puedo encargar producción con mi marca?", "Sí: franelas en crudo, manufactura para marcas emergentes, uniformes y promociones estudiantiles. Toca «Solicitar cotización» en la sección Al mayor."],
+    ["¿Hacen envíos?", TIENDA.envio.join(" · ") + ". Al elegir envío nacional o delivery en tu pedido te pedimos los datos completos para despacharlo."],
+    ["¿Puedo pedir una sola prenda personalizada?", `Sí: en «Personaliza tu prenda» eliges corte, color y talla (de la 10 a XXL), nos cuentas tu idea y puedes subir una foto de referencia. Cuesta ${M(PERSO.precio)} por prenda.`],
+    ["¿Puedo encargar producción con mi marca?", "Sí: franelas en crudo, manufactura para marcas emergentes, uniformes y franelas de promoción estudiantiles. Toca «Solicitar cotización» en la sección Al mayor."],
   ].map(([q, a]) => `<details class="faq"><summary>${esc(q)}<i>+</i></summary><div class="resp"><div>${esc(a)}</div></div></details>`).join("");
   $("#piePagos").innerHTML = ["Pago móvil", "Zelle", "Binance Pay", "Zinli"].map(x => `<span class="chip">${x}</span>`).join("");
   $("#pieWa").href = "https://api.whatsapp.com/send?phone=" + TIENDA.whatsapp + "&text=" + encodeURIComponent("Hola VenezuelaDept 👋 Tengo una pregunta sobre el catálogo.");
@@ -653,7 +679,8 @@ function render() {
   $("#gridMayor").innerHTML = MAYOR.map((m, k) => `<button data-r style="--d:${k*.05}s" onclick="ir('mayor/${m.id}')" class="tilt relative text-left rounded-2xl border border-white/10 bg-black/50 p-4 sm:p-5 overflow-hidden hover:border-white/40 flex items-center gap-4">
     <span class="brillo"></span><span class="cond text-3xl font-black text-neutral-600 tabular-nums">0${k + 1}</span><span class="min-w-0 flex-1"><span class="block cond text-2xl font-black leading-none">${esc(m.titulo)}</span><span class="block text-[13px] text-neutral-400 mt-1.5 leading-snug">${esc(m.texto)}</span></span><span class="w-8 h-8 shrink-0 grid place-items-center rounded-full border border-white/20 text-sm" aria-hidden="true">→</span></button>`).join("");
   renderCatalogo();
-  $("#secColecciones").style.display = ""; $("#secPrendas").style.display = "none"; $("#secLineas").style.display = "none";
+  const cfTab = corteDeTab(filtro);                                   // en Oversize / Boxy Fit se ven las piezas sueltas por volumen
+  $("#secColecciones").style.display = cfTab ? "none" : ""; $("#secPrendas").style.display = cfTab ? "" : "none"; $("#secLineas").style.display = "none";
   pintarCarrito();
   observar();
 }
@@ -791,6 +818,7 @@ function ruta() {
   else if (h.startsWith("l/") && LIN(h.slice(2))) verLinea(h.slice(2));
   else if (h === "pedido" || h === "carrito") verCarrito();
   else if (h === "pago") verReportePago();
+  else if (h === "perso") verPerso();
   else if (h === "mayor" || h.startsWith("mayor/")) verMayor(h.slice(6));
   else if (h.startsWith("cat/") && ["Todo", "Colecciones", ...CORTES.map(c => c.tab), ...LINEA_TABS].includes(h.slice(4))) { filtro = h.slice(4); render(); cerrarModal(); $("#tabsWrap").scrollIntoView(); }
   else cerrarModal();
@@ -984,11 +1012,78 @@ function agregarColeccion(id) {
   guardar(true); volar(foto); toast("Colección agregada ✓"); cerrar();
 }
 
+// ---------- Prenda personalizada (precio fijo) ----------
+const PERSO = {precio: 24, tallas: ["10", "12", "14", "16", "S", "M", "L", "XL", "XXL"]};
+const perso = i => ({nombre: "Prenda personalizada", linea: "Personalizada", fotos: [i.ref || "assets/flor-256.png"]});
+function verPerso() {
+  abrirModal(`${cabecera("Personaliza tu prenda")}
+    <div class="p-5">
+      <p class="eyebrow">Pieza única</p>
+      <p class="mt-1 text-4xl font-black">${M(PERSO.precio)}</p>
+      <p class="text-sm text-neutral-400 mt-2">Tú eliges el corte, el color y la talla, y nos cuentas qué quieres en tu prenda. Te confirmamos el diseño por WhatsApp antes de hacerla.</p>
+      <p class="text-sm font-bold mt-6 mb-2">Corte</p>
+      <div class="flex flex-wrap gap-2">${botonesCorte("xk", "oversize")}</div>
+      <p class="text-sm font-bold mt-6 mb-2">Color</p>
+      <div class="flex flex-wrap gap-2">${botonesColor("xc", "Negro")}</div>
+      <p class="text-sm font-bold mt-6 mb-2">Talla <span class="text-neutral-400 font-normal">· de la 10 a XXL</span></p>
+      <div class="flex flex-wrap gap-2">${botonesTalla({tallas: PERSO.tallas}, "xt", null)}</div>
+      <p class="text-sm font-bold mt-6 mb-2">¿Qué quieres en tu prenda?</p>
+      <textarea id="xIdea" maxlength="300" rows="3" class="campo" placeholder="Ej.: mi nombre en la espalda con letras góticas, el logo de mi marca en el pecho…"></textarea>
+      <label class="block text-sm border border-dashed border-white/25 rounded-2xl p-3 mt-3 cursor-pointer"><span class="font-bold">Foto o diseño de referencia</span> <span class="text-neutral-400">(opcional)</span>
+        <input type="file" accept="image/*" class="block mt-2 text-xs w-full" onchange="elegirFotos(this, 'xFotos', 1)"></label>
+      <div id="xFotos" class="grid grid-cols-4 gap-2 mt-2"></div>
+      <div class="flex items-center gap-3 mt-6"><span class="text-sm font-bold">Cantidad</span>
+        <div class="flex items-center border border-white/20 rounded-xl">
+          <button onclick="cant(-1)" class="w-11 h-11 text-lg">−</button><span id="cant" class="w-8 text-center font-black">1</span><button onclick="cant(1)" class="w-11 h-11 text-lg">+</button></div></div>
+      <button onclick="agregarPerso()" class="btn brilla w-full mt-7 bg-ac rounded-2xl py-4 font-black">Agregar al pedido · ${M(PERSO.precio)}</button>
+    </div>`);
+}
+function agregarPerso() {
+  const k = tallaDe("xk") || "oversize", col = colorElegido("xc", "Negro"), t = tallaDe("xt"), idea = $("#xIdea").value.trim().replace(/\s+/g, " ");
+  if (!col) { sacudir([$("#otro-xc")]); return toast("Escribe el color que quieres"); }
+  if (!t) { sacudir($$('[data-g="xt"]')); return toast("Elige una talla"); }
+  if (idea.length < 2) { sacudir([$("#xIdea")]); return toast("Cuéntanos qué quieres en tu prenda"); }
+  if (!fotosListas("xFotos")) return toast("Espera, se está subiendo tu foto…");
+  const ref = fotosURL("xFotos")[0] || "";
+  carrito.push({tipo: "x", id: "perso", corte: k, color: col, talla: t, idea: idea.slice(0, 300), ref, cant: +$("#cant").textContent});
+  guardar(true); popBadge(); toast("Agregado al pedido ✓"); cerrar();
+}
+// Fotos de referencia: se suben al servidor apenas se eligen (así WhatsApp abre al instante al enviar)
+const SUBIDAS = {};
+async function fotoJPG(file, max = 1400) {
+  const im = await cargarImg(URL.createObjectURL(file)); if (!im) return null;
+  const k = Math.min(1, max / Math.max(im.width, im.height)), c = document.createElement("canvas");
+  c.width = Math.round(im.width * k); c.height = Math.round(im.height * k); c.getContext("2d").drawImage(im, 0, 0, c.width, c.height);
+  return c.toDataURL("image/jpeg", .82);
+}
+async function subirRef(file) {
+  try {
+    const imagen = await fotoJPG(file); if (!imagen) return null;
+    const r = await fetch(API_PEDIDOS.replace(/pedido$/, "ref"), {method: "POST", headers: {"Content-Type": "application/json"}, body: JSON.stringify({imagen})});
+    return r.ok ? (await r.json()).url : null;
+  } catch (e) { return null; }
+}
+async function elegirFotos(inp, dest, max) {
+  const fs = [...inp.files].slice(0, max), box = document.getElementById(dest);
+  if (inp.files.length > max) toast(`Máximo ${max} ${max === 1 ? "foto" : "fotos"}`);
+  const arr = SUBIDAS[dest] = fs.map(() => ({listo: false, url: null}));
+  box.innerHTML = fs.map((f, i) => `<div class="relative aspect-square rounded-xl overflow-hidden bg-white/5"><img src="${URL.createObjectURL(f)}" alt="" class="w-full h-full object-cover"><span data-st="${i}" class="absolute inset-0 grid place-items-center bg-black/60 text-[11px] font-bold">Subiendo…</span></div>`).join("");
+  await Promise.all(fs.map(async (f, i) => {
+    const url = await subirRef(f); arr[i] = {listo: true, url};
+    const st = SUBIDAS[dest] === arr && box.querySelector(`[data-st="${i}"]`); if (!st) return;
+    st.textContent = url ? "✓" : "No se subió";
+    st.className = url ? "absolute top-1 right-1 w-6 h-6 rounded-full bg-white text-black grid place-items-center text-xs font-black" : "absolute inset-0 grid place-items-center bg-black/75 text-[10px] font-bold text-center p-1";
+  }));
+}
+const fotosListas = dest => (SUBIDAS[dest] || []).every(x => x.listo);
+const fotosURL = dest => (SUBIDAS[dest] || []).map(x => x.url).filter(Boolean);
+const fotosFallidas = dest => (SUBIDAS[dest] || []).filter(x => x.listo && !x.url).length;
+
 // ---------- Al mayor ----------
 function verMayor(tipo) {
   const sel = MAYOR.find(m => m.id === tipo) || MAYOR[0];
   const d = JSON.parse(localStorage.getItem("vd_cliente") || "{}");
-  const prendasMayor = [...CORTES.map(c => "Franela " + c.nombre.toLowerCase()), "Hoodie", "Chemise", "Sweatshirt", "NFL", "Mono", "Short", "Otra (explico en la nota)"];
+  const prendasMayor = [...CORTES.map(c => "Franela " + c.nombre.toLowerCase()), "Hoodie", "Chemise", "Sweatshirt", "NFL", "Sweatpants", "Short", "Otra (explico en la nota)"];
   const chk = prendasMayor.map(x => `<label class="flex items-center gap-2 text-sm border border-white/15 rounded-xl px-3 py-2.5 has-[:checked]:bg-white has-[:checked]:text-black transition-colors cursor-pointer"><input type="checkbox" name="prendas" value="${esc(x)}" class="accent-black w-4 h-4">${esc(x)}</label>`).join("");
   abrirModal(`${cabecera("Cotización al mayor")}
     <form onsubmit="enviarMayor(event)" class="p-5 space-y-5">
@@ -1008,8 +1103,14 @@ function verMayor(tipo) {
       <input name="nombre" required value="${esc(d.nombre)}" placeholder="Tu nombre" class="campo">
       <input name="empresa" placeholder="Marca / empresa / colegio o universidad" class="campo">
       <input name="ciudad" value="${esc(d.ciudad)}" placeholder="Ciudad" class="campo">
-      <textarea name="nota" rows="3" placeholder="Cuéntanos tu idea (diseño, referencias, presupuesto…)" class="campo"></textarea>
-      <p class="text-xs text-neutral-400">Si tienes el logo o diseño, envíalo en el chat de WhatsApp después de mandar la solicitud.</p>
+      <div class="rounded-2xl border border-white/10 bg-white/[.03] p-4">
+        <p class="cond text-2xl font-black">Cuéntanos tu idea</p>
+        <p class="text-xs text-neutral-400 mt-1 mb-3">Describe el diseño y sube fotos de referencia: tu logo, un boceto o ejemplos que te gusten.</p>
+        <textarea name="nota" rows="4" maxlength="800" placeholder="Ej.: logo en el pecho, frase en la espalda, colores de la promo, presupuesto…" class="campo"></textarea>
+        <label class="block text-sm border border-dashed border-white/25 rounded-2xl p-3 mt-3 cursor-pointer"><span class="font-bold">Fotos de referencia</span> <span class="text-neutral-400">(hasta 4)</span>
+          <input type="file" accept="image/*" multiple class="block mt-2 text-xs w-full" onchange="elegirFotos(this, 'mayFotos', 4)"></label>
+        <div id="mayFotos" class="grid grid-cols-4 gap-2 mt-2"></div>
+      </div>
       <button class="btn brilla w-full bg-white text-black rounded-2xl py-4 font-black flex items-center justify-center gap-2">${icoWA} Pedir cotización por WhatsApp</button>
     </form>`);
 }
@@ -1017,17 +1118,28 @@ function estimadoMayor(n) {
   n = Math.floor(+n) || 0; const e = $("#estMayor"); if (!e) return;
   e.innerHTML = n >= TIENDA.minimoMayor ? `${n} × ${M(TIENDA.precioMayor)} = <b class="text-white text-lg">${M(n * TIENDA.precioMayor)}</b>` : `Mínimo ${TIENDA.minimoMayor} piezas · ${M(TIENDA.precioMayor)} c/u`;
 }
+function enviarDuda(e) {
+  e.preventDefault();
+  const f = Object.fromEntries(new FormData(e.target));
+  localStorage.setItem("vd_cliente", JSON.stringify({...JSON.parse(localStorage.getItem("vd_cliente") || "{}"), nombre: f.nombre}));
+  abrirWA(`Hola *${TIENDA.nombre}* 👋\nSoy *${f.nombre.trim()}* y tengo una duda:\n\n❓ ${f.duda.trim()}`);
+  e.target.reset(); toast("¡Gracias! Te respondemos por WhatsApp");
+}
 function enviarMayor(e) {
   e.preventDefault();
   const fd = new FormData(e.target), f = Object.fromEntries(fd), prendas = fd.getAll("prendas");
   if (!prendas.length) return toast("Marca al menos una prenda");
+  if (!fotosListas("mayFotos")) return toast("Espera, se están subiendo tus fotos…");
+  const refs = fotosURL("mayFotos"), fallas = fotosFallidas("mayFotos");
   localStorage.setItem("vd_cliente", JSON.stringify({...JSON.parse(localStorage.getItem("vd_cliente")||"{}"), nombre:f.nombre, ciudad:f.ciudad}));
   const fecha = f.fecha ? new Date(f.fecha+"T12:00").toLocaleDateString("es-VE") : "";
   const t = `Hola *${TIENDA.nombre}* 👋\nQuiero una *cotización al mayor*:\n\n` +
     `📌 *Para:* ${f.tipo}\n👕 *Prendas:* ${prendas.join(", ")}\n🔢 *Cantidad:* ${f.cantidad} piezas\n💵 *Al mayor:* ${f.cantidad} × ${M(TIENDA.precioMayor)} = *${M(Math.floor(+f.cantidad) * TIENDA.precioMayor)}* (estimado)\n🎨 *Personalización:* ${f.personalizacion}` +
     (f.tallas ? `\n📏 *Tallas:* ${f.tallas}` : "") + (f.colores ? `\n🎨 *Colores:* ${f.colores}` : "") + (fecha ? `\n📅 *Lo necesito para:* ${fecha}` : "") +
     `\n\n${sep}\n*Mis datos*\n👤 ${f.nombre}` + (f.empresa ? `\n🏢 ${f.empresa}` : "") + (f.ciudad ? `\n📍 ${f.ciudad}` : "") +
-    (f.nota ? `\n\n📝 *Mi idea:* ${f.nota}` : "") + `\n\n_Te envío el logo/diseño por aquí._`;
+    (f.nota ? `\n\n📝 *Mi idea:* ${f.nota}` : "") +
+    (refs.length ? `\n\n📎 *Fotos de referencia:*\n${refs.join("\n")}` : "") +
+    (fallas || !refs.length ? `\n\n_Te envío el logo/diseño por aquí._` : "");
   abrirWA(t);
 }
 
@@ -1035,6 +1147,7 @@ function enviarMayor(e) {
 function linea(i) {
   const k = C(i.corte);
   const may = esMayor();
+  if (i.tipo === "x") return {nombre: "Prenda personalizada", det: `${k.nombre} · ${i.color} · Talla ${i.talla} · «${i.idea}»`, precio: PERSO.precio, item: perso(i), esLinea: true, esPerso: true};
   if (i.tipo === "l") { const x = LIN(i.id); return x && x.precio && {nombre:x.nombre, det:`${x.linea} · Talla ${i.talla}`, precio: may ? (x.mayor ?? x.precio) : x.precio, item:x, esLinea:true}; }
   if (i.tipo === "p") { const p = P(i.id); return p && {nombre:p.nombre, det:`${k.nombre} · ${colorDe(i)} · Talla ${i.talla}`, precio: may ? precioMay(k.id) : k.precio, item:p}; }
   const c = COLECCIONES.find(x => x.id === i.id);
@@ -1080,8 +1193,9 @@ function verCarrito() {
       <p class="font-bold pt-2">Tus datos</p>
       <input name="nombre" required value="${esc(d.nombre)}" placeholder="Nombre y apellido" class="campo">
       <input name="cedula" value="${esc(d.cedula)}" placeholder="Cédula (opcional)" inputmode="numeric" class="campo">
-      <select name="envio" class="campo">${opt(TIENDA.envio, d.envio)}</select>
-      <input name="direccion" value="${esc(d.direccion)}" placeholder="Dirección / ciudad / agencia (si aplica)" class="campo">
+      <p class="font-bold pt-3">Entrega</p>
+      <select name="envio" class="campo" onchange="camposEnvio(this.value)">${opt(TIENDA.envio, d.envio)}</select>
+      <div id="envioCampos" class="space-y-3"></div>
       <p class="font-bold pt-3">Método de pago</p>
       <div class="grid grid-cols-2 gap-2">${TIENDA.metodos.map(m => `<label class="cursor-pointer"><input type="radio" name="pago" value="${esc(m.nombre)}" data-m="${m.id}" ${d.pago === m.nombre ? "checked" : ""} onchange="verMetodo('${m.id}', 'pagoDatos', total())" class="peer sr-only">
         <div class="peer-focus-visible:outline peer-focus-visible:outline-2 peer-focus-visible:outline-offset-2 peer-focus-visible:outline-white peer-checked:bg-white peer-checked:text-black border border-white/15 rounded-2xl p-3 text-xs font-bold h-full transition-all">${esc(m.nombre)}</div></label>`).join("")}</div>
@@ -1093,9 +1207,46 @@ function verCarrito() {
       <button class="btn brilla w-full bg-white text-black rounded-2xl py-4 font-black flex items-center justify-center gap-2">${icoWA} Enviar pedido por WhatsApp</button>
       <button type="button" onclick="vaciar()" class="w-full text-sm text-neutral-400 py-2">Vaciar pedido</button>
     </form>`);
-  comprobante = null;
+  comprobante = null; camposEnvio(document.querySelector('[name="envio"]').value);
   const ch = document.querySelector('[name="pago"]:checked'); if (ch) verMetodo(ch.dataset.m, "pagoDatos", total());
 }
+// ---------- Datos de envío ----------
+const ESTADOS = ["Amazonas", "Anzoátegui", "Apure", "Aragua", "Barinas", "Bolívar", "Carabobo", "Cojedes", "Delta Amacuro", "Distrito Capital", "Falcón", "Guárico", "La Guaira", "Lara", "Mérida", "Miranda", "Monagas", "Nueva Esparta", "Portuguesa", "Sucre", "Táchira", "Trujillo", "Yaracuy", "Zulia"];
+const tipoEnvio = v => /nacional/i.test(v) ? "nacional" : /delivery/i.test(v) ? "delivery" : "retiro";
+function camposEnvio(v) {
+  const el = $("#envioCampos"); if (!el) return;
+  const d = JSON.parse(localStorage.getItem("vd_cliente") || "{}").ev || {}, val = k => esc(d[k] || ""), tipo = tipoEnvio(v);
+  const tel = `<input name="ev_tel" required type="tel" inputmode="tel" minlength="10" maxlength="20" value="${val("tel")}" placeholder="Teléfono de contacto (ej. 0412-1234567)" class="campo">`;
+  if (tipo === "retiro") { el.innerHTML = `<p class="text-xs text-neutral-400 -mt-1">Te avisamos por WhatsApp cuando tu pedido esté listo para retirar.</p>`; return; }
+  if (tipo === "delivery") {
+    el.innerHTML = `<div class="rounded-2xl border border-white/10 bg-white/[.03] p-4 space-y-3"><p class="text-sm font-bold">Datos para el delivery</p>${tel}
+      <input name="ev_zona" required maxlength="60" value="${val("zona")}" placeholder="Ciudad y sector / urbanización" class="campo">
+      <input name="ev_dir" required maxlength="120" value="${val("dir")}" placeholder="Dirección exacta (calle, casa / edificio, apto.)" class="campo">
+      <input name="ev_ref" maxlength="80" value="${val("ref")}" placeholder="Punto de referencia (opcional)" class="campo">
+      <p class="text-xs text-neutral-400">El costo del delivery se cobra aparte; te lo confirmamos por WhatsApp.</p></div>`;
+    return;
+  }
+  const emp = ["MRW", "Zoom", "Tealca"];
+  el.innerHTML = `<div class="rounded-2xl border border-white/10 bg-white/[.03] p-4 space-y-3"><p class="text-sm font-bold">Datos para el envío nacional</p>
+    <div class="grid grid-cols-3 gap-2">${emp.map(x => `<label class="cursor-pointer"><input type="radio" name="ev_emp" value="${x}" required ${d.emp === x ? "checked" : ""} class="peer sr-only"><div class="peer-checked:bg-white peer-checked:text-black border border-white/15 rounded-xl py-3 text-center text-sm font-bold transition-colors">${x}</div></label>`).join("")}</div>
+    <input name="ev_recibe" required maxlength="60" value="${val("recibe")}" placeholder="Nombre y apellido de quien recibe" class="campo">
+    <div class="grid grid-cols-2 gap-2"><input name="ev_ci" required inputmode="numeric" maxlength="12" value="${val("ci")}" placeholder="Cédula de quien recibe" class="campo">${tel.replace("Teléfono de contacto (ej. 0412-1234567)", "Teléfono")}</div>
+    <div class="grid grid-cols-2 gap-2"><select name="ev_estado" required class="campo"><option value="">Estado</option>${ESTADOS.map(x => `<option ${d.estado === x ? "selected" : ""}>${x}</option>`).join("")}</select>
+      <input name="ev_ciudad" required maxlength="40" value="${val("ciudad")}" placeholder="Ciudad" class="campo"></div>
+    <input name="ev_agencia" required maxlength="100" value="${val("agencia")}" placeholder="Oficina / agencia de destino (nombre o dirección)" class="campo">
+    <p class="text-xs text-neutral-400">El costo del envío te lo confirmamos por WhatsApp.</p></div>`;
+}
+// Arma los datos de entrega: filas para la imagen del pedido + un texto corto (Firebase / respaldo)
+function datosEnvio(f) {
+  const t = tipoEnvio(f.envio), ev = {tel: f.ev_tel, zona: f.ev_zona, dir: f.ev_dir, ref: f.ev_ref, emp: f.ev_emp, recibe: f.ev_recibe, ci: f.ev_ci, estado: f.ev_estado, ciudad: f.ev_ciudad, agencia: f.ev_agencia};
+  Object.keys(ev).forEach(k => { if (ev[k] == null) delete ev[k]; else ev[k] = String(ev[k]).trim(); });
+  let filas = [];
+  if (t === "delivery") filas = [["Teléfono", ev.tel], ["Zona", ev.zona], ["Dirección", ev.dir], ["Referencia", ev.ref]];
+  if (t === "nacional") filas = [["Empresa", ev.emp], ["Destino", `${ev.ciudad}, ${ev.estado}`], ["Agencia", ev.agencia], ["Recibe", `${ev.recibe} · C.I. ${ev.ci}`], ["Teléfono", ev.tel]];
+  filas = filas.filter(x => x[1]);
+  return {ev, filas, texto: filas.map(([a, b]) => `${a}: ${b}`).join(" · ")};
+}
+
 // ---------- Pagos ----------
 let comprobante = null, tasaBCV = null;
 let tasaFecha = "";
@@ -1158,13 +1309,13 @@ function textoPedido(f) {
       t += i.cant > 1 ? `    ${i.cant} juegos × ${M(l.precio)} = *${M(sub)}*\n\n` : `    Precio: *${M(sub)}*\n\n`;
     } else {
       piezas += i.cant;
-      t += `*${n+1}. ${l.esLinea ? l.item.nombre : nombreWA(l.item, i.corte, colorDe(i))}*\n    Talla *${i.talla}* · ${i.cant} ${i.cant===1?'unidad':'unidades'}`;
+      t += `*${n+1}. ${l.esLinea ? l.item.nombre : nombreWA(l.item, i.corte, colorDe(i))}*\n` + (l.esPerso ? `    ${C(i.corte).nombre} · ${i.color}\n    💡 ${i.idea}\n` + (i.ref ? `    📎 ${i.ref}\n` : "") : "") + `    Talla *${i.talla}* · ${i.cant} ${i.cant===1?'unidad':'unidades'}`;
       t += i.cant > 1 ? ` × ${M(l.precio)} = *${M(sub)}*\n\n` : ` · *${M(sub)}*\n\n`;
     }
   });
   t += `${sep}\n💰 *TOTAL: ${M(total())}*\n👕 ${piezas} ${piezas===1?'pieza':'piezas'} en total\n${sep}\n\n`;
   t += `*Mis datos*\n👤 ${f.nombre}` + (f.cedula ? `\n🪪 C.I. ${f.cedula}` : "") +
-       `\n🚚 Entrega: ${f.envio}` + (f.direccion ? `\n📍 ${f.direccion}` : "") +
+       `\n🚚 Entrega: ${f.envio}` + (f.filasEnvio || []).map(([a, b]) => `\n▫️ ${a}: ${b}`).join("") +
        `\n💳 Voy a pagar con: ${f.pago}` + (f.nota ? `\n📝 Nota: ${f.nota}` : "");
   t += `\n\n_Pedido #${nro} hecho desde el catálogo_`;
   return t;
@@ -1172,7 +1323,7 @@ function textoPedido(f) {
 // ---------- Pedido como IMAGEN (ticket) ----------
 const API_PEDIDOS = "https://guajiranetwork.ve/catalogo/api/pedido";
 const imgCache = {};
-const cargarImg = src => imgCache[src] ||= new Promise(ok => { const i = new Image(); i.onload = () => ok(i); i.onerror = () => ok(null); i.src = src; });
+const cargarImg = src => imgCache[src] ||= new Promise(ok => { const i = new Image(); if (/^https:\/\/guajiranetwork\.ve\//.test(src)) i.crossOrigin = "anonymous"; i.onload = () => ok(i); i.onerror = () => ok(null); i.src = src; });
 function rr(ctx, x, y, w, h, r) { ctx.beginPath(); ctx.roundRect ? ctx.roundRect(x, y, w, h, r) : ctx.rect(x, y, w, h); }
 function cubrir(ctx, im, x, y, w, h, r = 24) {
   ctx.save(); rr(ctx, x, y, w, h, r); ctx.clip(); ctx.fillStyle = "#fff"; ctx.fillRect(x, y, w, h);
@@ -1190,7 +1341,7 @@ async function dibujarTicket(f, nro, verif) {
   // Alto según el contenido
   let H = 330;
   carrito.forEach(i => { H += i.tipo === "c" ? 160 + Math.ceil(COLECCIONES.find(c => c.id === i.id).prendas.length / 3) * FILA + 110 : 250; });
-  const datos = [["Nombre", f.nombre], ["Cédula", f.cedula], ["Entrega", f.envio], ["Dirección", f.direccion], ["Pago", f.pago], ["Monto", textoPago(f, total())], ["Referencia", f.referencia || "Pendiente por pagar"], ["Nota", f.nota]].filter(x => x[1]);
+  const datos = [["Nombre", f.nombre], ["Cédula", f.cedula], ["Entrega", f.envio], ...(f.filasEnvio || [["Dirección", f.direccion]]), ["Pago", f.pago], ["Monto", textoPago(f, total())], ["Referencia", f.referencia || "Pendiente por pagar"], ["Nota", f.nota]].filter(x => x[1]);
   H += 260 + 100 + datos.length * 64 + 120;
   const comp = comprobante ? await cargarImg(URL.createObjectURL(comprobante)) : null;
   const compW = W - PAD*2, compH = comp ? Math.min(1100, comp.height * compW / comp.width) : 0;
@@ -1240,7 +1391,8 @@ async function dibujarTicket(f, nro, verif) {
       ctx.fillStyle = "#fff"; ctx.font = F1(52); ctx.fillText(recortar(ctx, dn.toUpperCase(), wmax), x, y + 58);
       ctx.fillStyle = "#fff"; ctx.font = F2(26, 800); const tx = (l.esLinea ? p.linea : k.nombre).toUpperCase(), tw = ctx.measureText(tx).width + 36;
       rr(ctx, x, y + 80, tw, 46, 23); ctx.fill(); ctx.fillStyle = "#000"; ctx.fillText(tx, x + 18, y + 113);
-      ctx.fillStyle = "#bbb"; ctx.font = F2(30); ctx.fillText(l.esLinea ? `Talla ${i.talla}` : `${colorDe(i)} · Talla ${i.talla}`, x + tw + 18, y + 113);
+      ctx.fillStyle = "#bbb"; ctx.font = F2(30); ctx.fillText(recortar(ctx, l.esPerso ? `${k.nombre} · ${i.color} · ${i.talla}` : l.esLinea ? `Talla ${i.talla}` : `${colorDe(i)} · Talla ${i.talla}`, W - PAD - x - tw - 18), x + tw + 18, y + 113);
+      if (l.esPerso) { ctx.fillStyle = "#999"; ctx.font = F2(24); ctx.fillText(recortar(ctx, "Idea: " + i.idea, wmax), x, y + 152); }
       ctx.fillStyle = "#888"; ctx.font = F2(30); ctx.fillText(`${i.cant} × ${M(l.precio)}`, x, y + 182);
       ctx.fillStyle = "#fff"; ctx.font = F2(44, 900); ctx.textAlign = "right"; ctx.fillText(M(sub), W - PAD, y + 184); ctx.textAlign = "left";
       y += 250;
@@ -1277,7 +1429,7 @@ async function dibujarPreview(nro, piezas, nombre) {
   const W = 1200, H = 630, cv = document.createElement("canvas"); cv.width = W; cv.height = H; const ctx = cv.getContext("2d");
   ctx.fillStyle = "#070707"; ctx.fillRect(0, 0, W, H);
   const fotos = [];
-  carrito.forEach(i => { if (i.tipo === "c") COLECCIONES.find(c => c.id === i.id).prendas.forEach(id => fotos.push(P(id))); else fotos.push(i.tipo === "l" ? LIN(i.id) : P(i.id)); });
+  carrito.forEach(i => { if (i.tipo === "c") COLECCIONES.find(c => c.id === i.id).prendas.forEach(id => fotos.push(P(id))); else fotos.push(i.tipo === "x" ? perso(i) : i.tipo === "l" ? LIN(i.id) : P(i.id)); });
   const fs = [...new Set(fotos)].slice(0, 4), n = fs.length, s = n === 1 ? 510 : 250;
   for (let j = 0; j < n; j++) cubrir(ctx, await cargarImg(fs[j].fotos[1] || fs[j].fotos[0]), 60 + (n === 1 ? 0 : (j % 2) * 260), 60 + (n === 1 ? 0 : Math.floor(j / 2) * 260), s, s, 28);
   const x = 640;
@@ -1344,11 +1496,12 @@ const telTienda = () => { const n = String(TIENDA.whatsapp); return n.startsWith
 async function enviar(e) {
   e.preventDefault();
   const f = Object.fromEntries(new FormData(e.target));
-  localStorage.setItem("vd_cliente", JSON.stringify({...JSON.parse(localStorage.getItem("vd_cliente")||"{}"), nombre:f.nombre, cedula:f.cedula, envio:f.envio, direccion:f.direccion, pago:f.pago}));
+  const de = datosEnvio(f); f.filasEnvio = de.filas; f.direccion = de.texto;
+  localStorage.setItem("vd_cliente", JSON.stringify({...JSON.parse(localStorage.getItem("vd_cliente")||"{}"), nombre:f.nombre, cedula:f.cedula, envio:f.envio, ev:{...(JSON.parse(localStorage.getItem("vd_cliente")||"{}").ev || {}), ...de.ev}, pago:f.pago}));
   if (!f.pago) { sacudir($$('[name="pago"] + div')); return toast("Elige el método de pago"); }
   const btn = e.target.querySelector("button[type=submit], button:not([type])"); btn.disabled = true; btn.classList.add("generando"); btn.innerHTML = "Creando la imagen de tu pedido…";
   const nro = Date.now().toString(36).slice(-5).toUpperCase();
-  const items = carrito.map(i => ({tipo:i.tipo, id:i.id, corte:i.corte || "oversize", cortes: i.tipo === "c" ? cortesDe(i) : undefined, color: i.tipo === "p" ? colorDe(i) : undefined, colores: i.tipo === "c" ? coloresDe(i) : undefined, talla:i.talla, tallas:i.tallas, cant:i.cant}));
+  const items = carrito.map(i => ({tipo:i.tipo, id:i.id, corte:i.corte || "oversize", cortes: i.tipo === "c" ? cortesDe(i) : undefined, color: i.tipo === "p" || i.tipo === "x" ? colorDe(i) : undefined, idea: i.tipo === "x" ? i.idea : undefined, ref: i.tipo === "x" ? i.ref : undefined, colores: i.tipo === "c" ? coloresDe(i) : undefined, talla:i.talla, tallas:i.tallas, cant:i.cant}));
   try {
     const {cv, piezas} = await dibujarTicket(f, nro);
     const pv = await dibujarPreview(nro, piezas, f.nombre);
@@ -1511,7 +1664,7 @@ function autoShow() { if (QUIETO) return; clearInterval(sAuto); sAuto = setInter
 
 // ---------- Cintas que reaccionan a la velocidad del scroll ----------
 (() => {
-  const t1 = "NUEVO: VOL. 4 · 5 · 6 · 7 ✦ COLABORACIÓN ✦ NFL ✦ MONOS ✦ SHORTS ✦ CHEMISE ✦ CONJUNTOS ✦ SWEATSHIRTS ✦ ";
+  const t1 = "NUEVO: VOL. 4 · 5 · 6 · 7 ✦ COLABORACIÓN ✦ NFL ✦ SWEATPANTS ✦ SHORTS ✦ CHEMISE ✦ CONJUNTOS ✦ SWEATSHIRTS ✦ ";
   const t2 = "CLOTHING DEPARTEMENT ✦ BASED IN VENEZUELA ✦ CREATING AN INTERNATIONAL MOVEMENT ✦ AL MAYOR ✦ ";
   $("#cinta1").textContent = t1.repeat(6); $("#cinta2").textContent = t2.repeat(6);
   let cintaVisible = true;
