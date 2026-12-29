@@ -44,6 +44,12 @@ service cloud.firestore {
         && request.resource.data.keys().hasOnly(['json', 'actualizado'])
         && request.resource.data.json is string
         && request.resource.data.json.size() > 100 && request.resource.data.json.size() < 900000;
+      // Fotos que sube el panel (una por documento; solo se crean, no se pisan ni se borran)
+      allow create: if doc.matches('foto-.*')
+        && request.resource.data.keys().hasOnly(['data'])
+        && request.resource.data.data is string
+        && request.resource.data.data.size() < 400000
+        && request.resource.data.data.matches('data:image/jpeg;base64,.*');
     }
     // Todo lo demás, cerrado.
     match /{document=**} {

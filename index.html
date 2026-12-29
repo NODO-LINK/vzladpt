@@ -8,7 +8,7 @@
 <meta property="og:title" content="VenezuelaDept · Catálogo">
 <meta property="og:description" content="Vol. 1 disponible. Pide por WhatsApp.">
 <meta name="theme-color" content="#000000">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' https://cdn.tailwindcss.com https://www.gstatic.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data: blob: https://guajiranetwork.ve; connect-src 'self' https://guajiranetwork.ve https://firestore.googleapis.com https://*.googleapis.com; frame-src 'none'; object-src 'none'; base-uri 'self'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' https://cdn.tailwindcss.com https://www.gstatic.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data: blob:; connect-src 'self' https://firestore.googleapis.com https://ve.dolarapi.com https://*.googleapis.com; frame-src 'none'; object-src 'none'; base-uri 'self'; form-action 'none'">
 <meta name="referrer" content="strict-origin-when-cross-origin">
 <link rel="icon" href="assets/icon-192.png">
 <link rel="apple-touch-icon" href="assets/icon-192.png">
@@ -1051,36 +1051,29 @@ function agregarPerso() {
   carrito.push({tipo: "x", id: "perso", corte: k, color: col, talla: t, idea: idea.slice(0, 300), ref, cant: +$("#cant").textContent});
   guardar(true); popBadge(); toast("Agregado al pedido ✓"); cerrar();
 }
-// Fotos de referencia: se suben al servidor apenas se eligen (así WhatsApp abre al instante al enviar)
+// Foto de referencia: no se sube a ningún lado; se achica y sale dibujada en la imagen del pedido
 const SUBIDAS = {};
-async function fotoJPG(file, max = 1400) {
+async function fotoJPG(file, max = 700) {
   const im = await cargarImg(URL.createObjectURL(file)); if (!im) return null;
   const k = Math.min(1, max / Math.max(im.width, im.height)), c = document.createElement("canvas");
   c.width = Math.round(im.width * k); c.height = Math.round(im.height * k); c.getContext("2d").drawImage(im, 0, 0, c.width, c.height);
-  return c.toDataURL("image/jpeg", .82);
+  return c.toDataURL("image/jpeg", .8);
 }
-async function subirRef(file) {
-  try {
-    const imagen = await fotoJPG(file); if (!imagen) return null;
-    const r = await fetch(API_PEDIDOS.replace(/pedido$/, "ref"), {method: "POST", headers: {"Content-Type": "application/json"}, body: JSON.stringify({imagen})});
-    return r.ok ? (await r.json()).url : null;
-  } catch (e) { return null; }
-}
+const subirRef = file => fotoJPG(file).catch(() => null);
 async function elegirFotos(inp, dest, max) {
   const fs = [...inp.files].slice(0, max), box = document.getElementById(dest);
   if (inp.files.length > max) toast(`Máximo ${max} ${max === 1 ? "foto" : "fotos"}`);
   const arr = SUBIDAS[dest] = fs.map(() => ({listo: false, url: null}));
-  box.innerHTML = fs.map((f, i) => `<div class="relative aspect-square rounded-xl overflow-hidden bg-white/5"><img src="${URL.createObjectURL(f)}" alt="" class="w-full h-full object-cover"><span data-st="${i}" class="absolute inset-0 grid place-items-center bg-black/60 text-[11px] font-bold">Subiendo…</span></div>`).join("");
+  box.innerHTML = fs.map((f, i) => `<div class="relative aspect-square rounded-xl overflow-hidden bg-white/5"><img src="${URL.createObjectURL(f)}" alt="" class="w-full h-full object-cover"><span data-st="${i}" class="absolute inset-0 grid place-items-center bg-black/60 text-[11px] font-bold">Cargando…</span></div>`).join("");
   await Promise.all(fs.map(async (f, i) => {
     const url = await subirRef(f); arr[i] = {listo: true, url};
     const st = SUBIDAS[dest] === arr && box.querySelector(`[data-st="${i}"]`); if (!st) return;
-    st.textContent = url ? "✓" : "No se subió";
+    st.textContent = url ? "✓" : "No se pudo abrir";
     st.className = url ? "absolute top-1 right-1 w-6 h-6 rounded-full bg-white text-black grid place-items-center text-xs font-black" : "absolute inset-0 grid place-items-center bg-black/75 text-[10px] font-bold text-center p-1";
   }));
 }
 const fotosListas = dest => (SUBIDAS[dest] || []).every(x => x.listo);
 const fotosURL = dest => (SUBIDAS[dest] || []).map(x => x.url).filter(Boolean);
-const fotosFallidas = dest => (SUBIDAS[dest] || []).filter(x => x.listo && !x.url).length;
 
 // ---------- Al mayor ----------
 function verMayor(tipo) {
@@ -1108,11 +1101,9 @@ function verMayor(tipo) {
       <input name="ciudad" value="${esc(d.ciudad)}" placeholder="Ciudad" class="campo">
       <div class="rounded-2xl border border-white/10 bg-white/[.03] p-4">
         <p class="cond text-2xl font-black">Cuéntanos tu idea</p>
-        <p class="text-xs text-neutral-400 mt-1 mb-3">Describe el diseño y sube fotos de referencia: tu logo, un boceto o ejemplos que te gusten.</p>
+        <p class="text-xs text-neutral-400 mt-1 mb-3">Describe el diseño que quieres.</p>
         <textarea name="nota" rows="4" maxlength="800" placeholder="Ej.: logo en el pecho, frase en la espalda, colores de la promo, presupuesto…" class="campo"></textarea>
-        <label class="block text-sm border border-dashed border-white/25 rounded-2xl p-3 mt-3 cursor-pointer"><span class="font-bold">Fotos de referencia</span> <span class="text-neutral-400">(hasta 4)</span>
-          <input type="file" accept="image/*" multiple class="block mt-2 text-xs w-full" onchange="elegirFotos(this, 'mayFotos', 4)"></label>
-        <div id="mayFotos" class="grid grid-cols-4 gap-2 mt-2"></div>
+        <p class="text-xs text-neutral-400 mt-3">¿Tienes logo, boceto o ejemplos? Envíalos en el chat de WhatsApp junto con esta cotización.</p>
       </div>
       <button class="btn brilla w-full bg-white text-black rounded-2xl py-4 font-black flex items-center justify-center gap-2">${icoWA} Pedir cotización por WhatsApp</button>
     </form>`);
@@ -1132,8 +1123,6 @@ function enviarMayor(e) {
   e.preventDefault();
   const fd = new FormData(e.target), f = Object.fromEntries(fd), prendas = fd.getAll("prendas");
   if (!prendas.length) return toast("Marca al menos una prenda");
-  if (!fotosListas("mayFotos")) return toast("Espera, se están subiendo tus fotos…");
-  const refs = fotosURL("mayFotos"), fallas = fotosFallidas("mayFotos");
   localStorage.setItem("vd_cliente", JSON.stringify({...JSON.parse(localStorage.getItem("vd_cliente")||"{}"), nombre:f.nombre, ciudad:f.ciudad}));
   const fecha = f.fecha ? new Date(f.fecha+"T12:00").toLocaleDateString("es-VE") : "";
   const t = `Hola *${TIENDA.nombre}* 👋\nQuiero una *cotización al mayor*:\n\n` +
@@ -1141,8 +1130,7 @@ function enviarMayor(e) {
     (f.tallas ? `\n📏 *Tallas:* ${f.tallas}` : "") + (f.colores ? `\n🎨 *Colores:* ${f.colores}` : "") + (fecha ? `\n📅 *Lo necesito para:* ${fecha}` : "") +
     `\n\n${sep}\n*Mis datos*\n👤 ${f.nombre}` + (f.empresa ? `\n🏢 ${f.empresa}` : "") + (f.ciudad ? `\n📍 ${f.ciudad}` : "") +
     (f.nota ? `\n\n📝 *Mi idea:* ${f.nota}` : "") +
-    (refs.length ? `\n\n📎 *Fotos de referencia:*\n${refs.join("\n")}` : "") +
-    (fallas || !refs.length ? `\n\n_Te envío el logo/diseño por aquí._` : "");
+    `\n\n_Te envío el logo/diseño por aquí._`;
   abrirWA(t);
 }
 
@@ -1253,9 +1241,9 @@ function datosEnvio(f) {
 // ---------- Pagos ----------
 let comprobante = null, tasaBCV = null;
 let tasaFecha = "";
-// La tasa la consulta el servidor una vez al día (cron) y la deja en datos/tasa.json
-fetch("https://guajiranetwork.ve/catalogo/datos/tasa.json?d=" + new Date().toISOString().slice(0, 10)).then(r => r.json())
-  .then(j => { tasaBCV = +j.tasa || null; tasaFecha = j.fecha ? j.fecha.split("-").reverse().slice(0, 2).join("/") : ""; pintarCarrito(); }).catch(() => {});
+// Tasa oficial BCV desde una API pública (ve.dolarapi.com)
+fetch("https://ve.dolarapi.com/v1/dolares/oficial").then(r => r.json())
+  .then(j => { tasaBCV = +j.promedio || null; tasaFecha = j.fechaActualizacion ? j.fechaActualizacion.slice(0, 10).split("-").reverse().slice(0, 2).join("/") : ""; pintarCarrito(); }).catch(() => {});
 const enBs = n => tasaBCV ? bs(n * tasaBCV) : "";
 const bs = n => "Bs " + (Math.round(n * 100) / 100).toLocaleString("es-VE", {minimumFractionDigits:2, maximumFractionDigits:2});
 const metodo = idONombre => TIENDA.metodos.find(m => m.id === idONombre || m.nombre === idONombre);
@@ -1312,7 +1300,7 @@ function textoPedido(f) {
       t += i.cant > 1 ? `    ${i.cant} juegos × ${M(l.precio)} = *${M(sub)}*\n\n` : `    Precio: *${M(sub)}*\n\n`;
     } else {
       piezas += i.cant;
-      t += `*${n+1}. ${l.esLinea ? l.item.nombre : nombreWA(l.item, i.corte, colorDe(i))}*\n` + (l.esPerso ? `    ${C(i.corte).nombre} · ${i.color}\n    💡 ${i.idea}\n` + (i.ref ? `    📎 ${i.ref}\n` : "") : "") + `    Talla *${i.talla}* · ${i.cant} ${i.cant===1?'unidad':'unidades'}`;
+      t += `*${n+1}. ${l.esLinea ? l.item.nombre : nombreWA(l.item, i.corte, colorDe(i))}*\n` + (l.esPerso ? `    ${C(i.corte).nombre} · ${i.color}\n    💡 ${i.idea}\n` + (i.ref ? `    📎 Foto de referencia en la imagen del pedido\n` : "") : "") + `    Talla *${i.talla}* · ${i.cant} ${i.cant===1?'unidad':'unidades'}`;
       t += i.cant > 1 ? ` × ${M(l.precio)} = *${M(sub)}*\n\n` : ` · *${M(sub)}*\n\n`;
     }
   });
@@ -1324,9 +1312,8 @@ function textoPedido(f) {
   return t;
 }
 // ---------- Pedido como IMAGEN (ticket) ----------
-const API_PEDIDOS = "https://guajiranetwork.ve/catalogo/api/pedido";
 const imgCache = {};
-const cargarImg = src => imgCache[src] ||= new Promise(ok => { const i = new Image(); if (/^https:\/\/guajiranetwork\.ve\//.test(src)) i.crossOrigin = "anonymous"; i.onload = () => ok(i); i.onerror = () => ok(null); i.src = src; });
+const cargarImg = src => imgCache[src] ||= new Promise(ok => { const i = new Image(); i.onload = () => ok(i); i.onerror = () => ok(null); i.src = src; });
 function rr(ctx, x, y, w, h, r) { ctx.beginPath(); ctx.roundRect ? ctx.roundRect(x, y, w, h, r) : ctx.rect(x, y, w, h); }
 function cubrir(ctx, im, x, y, w, h, r = 24) {
   ctx.save(); rr(ctx, x, y, w, h, r); ctx.clip(); ctx.fillStyle = "#fff"; ctx.fillRect(x, y, w, h);
@@ -1427,24 +1414,6 @@ async function dibujarTicket(f, nro, verif) {
   ctx.fillStyle = "#666"; ctx.font = F2(24); ctx.textAlign = "center"; ctx.fillText(verif ? `✓ Total verificado por el catálogo · código ${verif}` : "VenezuelaDept · Clothing Departement · Based in Venezuela", W/2, H - 56); ctx.textAlign = "left";
   return {cv, piezas};
 }
-// Vista previa horizontal (la que muestra WhatsApp en el chat)
-async function dibujarPreview(nro, piezas, nombre) {
-  const W = 1200, H = 630, cv = document.createElement("canvas"); cv.width = W; cv.height = H; const ctx = cv.getContext("2d");
-  ctx.fillStyle = "#070707"; ctx.fillRect(0, 0, W, H);
-  const fotos = [];
-  carrito.forEach(i => { if (i.tipo === "c") COLECCIONES.find(c => c.id === i.id).prendas.forEach(id => fotos.push(P(id))); else fotos.push(i.tipo === "x" ? perso(i) : i.tipo === "l" ? LIN(i.id) : P(i.id)); });
-  const fs = [...new Set(fotos)].slice(0, 4), n = fs.length, s = n === 1 ? 510 : 250;
-  for (let j = 0; j < n; j++) cubrir(ctx, await cargarImg(fs[j].fotos[1] || fs[j].fotos[0]), 60 + (n === 1 ? 0 : (j % 2) * 260), 60 + (n === 1 ? 0 : Math.floor(j / 2) * 260), s, s, 28);
-  const x = 640;
-  ctx.fillStyle = "#888"; ctx.font = F2(26, 700); ctx.fillText("PEDIDO", x, 130);
-  ctx.fillStyle = "#fff"; ctx.font = F1(76); ctx.fillText("#" + nro, x, 210);
-  ctx.font = F1(130); ctx.fillText(M(total()), x, 370);
-  ctx.fillStyle = "#aaa"; ctx.font = F2(34); ctx.fillText(`${piezas} ${piezas === 1 ? "pieza" : "piezas"}`, x, 430);
-  ctx.fillStyle = "#fff"; ctx.font = F2(34, 700); ctx.fillText(recortar(ctx, nombre, W - x - 60), x, 490);
-  ctx.fillStyle = "#666"; ctx.font = F1(34); ctx.fillText("VENEZUELADEPT", x, 570);
-  return cv;
-}
-
 function verReportePago() {
   const d = JSON.parse(localStorage.getItem("vd_cliente") || "{}"); comprobante = null;
   abrirModal(`${cabecera("Reportar pago")}
@@ -1485,12 +1454,7 @@ async function enviarPago(e) {
   const blob = await new Promise(ok => cv.toBlob(ok, "image/jpeg", .9));
   localStorage.setItem("vd_cliente", JSON.stringify({...JSON.parse(localStorage.getItem("vd_cliente")||"{}"), nombre:f.nombre}));
   window.registrarPago?.({pedido: f.pedido || "", nombre: f.nombre, metodo: f.pago, monto: f.monto, referencia: f.referencia, fecha: f.fecha || ""});
-  let url = null;
-  try {
-    const r = await fetch(API_PEDIDOS.replace(/pedido$/, "pago"), {method:"POST", headers:{"Content-Type":"application/json"},
-      body: JSON.stringify({imagen: cv.toDataURL("image/jpeg", .86), w: cv.width, h: cv.height, pedido: f.pedido || "", nombre: f.nombre, metodo: f.pago, monto: f.monto, referencia: f.referencia})});
-    if (r.ok) url = (await r.json()).url;
-  } catch (er) {}
+  const url = null;
   pedidoListo = {nro: "PAGO-" + (f.pedido || Date.now().toString(36).slice(-4)).toUpperCase(), url, blob, f, piezas: 0, ticket: URL.createObjectURL(blob), esPago: true};
   verPedidoListo();
 }
@@ -1507,14 +1471,7 @@ async function enviar(e) {
   const items = carrito.map(i => ({tipo:i.tipo, id:i.id, corte:i.corte || "oversize", cortes: i.tipo === "c" ? cortesDe(i) : undefined, color: i.tipo === "p" || i.tipo === "x" ? colorDe(i) : undefined, idea: i.tipo === "x" ? i.idea : undefined, ref: i.tipo === "x" ? i.ref : undefined, colores: i.tipo === "c" ? coloresDe(i) : undefined, talla:i.talla, tallas:i.tallas, cant:i.cant}));
   try {
     const {cv, piezas} = await dibujarTicket(f, nro);
-    const pv = await dibujarPreview(nro, piezas, f.nombre);
-    const ticket = cv.toDataURL("image/jpeg", .86), preview = pv.toDataURL("image/jpeg", .82);
-    let url = null, totalOk = null;
-    try {
-      const r = await fetch(API_PEDIDOS, {method:"POST", headers:{"Content-Type":"application/json"},
-        body: JSON.stringify({nro, ticket, preview, w:cv.width, h:cv.height, nombre:f.nombre, items})});
-      if (r.ok) { const j = await r.json(); url = j.url; totalOk = j.total; }
-    } catch (er) {}
+    const url = null, totalOk = null;
     const blob = await new Promise(ok => cv.toBlob(ok, "image/jpeg", .86));
     pedidoListo = {nro, url, blob, f, piezas, ticket: URL.createObjectURL(blob), totalOk};
     window.registrarPedido?.({nro, url: url || "", f, piezas, total: totalOk ?? total(), items});
@@ -2009,6 +1966,29 @@ let rz; addEventListener("resize", () => { clearTimeout(rz); rz = setTimeout(() 
 // ---------- Catálogo editable desde el panel (Firestore catalogo/datos) ----------
 // Si Firebase no responde a tiempo, se usa el catálogo que viene escrito arriba.
 const CATALOGO_URL = "https://firestore.googleapis.com/v1/projects/venezuela-dept/databases/(default)/documents/catalogo/datos?key=AIzaSyBkZsoiG9HCeYBKWurkcTrS7OqWIgR3UCA";
+// Fotos subidas desde el panel ("fs:foto-xxx"): se leen de Firestore y quedan guardadas en el teléfono.
+async function fotoFirebase(u) {
+  const url = CATALOGO_URL.replace("/datos?", "/" + u.slice(3) + "?");
+  try {
+    const cache = await window.caches?.open("vd-fotos").catch(() => null);
+    let r = await cache?.match(url);
+    if (!r) {
+      const ctl = new AbortController(), t = setTimeout(() => ctl.abort(), 8000);
+      r = await fetch(url, {signal: ctl.signal}); clearTimeout(t);
+      if (!r.ok) return "";
+      cache?.put(url, r.clone()).catch(() => {});
+    }
+    return (await r.json()).fields.data.stringValue;
+  } catch (e) { return ""; }
+}
+async function resolverFotos(d) {
+  const vistas = {}, ver = u => u?.startsWith("fs:") ? (vistas[u] ||= fotoFirebase(u)) : u;
+  await Promise.all([
+    ...[...(d.prendas || []), ...(d.lineas || [])].map(async x => { x.fotos = await Promise.all((x.fotos || []).map(ver)); }),
+    ...(d.colecciones || []).map(async c => { c.foto = await ver(c.foto); })
+  ]);
+  return d;
+}
 function aplicarCatalogo(d) {
   (d.cortes || []).forEach(c => { const k = CORTES.find(x => x.id === c.id); if (k) Object.assign(k, {nombre: c.nombre || k.nombre, precio: +c.precio, mayor: c.mayor === "" || c.mayor == null ? null : +c.mayor}); });
   TIENDA.precioMayor = CORTES[0].mayor ?? TIENDA.precioMayor;
@@ -2036,7 +2016,7 @@ function aplicarCatalogo(d) {
     const ctl = new AbortController(), t = setTimeout(() => ctl.abort(), 3500);
     const r = await fetch(CATALOGO_URL, {signal: ctl.signal, cache: "no-store"}); clearTimeout(t);
     if (!r.ok) throw new Error("firebase " + r.status);
-    aplicarCatalogo(JSON.parse((await r.json()).fields.json.stringValue));
+    aplicarCatalogo(await resolverFotos(JSON.parse((await r.json()).fields.json.stringValue)));
   } catch (e) {
     console.warn("Catálogo del panel no disponible; uso la copia del sitio.", e.message);
     try { aplicarCatalogo(await (await fetch("datos/catalogo.json", {cache: "no-cache"})).json()); } catch (e2) { /* queda el catálogo escrito en la página */ }

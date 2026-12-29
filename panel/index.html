@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="robots" content="noindex,nofollow">
 <meta name="theme-color" content="#000000">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' https://cdn.tailwindcss.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data: blob: https://guajiranetwork.ve; connect-src 'self' https://guajiranetwork.ve https://firestore.googleapis.com">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' https://cdn.tailwindcss.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data: blob:; connect-src 'self' https://firestore.googleapis.com">
 <title>Panel · VenezuelaDept</title>
 <link rel="icon" href="../assets/icon-192.png">
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -73,11 +73,13 @@
 
 <script>
 const DOC = "https://firestore.googleapis.com/v1/projects/venezuela-dept/databases/(default)/documents/catalogo/datos?key=AIzaSyBkZsoiG9HCeYBKWurkcTrS7OqWIgR3UCA";
-const API_FOTO = "https://guajiranetwork.ve/catalogo/api/foto";
+// Las fotos subidas desde el panel viven en Firestore: catalogo/foto-xxx -> {data}. En el catálogo se anotan como "fs:foto-xxx".
+const FOTOS = {};
 const TALLAS = ["S", "M", "L", "XL", "XXL"];
 const $ = s => document.querySelector(s);
 const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
-const src = u => !u ? "" : /^https?:/.test(u) ? u : "../" + u;
+const src = u => !u ? "" : u.startsWith("fs:") ? FOTOS[u] || "" : /^https?:/.test(u) ? u : "../" + u;
+const urlFoto = id => DOC.replace("/datos?", "/" + id + "?");
 const slug = s => String(s).normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "").slice(0, 30) || "prenda";
 const nuevoId = (base, lista) => { let id = slug(base), k = 2; while (lista.some(x => x.id === id)) id = slug(base) + "-" + k++; return id; };
 let D = null, tab = "vol", sucio = 0, abiertos = new Set();
@@ -110,6 +112,12 @@ async function cargar() {
   }
   D.colecciones ||= []; D.prendas ||= []; D.lineas ||= []; D.cortes ||= []; D.perso ||= {precio: 24};
   pintar();
+  const ids = [...new Set([...D.prendas, ...D.lineas].flatMap(x => x.fotos || []).concat(D.colecciones.map(c => c.foto)).filter(u => u?.startsWith("fs:")))];
+  if (!ids.length) return;
+  await Promise.all(ids.map(async u => {
+    try { const r = await fetch(urlFoto(u.slice(3))); if (r.ok) FOTOS[u] = (await r.json()).fields.data.stringValue; } catch (e) {}
+  }));
+  pintar();
 }
 
 // ---------- Guardar ----------
@@ -135,15 +143,20 @@ $("#btnGuardar").onclick = async () => {
   b.textContent = "Guardar cambios";
 };
 
-// ---------- Fotos: se achican en el teléfono y se suben al servidor ----------
+// ---------- Fotos: se achican en el teléfono y se guardan en Firebase ----------
 function comprimir(file) {
   return new Promise((ok, mal) => {
     const img = new Image(), u = URL.createObjectURL(file);
     img.onload = () => {
-      const k = Math.min(1, 1400 / Math.max(img.width, img.height)), c = document.createElement("canvas");
-      c.width = Math.round(img.width * k); c.height = Math.round(img.height * k);
-      const x = c.getContext("2d"); x.fillStyle = "#fff"; x.fillRect(0, 0, c.width, c.height); x.drawImage(img, 0, 0, c.width, c.height);
-      URL.revokeObjectURL(u); ok(c.toDataURL("image/jpeg", .82));
+      let lado = 1200, cal = .82, d;
+      do {
+        const k = Math.min(1, lado / Math.max(img.width, img.height)), c = document.createElement("canvas");
+        c.width = Math.round(img.width * k); c.height = Math.round(img.height * k);
+        const x = c.getContext("2d"); x.fillStyle = "#fff"; x.fillRect(0, 0, c.width, c.height); x.drawImage(img, 0, 0, c.width, c.height);
+        d = c.toDataURL("image/jpeg", cal);
+        lado -= 150; cal = Math.max(.65, cal - .05);
+      } while (d.length > 220000 && lado >= 450);
+      URL.revokeObjectURL(u); ok(d);
     };
     img.onerror = () => mal(new Error("la imagen no se pudo abrir"));
     img.src = u;
@@ -156,10 +169,11 @@ async function subirFoto(nombre, caja) {
   const f = await elegirFoto(); if (!f) return null;
   caja?.classList.add("sube");
   try {
-    const r = await fetch(API_FOTO, {method: "POST", headers: {"Content-Type": "application/json"}, body: JSON.stringify({imagen: await comprimir(f), nombre: slug(nombre)})});
-    const j = await r.json().catch(() => ({}));
-    if (!r.ok || !j.url) throw new Error(j.error || r.status);
-    return j.url;
+    const data = await comprimir(f), id = `foto-${slug(nombre)}-${Date.now().toString(36)}`;
+    const r = await fetch(urlFoto(id), {method: "PATCH", headers: {"Content-Type": "application/json"}, body: JSON.stringify({fields: {data: {stringValue: data}}})});
+    if (!r.ok) throw new Error(r.status === 403 ? "faltan publicar las reglas de Firebase" : "Firebase " + r.status);
+    FOTOS["fs:" + id] = data;
+    return "fs:" + id;
   } catch (e) { aviso("No se pudo subir la foto (" + e.message + ")"); return null; }
   finally { caja?.classList.remove("sube"); }
 }
