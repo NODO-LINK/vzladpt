@@ -42,3 +42,27 @@ dialog::backdrop{background:rgba(0,0,0,.75)}
 #toast.ver{opacity:1}
 .encat #vApp{display:flex;flex-direction:column;height:100vh;height:100dvh}.encat #nav{position:static}#cat{flex:1;width:100%;border:0;min-height:0}
 #buscar{margin-bottom:.6rem}
+/* tablero */
+h3{margin:0 0 .8rem;font-size:.9rem;color:#bbb;font-weight:700}
+.kpis{display:grid;grid-template-columns:1fr 1fr;gap:.6rem;margin:.8rem 0}
+.kpi b{display:block;font-size:1.7rem;margin:.15rem 0}.kpi small{font-size:.72rem}
+.tablero{display:grid;gap:.6rem}.tablero>section{min-width:0}
+.graf text{fill:#999;font-size:11px;text-anchor:middle}.graf text.val{fill:#f2f2f2;font-weight:700}
+.eje{stroke:#333}.toque{fill:transparent}.graf g:hover .toque{fill:#ffffff0d}.graf g{cursor:pointer}
+.barra{fill:#3987e5}.barra.aviso{fill:#fab219}.barra.bien{fill:#0ca30c}.barra.mal{fill:#d03b3b}.pista{fill:#1c1c1c}
+.hb{margin-bottom:.8rem}.hb svg{display:block;margin-top:.3rem}
+.ultimo{padding:.45rem 0;border-bottom:1px solid #1c1c1c}
+details summary{cursor:pointer;margin-top:.5rem;font-size:.8rem}
+@media(min-width:900px){
+  #vApp:not([hidden]){display:block;padding-left:210px}
+  header{margin:0}
+  #nav{top:0;right:auto;width:210px;flex-direction:column;justify-content:flex-start;gap:.3rem;padding:1rem .7rem;border-top:0;border-right:1px solid #222}
+  #nav button{flex:none;display:flex;justify-content:flex-start;align-items:center;gap:.7rem;padding:.75rem .9rem;font-size:.92rem}
+  #nav em{position:static;margin-left:auto}
+  main{padding-bottom:2rem}main.amplio{max-width:1250px}
+  .kpis{grid-template-columns:repeat(4,1fr)}
+  .tablero{grid-template-columns:repeat(3,1fr);align-items:start}.tablero .ancho{grid-column:span 2}
+  .acciones{display:flex;justify-content:flex-end}.acciones button{padding:.6rem 1.1rem}
+  .encat #vApp:not([hidden]){display:flex;padding-left:210px}.encat #nav{position:fixed}
+}
+.graf text.izq{text-anchor:start}.kpi .link{padding-left:0}

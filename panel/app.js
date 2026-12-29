@@ -185,6 +185,7 @@ const ACCIONES = {
   },
   filtrar: (v, f) => { filtro[v] = f; pintar(); },
   grupo: g => ACCIONES.ir(visibles(g)[0]),
+  dia: (d, v) => toast(`${d}: ${M(+v)}`),
   async estado(id, nuevo) { await cambiar("pedidos", id, {estado: nuevo}); toast("Pedido actualizado"); },
   cancelar(id) {
     const p = D.pedidos.find(x => x.id === id);
@@ -334,21 +335,57 @@ function inventarioAgrupado() {
     ${Object.entries(p.v).map(([nombre, l]) => `${nombre ? `<p class="gris var">${esc(nombre)}</p>` : ""}<div class="stock">${l.sort((a, b) => orden(a.talla) - orden(b.talla)).map(x => { const d = x.cant - (ap[x.id] || 0); return `<div class="${d <= 0 ? "rojo" : d <= (x.min ?? MINIMO) ? "ambar" : "verde"}"><small>${esc(x.talla)}</small><b>${d}</b>${ap[x.id] ? `<small class="gris">+${ap[x.id]} apart.</small>` : ""}</div>`; }).join("")}</div>`).join("")}</div>`).join("");
 }
 
+// ---------- Tablero ----------
+// Gráficas en SVG con atributos (la política de seguridad no permite estilos en línea).
+const diasAtras = n => Array.from({length: n}, (_, k) => new Date(Date.now() - (n - 1 - k) * 864e5));
+const cobradosEn = () => D.pedidos.filter(p => p.cobrado > 0 && p.creado?.toDate).map(p => ({...p, dia: hoy(p.creado.toDate())}));
+const sumaCobrado = l => r2(l.reduce((s, p) => s + p.cobrado, 0));
+function columnas(datos) {
+  const max = Math.max(...datos.map(d => d.v), 1), ancho = 100 / datos.length, iMax = datos.findIndex(d => d.v === max), ALTO = 150, BASE = 172;
+  return `<svg class="graf" width="100%" height="192" role="img" aria-label="Ventas por día">
+    <line class="eje" x1="0" x2="100%" y1="${BASE}" y2="${BASE}"/>
+    ${datos.map((d, k) => { const h = d.v ? Math.max(4, d.v / max * ALTO) : 0, x = k * ancho; return `<g data-a="dia" data-id="${esc(d.larga)}" data-x="${d.v}"><title>${esc(d.larga)}: ${M(d.v)}</title>
+      <rect class="toque" x="${x}%" y="0" width="${ancho}%" height="${BASE}"/>
+      ${h ? `<rect class="barra" x="${x + ancho * .18}%" y="${BASE - h}" width="${ancho * .64}%" height="${h}" rx="4"/><rect class="barra" x="${x + ancho * .18}%" y="${BASE - Math.min(4, h)}" width="${ancho * .64}%" height="${Math.min(4, h)}"/>` : ""}
+      ${d.v && (k === iMax || k === datos.length - 1) ? `<text class="val${k === 0 ? " izq" : ""}" x="${k === 0 ? 0 : x + ancho / 2}%" y="${BASE - h - 6}">${M(d.v)}</text>` : ""}
+      ${(datos.length - 1 - k) % 2 === 0 ? `<text x="${x + ancho / 2}%" y="188">${esc(d.corta)}</text>` : ""}</g>`; }).join("")}</svg>`;
+}
+const barras = (filas, vacio) => filas.length ? filas.map(([nombre, v, texto, clase = ""]) => { const max = Math.max(...filas.map(f => f[1]), 1); return `<div class="hb"><div class="fila entre"><span>${esc(nombre)}</span><b>${esc(texto ?? v)}</b></div>
+  <svg width="100%" height="8" aria-hidden="true"><rect class="pista" width="100%" height="8" rx="4"/>${v > 0 ? `<rect class="barra ${clase}" width="${Math.max(2, v / max * 100)}%" height="8" rx="4"/>` : ""}</svg></div>`; }).join("") : `<p class="gris">${vacio}</p>`;
+const panelT = (titulo, cuerpo, clase = "") => `<section class="tarjeta ${clase}"><h3>${titulo}</h3>${cuerpo}</section>`;
+
+function tablero() {
+  const cob = cobradosEn(), dHoy = hoy(), esteMes = dHoy.slice(0, 7), dia = +dHoy.slice(8);
+  const delMes = cob.filter(p => p.dia.startsWith(esteMes));
+  const ant = new Date(Date.UTC(+esteMes.slice(0, 4), +esteMes.slice(5) - 2, 1)).toISOString().slice(0, 7);
+  const antes = sumaCobrado(cob.filter(p => p.dia.startsWith(ant) && +p.dia.slice(8) <= dia)), mesV = sumaCobrado(delMes);
+  const cambio = antes ? Math.round((mesV - antes) / antes * 100) : null;
+  const kpi = (t, v, nota = "", clase = "") => `<div class="tarjeta kpi"><span class="gris">${t}</span><b>${v}</b><small class="${clase || "gris"}">${nota}</small></div>`;
+  const serie = diasAtras(14).map(d => ({v: sumaCobrado(cob.filter(p => p.dia === hoy(d))), corta: String(+hoy(d).slice(8)),
+    larga: d.toLocaleDateString("es-VE", {weekday: "short", day: "numeric", month: "short", timeZone: "America/Caracas"})}));
+  const n = f => D.pedidos.filter(p => enFiltro(p, f)).length;
+  const top = {}; delMes.forEach(p => (p.descontados || []).forEach(x => (top[x.prod] ||= [x.nombre, 0])[1] += x.cant));
+  const tareas = [[D.pagos.filter(g => g.estado === "por verificar").length, "pagos por revisar", "pagos", "por verificar"], [n("nuevo"), "pedidos por cobrar", "pedidos", "nuevo"],
+    [n("preparar"), "pedidos por entregar", "pedidos", "preparar"], [porAgotarse().length, "tallas por agotarse", "inventario", ""]].filter(t => t[0]);
+  return `<div class="acciones">${btn("+ Venta en tienda", "venta", "", "", "pri")}${btn("Entrada o salida", "movimiento")}${admin() ? btn("Compra", "compra") + btn("Gasto", "asientoManual", "gasto") : ""}</div>
+  <div class="kpis">
+    ${kpi("Vendido hoy", M(sumaCobrado(cob.filter(p => p.dia === dHoy))), (c => `${c} ${c === 1 ? "venta" : "ventas"}`)(cob.filter(p => p.dia === dHoy).length))}
+    ${kpi("Vendido este mes", M(mesV), cambio === null ? "sin mes anterior para comparar" : `${cambio >= 0 ? "▲" : "▼"} ${Math.abs(cambio)}% vs. mismos días del mes pasado`, cambio === null ? "" : cambio >= 0 ? "verde" : "rojo")}
+    ${kpi("Ventas del mes", delMes.length, `${delMes.reduce((s, p) => s + (p.piezas || 0), 0)} piezas`)}
+    ${kpi("Venta promedio", M(delMes.length ? mesV / delMes.length : 0), "este mes")}
+  </div>
+  <div class="tablero">
+    ${panelT("Ventas · últimos 14 días", columnas(serie) + `<details><summary class="gris">Ver en tabla</summary>${tabla(["Día", "Vendido"], serie.map(d => [esc(d.larga), M(d.v)]))}</details>`, "ancho")}
+    ${panelT("Por hacer", `<div class="lista">${tareas.map(([c, t, v, f]) => `<button class="tarea" data-a="ir" data-id="${v}" data-x="${f}"><b>${c}</b><span>${t}</span><span class="gris">→</span></button>`).join("") || '<p class="gris">Todo al día ✓</p>'}</div>`)}
+    ${panelT("Pedidos por estado", barras(D.pedidos.length ? [["Por cobrar", n("nuevo"), null, "aviso"], ["Por entregar", n("preparar")], ["Entregados", n("entregado"), null, "bien"], ["Cancelados", n("cancelado"), null, "mal"]] : [], "Aún no hay pedidos."))}
+    ${panelT("Más vendidos del mes", barras(Object.values(top).sort((a, b) => b[1] - a[1]).slice(0, 5), "Aún no hay ventas este mes."))}
+    ${panelT("Inventario", `<div class="num"><div><span class="gris">Piezas</span><b>${D.inventario.reduce((s, x) => s + x.cant, 0)}</b></div><div><span class="gris">Tallas por agotarse</span><b>${porAgotarse().filter(x => x.cant > 0).length}</b></div><div><span class="gris">Tallas en cero</span><b>${D.inventario.filter(x => x.cant <= 0).length}</b></div></div>${btn("Ver inventario →", "ir", "inventario", "", "link")}`)}
+    ${panelT("Últimos pedidos", D.pedidos.slice(0, 5).map(p => `<div class="fila entre ultimo"><span>#${esc(p.nro)} · ${esc(p.nombre)}</span><span class="fila"><b>${M(p.total)}</b>${etiqueta(p.estado)}</span></div>`).join("") || '<p class="gris">Aún no hay pedidos.</p>', "ancho")}
+  </div>`;
+}
+
 const VISTAS = {
-  inicio: ["Inicio", () => {
-    const delMes = D.pedidos.filter(p => p.cobrado > 0 && p.creado?.toDate && hoy(p.creado.toDate()).startsWith(hoy().slice(0, 7)));
-    const deHoy = delMes.filter(p => hoy(p.creado.toDate()) === hoy());
-    const total = l => M(l.reduce((s, p) => s + p.cobrado, 0));
-    const tareas = [
-      [D.pagos.filter(g => g.estado === "por verificar").length, "pagos por revisar", "pagos", "por verificar"],
-      [D.pedidos.filter(p => p.estado === "nuevo").length, "pedidos por cobrar", "pedidos", "nuevo"],
-      [D.pedidos.filter(p => enFiltro(p, "preparar")).length, "pedidos por entregar", "pedidos", "preparar"],
-      [porAgotarse().length, "tallas por agotarse", "inventario", ""]
-    ].filter(t => t[0]);
-    return `<div class="num"><div class="tarjeta"><span class="gris">Vendido hoy</span><b>${total(deHoy)}</b></div><div class="tarjeta"><span class="gris">Este mes</span><b>${total(delMes)}</b></div></div>
-    <h2>Por hacer</h2><div class="lista">${tareas.map(([n, t, v, f]) => `<button class="tarea" data-a="ir" data-id="${v}" data-x="${f}"><b>${n}</b><span>${t}</span><span class="gris">→</span></button>`).join("") || '<p class="gris">Todo al día ✓</p>'}</div>
-    <h2>Registrar</h2><div class="acciones">${btn("Venta en tienda", "venta", "", "", "pri")}${btn("Entrada o salida", "movimiento")}${admin() ? btn("Compra", "compra") + btn("Gasto", "asientoManual", "gasto") : ""}</div>`;
-  }],
+  inicio: ["Inicio", tablero],
   catalogo: ["Catálogo", () => "", true],
   pedidos: ["Pedidos", () => `${buscador}${chips("pedidos", PEDIDOS_F, D.pedidos)}<div class="lista">${listado(D.pedidos, filtro.pedidos, p => [p.nro, p.nombre, p.cedula, p.estado]).map(tarjetaPedido).join("") || '<p class="gris">No hay pedidos aquí.</p>'}</div>
     <div class="acciones abajo">${btn("+ Venta en tienda", "venta", "", "", "pri")}</div>`],
@@ -402,6 +439,7 @@ function pintar() {
   if (enCat && !marco.getAttribute("src")) marco.src = "catalogo.html";
   marco.hidden = !enCat; $("#main").hidden = enCat; document.body.classList.toggle("encat", enCat);
   const foco = document.activeElement?.id === "buscar";
+  $("#main").classList.toggle("amplio", vista === "inicio");
   $("#main").innerHTML = VISTAS[vista][1]();
   const b = $("#buscar");
   if (b) { b.value = busca; b.oninput = () => { busca = b.value.toLowerCase(); pintar(); }; if (foco) { b.focus(); b.setSelectionRange(b.value.length, b.value.length); } }
