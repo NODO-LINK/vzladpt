@@ -1,0 +1,407 @@
+import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
+import { getAuth, onAuthStateChanged, signInWithEmailAndPassword, signOut, sendPasswordResetEmail } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
+import { getFirestore, collection, doc, getDoc, setDoc, deleteDoc, query, where, orderBy, limit, onSnapshot, runTransaction, serverTimestamp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
+
+const app = initializeApp({
+  apiKey: "AIzaSyBkZsoiG9HCeYBKWurkcTrS7OqWIgR3UCA", authDomain: "venezuela-dept.firebaseapp.com", projectId: "venezuela-dept",
+  appId: "1:19635534072:web:eb137b28b4cf4278a3e30d"
+});
+const auth = getAuth(app), db = getFirestore(app);
+const DUENOS = ["venezueladept@gmail.com"];          // debe coincidir con firestore.rules
+const TALLAS = ["S", "M", "L", "XL", "XXL"], COLORES = ["Negro", "Blanco", "Beige", "Verde", "Azul marino"];
+const HORAS_APARTADO = 48, MINIMO = 2;
+const METODOS = ["Pago móvil", "Transferencia", "Zelle", "Binance", "Efectivo $", "Efectivo Bs", "Otro"];
+const GASTOS = ["Mercancía", "Estampado", "Envíos", "Publicidad", "Alquiler y servicios", "Sueldos", "Otro"];
+
+const $ = s => document.querySelector(s);
+const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;"}[c]));
+const r2 = n => Math.round((+n || 0) * 100) / 100;
+const M = n => (n < 0 ? "−$" : "$") + Math.abs(r2(n)).toLocaleString("es-VE", {maximumFractionDigits: 2});
+const Bs = n => "Bs " + r2(n).toLocaleString("es-VE", {minimumFractionDigits: 2});
+const hoy = (d = new Date()) => d.toLocaleDateString("en-CA", {timeZone: "America/Caracas"});
+const fecha = t => t?.toDate ? t.toDate().toLocaleString("es-VE", {day: "2-digit", month: "short", hour: "2-digit", minute: "2-digit"}) : "—";
+const numero = v => { const n = Number(String(v ?? "").trim().replace(",", ".")); return Number.isFinite(n) ? n : NaN; };
+const idNuevo = col => doc(collection(db, col)).id;
+
+let yo = null, rol = null, vista = "inicio", subs = [], subCaja = null, tasa = null, mes = hoy().slice(0, 7), busca = "";
+let D = {pedidos: [], pagos: [], inventario: [], movimientos: [], caja: [], compras: [], cierres: [], usuarios: []};
+let CAT = {prendas: [], lineas: [], colecciones: [], cortes: []};
+const admin = () => rol === "admin";
+
+function toast(m) { const t = $("#toast"); t.textContent = m; t.classList.add("ver"); clearTimeout(toast.t); toast.t = setTimeout(() => t.classList.remove("ver"), 3500); }
+const mensaje = e => e?.code === "permission-denied" ? "Sin permiso. Revisa las reglas de Firebase y tu usuario." : e?.message || String(e);
+
+// ---------- Catálogo y SKU ----------
+async function cargarCatalogo() {
+  try { const s = await getDoc(doc(db, "catalogo", "datos")); if (s.exists()) CAT = JSON.parse(s.data().json); }
+  catch (e) { toast("No se pudo leer el catálogo: " + mensaje(e)); }
+}
+const productos = () => [
+  ...(CAT.prendas || []).map(p => ({id: p.id, nombre: p.nombre, grupo: CAT.colecciones.find(c => c.id === p.col)?.nombre || "", linea: false})),
+  ...(CAT.lineas || []).map(p => ({id: p.id, nombre: p.nombre, grupo: p.linea, linea: true}))
+];
+const nombreProd = id => productos().find(p => p.id === id)?.nombre || id;
+const nombreCorte = c => c === "linea" ? "" : CAT.cortes?.find(x => x.id === c)?.nombre || c;
+const colorBase = n => /negra$/i.test(n) ? "Negro" : /beige$/i.test(n) ? "Beige" : /verde$/i.test(n) ? "Verde" : /azul$/i.test(n) ? "Azul marino" : "Blanco";
+const normColor = c => /^azul/i.test(c || "") ? "Azul marino" : String(c || "").trim();
+const limpio = s => String(s).replace(/[\/|]/g, "-").trim();
+const skuDe = (prod, corte, color, talla) => [prod, corte, color, talla].map(limpio).join("|");
+const variante = x => [nombreCorte(x.corte), x.color === "único" ? "" : x.color, x.talla].filter(Boolean).join(" · ");
+
+// Convierte los artículos de un pedido en piezas de inventario. La prenda personalizada no descuenta (se hace por encargo).
+function piezas(items = []) {
+  const out = {};
+  const sumar = (prod, corte, color, talla, cant) => {
+    if (!prod || !talla || !(cant > 0)) return;
+    const k = skuDe(prod, corte, color, talla);
+    out[k] ||= {sku: k, prod, nombre: nombreProd(prod), corte, color, talla, cant: 0};
+    out[k].cant += cant;
+  };
+  for (const i of items) {
+    const n = Math.max(1, Math.min(10000, Math.floor(+i.cant || 1)));
+    if (i.tipo === "p") sumar(i.id, i.corte || "oversize", normColor(i.color) || colorBase(nombreProd(i.id)), i.talla, n);
+    else if (i.tipo === "l") sumar(i.id, "linea", "único", i.talla, n);
+    else if (i.tipo === "c") (CAT.prendas || []).filter(p => p.col === i.id && !p.oculto && (p.fotos || []).length)
+      .forEach((p, k) => sumar(p.id, i.cortes?.[k] || i.corte || "oversize", normColor(i.colores?.[k]) || colorBase(p.nombre), i.tallas?.[k], n));
+  }
+  return Object.values(out);
+}
+const vence = p => (p.creado?.toMillis?.() || Date.now()) + HORAS_APARTADO * 3600e3;
+function apartados() {
+  const a = {};
+  D.pedidos.filter(p => p.estado === "nuevo" && vence(p) > Date.now()).forEach(p => piezas(p.items).forEach(x => a[x.sku] = (a[x.sku] || 0) + x.cant));
+  return a;
+}
+const existencias = () => Object.fromEntries(D.inventario.map(x => [x.id, x]));
+const faltantes = lista => { const inv = existencias(); return lista.filter(x => (inv[x.sku]?.cant || 0) < x.cant); };
+
+// ---------- Operaciones (todas en transacción) ----------
+// Lee primero las existencias y devuelve una función que escribe stock + movimientos.
+async function leerStock(tx, lista) {
+  const snaps = await Promise.all(lista.map(x => tx.get(doc(db, "inventario", x.sku))));
+  return (signo, tipo, ref, nota = "", extra = () => ({})) => lista.forEach((x, k) => {
+    const prev = snaps[k].exists() ? snaps[k].data() : {prod: x.prod, nombre: x.nombre, corte: x.corte, color: x.color, talla: x.talla, cant: 0, min: MINIMO, costo: 0};
+    const delta = signo * x.cant;
+    tx.set(doc(db, "inventario", x.sku), {...prev, ...extra(x, prev), cant: (prev.cant || 0) + delta, actualizado: serverTimestamp()});
+    tx.set(doc(db, "movimientos", idNuevo("movimientos")), {sku: x.sku, nombre: x.nombre, variante: variante(x), tipo, cant: delta, ref: ref || "", nota, por: yo, fecha: serverTimestamp()});
+  });
+}
+const asiento = (tx, tipo, monto, categoria, metodo, nota, ref, dia = hoy()) => tx.set(doc(db, "caja", idNuevo("caja")),
+  {tipo, monto: r2(monto), categoria, metodo: metodo || "", nota: nota || "", ref: ref || "", tasa: tasa || 0, bs: r2(monto * (tasa || 0)), fecha: dia, por: yo, creado: serverTimestamp()});
+
+// Cobrar un pedido: descuenta inventario, anota el ingreso y (si viene) verifica el reporte de pago.
+async function cobrar(pedidoId, monto, metodo, pagoId) {
+  await runTransaction(db, async tx => {
+    const rp = doc(db, "pedidos", pedidoId), sp = await tx.get(rp);
+    const rg = pagoId && doc(db, "pagos", pagoId), sg = rg && await tx.get(rg);
+    if (!sp.exists()) throw new Error("Ese pedido ya no existe");
+    const p = sp.data();
+    if (p.cobrado > 0 || p.estado !== "nuevo") throw new Error("Ese pedido ya fue cobrado o cancelado");
+    if (sg && sg.data().estado !== "por verificar") throw new Error("Ese pago ya fue revisado");
+    const lista = piezas(p.items), mover = await leerStock(tx, lista);
+    mover(-1, "venta", p.nro);
+    asiento(tx, "ingreso", monto, "Venta", metodo, p.nombre, p.nro);
+    tx.update(rp, {estado: "pagado", cobrado: r2(monto), metodoCobro: metodo, descontados: lista, actualizado: serverTimestamp(), actualizadoPor: yo});
+    if (rg) tx.update(rg, {estado: "verificado", pedidoId, actualizado: serverTimestamp(), actualizadoPor: yo});
+  });
+}
+async function cancelar(pedidoId, motivo) {
+  await runTransaction(db, async tx => {
+    const rp = doc(db, "pedidos", pedidoId), p = (await tx.get(rp)).data();
+    if (!p || p.estado === "cancelado") throw new Error("Ya estaba cancelado");
+    const mover = await leerStock(tx, p.descontados || []);
+    mover(1, "devolución", p.nro, motivo);
+    if (p.cobrado > 0) asiento(tx, "ingreso", -p.cobrado, "Anulación", p.metodoCobro, motivo, p.nro);
+    tx.update(rp, {estado: "cancelado", motivo, cobrado: 0, descontados: [], actualizado: serverTimestamp(), actualizadoPor: yo});
+  });
+}
+const cambiar = (col, id, datos) => setDoc(doc(db, col, id), {...datos, actualizado: serverTimestamp(), actualizadoPor: yo}, {merge: true});
+
+// ---------- Ventana de formularios ----------
+function ventana(titulo, html, boton, alEnviar, alCambiar) {
+  const f = $("#fDlg"), dlg = $("#dlg");
+  f.innerHTML = `<h2>${esc(titulo)}</h2>${html}<p class="rojo" id="dErr"></p><div class="fila entre"><button type="button" data-a="cerrar">Cerrar</button>${boton ? `<button class="pri" type="submit">${esc(boton)}</button>` : ""}</div>`;
+  f.onsubmit = async e => {
+    e.preventDefault();
+    const b = f.querySelector("[type=submit]"); b.disabled = true; $("#dErr").textContent = "";
+    try { if (await alEnviar(Object.fromEntries(new FormData(f)), f) !== false) { dlg.close(); toast("Guardado ✓"); } }
+    catch (er) { $("#dErr").textContent = mensaje(er); }
+    b.disabled = false;
+  };
+  f.oninput = alCambiar ? () => alCambiar(f) : null;
+  if (!dlg.open) dlg.showModal();
+  alCambiar?.(f);
+}
+const campo = (et, nombre, extra = "") => `<label>${esc(et)}<input name="${nombre}" ${extra}></label>`;
+const lista = (et, nombre, ops, sel = "") => `<label>${esc(et)}<select name="${nombre}">${ops.map(o => { const [v, t] = Array.isArray(o) ? o : [o, o]; return `<option value="${esc(v)}"${v === sel ? " selected" : ""}>${esc(t)}</option>`; }).join("")}</select></label>`;
+const selectorProducto = () => lista("Producto", "prod", productos().map(p => [p.id, `${p.grupo} · ${p.nombre}`]));
+const selectorVariante = () => `<div class="fila" id="varFranela">${lista("Corte", "corte", (CAT.cortes || []).map(c => [c.id, c.nombre]))}${lista("Color", "color", COLORES)}</div>`;
+const rejillaTallas = () => `<div class="tallas">${TALLAS.map(t => `<label>${t}<input name="t_${t}" inputmode="numeric"></label>`).join("")}</div>`;
+// al elegir producto: las líneas no tienen corte ni color; las franelas proponen el color del nombre
+function ajustarVariante(f) {
+  const p = productos().find(x => x.id === f.prod.value); if (!p) return;
+  f.querySelector("#varFranela").hidden = p.linea;
+  if (f.dataset.prod !== p.id) { f.dataset.prod = p.id; f.color.value = colorBase(p.nombre); }
+}
+function leerPiezas(f, v, permiteCero) {
+  const p = productos().find(x => x.id === v.prod); if (!p) throw new Error("Elige un producto");
+  const corte = p.linea ? "linea" : v.corte, color = p.linea ? "único" : v.color;
+  const out = TALLAS.filter(t => String(v["t_" + t]).trim() !== "").map(t => {
+    const cant = numero(v["t_" + t]);
+    if (!Number.isInteger(cant) || cant < 0 || cant > 10000) throw new Error("Cantidad no válida en talla " + t);
+    return {sku: skuDe(p.id, corte, color, t), prod: p.id, nombre: p.nombre, corte, color, talla: t, cant};
+  }).filter(x => permiteCero || x.cant > 0);
+  if (!out.length) throw new Error("Pon la cantidad en al menos una talla");
+  return out;
+}
+
+const ACCIONES = {
+  cerrar: () => $("#dlg").close(),
+  salir: () => signOut(auth),
+  async olvide() {
+    const c = $("#fLogin").correo.value.trim(); if (!c) return $("#loginErr").textContent = "Escribe tu correo primero.";
+    try { await sendPasswordResetEmail(auth, c); } catch (e) {}
+    $("#loginErr").textContent = "Si el correo tiene cuenta, te llegará un enlace para cambiar la clave.";
+  },
+  ir: v => { vista = v; busca = ""; pintar(); },
+
+  cobrar(id, pagoId) {
+    const p = D.pedidos.find(x => x.id === id), g = D.pagos.find(x => x.id === pagoId);
+    const f = faltantes(piezas(p.items));
+    ventana(g ? "Aprobar pago" : `Cobrar pedido #${p.nro}`, `<p class="gris">Pedido #${esc(p.nro)} · ${esc(p.nombre)} · total ${M(p.total)}${g ? `<br>Reportó ${esc(g.monto)} por ${esc(g.metodo)}, ref. <b>${esc(g.referencia)}</b>. Compáralo con el banco.` : ""}</p>
+      ${f.length ? `<p class="ambar">Ojo: sin existencias suficientes de ${f.map(x => esc(`${x.nombre} (${variante(x)})`)).join(", ")}. El inventario quedará en negativo.</p>` : ""}
+      ${campo("Monto recibido en $", "monto", `inputmode="decimal" required value="${r2(p.total)}"`)}${lista("Método", "metodo", METODOS, METODOS.find(m => (g?.metodo || p.pago || "").startsWith(m)) || "Otro")}`,
+      "Confirmar cobro", async v => { const m = numero(v.monto); if (!(m > 0)) throw new Error("Monto no válido"); await cobrar(id, m, v.metodo, pagoId); });
+  },
+  aprobar(pagoId) {
+    const g = D.pagos.find(x => x.id === pagoId), abiertos = D.pedidos.filter(p => p.estado === "nuevo");
+    if (!abiertos.length) return toast("No hay pedidos por cobrar para asociar este pago.");
+    const pref = abiertos.find(p => p.nro === String(g.pedido).toUpperCase());
+    ventana("¿A qué pedido corresponde?", `<p class="gris">${esc(g.nombre)} reportó ${esc(g.monto)}${g.pedido ? " del pedido #" + esc(g.pedido) : ""}.</p>${lista("Pedido", "pedido", abiertos.map(p => [p.id, `#${p.nro} · ${p.nombre} · ${M(p.total)}`]), pref?.id)}`,
+      "Continuar", v => { ACCIONES.cobrar(v.pedido, pagoId); return false; });
+  },
+  rechazar(pagoId) {
+    ventana("Rechazar pago", campo("Motivo", "motivo", 'required maxlength="200"'), "Rechazar", v => cambiar("pagos", pagoId, {estado: "rechazado", motivo: v.motivo}));
+  },
+  async estado(id, nuevo) { await cambiar("pedidos", id, {estado: nuevo}); toast("Pedido actualizado"); },
+  cancelar(id) {
+    const p = D.pedidos.find(x => x.id === id);
+    ventana(`Cancelar pedido #${p.nro}`, `${p.cobrado ? `<p class="ambar">Se devuelven las piezas al inventario y se anula el ingreso de ${M(p.cobrado)}.</p>` : ""}${campo("Motivo", "motivo", 'required maxlength="200"')}`, "Cancelar pedido", v => cancelar(id, v.motivo));
+  },
+
+  venta() {
+    const carro = [];
+    const pintarCarro = () => $("#carro").innerHTML = carro.map(x => `<div>${x.cant} × ${esc(x.nombre)} <span class="gris">${esc(variante(x))}</span></div>`).join("");
+    ventana("Venta en tienda", `${selectorProducto()}${selectorVariante()}${rejillaTallas()}<button type="button" id="agregar">+ Agregar a la venta</button><div id="carro"></div>
+      ${campo("Cliente", "cliente", 'maxlength="80"')}${campo("Total cobrado en $", "monto", 'inputmode="decimal"')}${lista("Método", "metodo", METODOS)}`, "Registrar venta", async (v, f) => {
+      if (TALLAS.some(t => v["t_" + t])) carro.push(...leerPiezas(f, v));
+      if (!carro.length) throw new Error("Agrega al menos una pieza");
+      const monto = numero(v.monto); if (!(monto > 0)) throw new Error("Pon el total cobrado");
+      const junto = {}; carro.forEach(x => junto[x.sku] ? junto[x.sku].cant += x.cant : junto[x.sku] = {...x});
+      const ls = Object.values(junto), falta = faltantes(ls);
+      if (falta.length && !confirm("No hay existencias suficientes de algunas piezas. ¿Registrar igual?")) return false;
+      const nro = "T" + Date.now().toString(36).slice(-5).toUpperCase(), nombre = v.cliente.trim() || "Cliente en tienda";
+      await runTransaction(db, async tx => {
+        const mover = await leerStock(tx, ls);
+        mover(-1, "venta", nro);
+        asiento(tx, "ingreso", monto, "Venta", v.metodo, nombre, nro);
+        tx.set(doc(db, "pedidos", idNuevo("pedidos")), {nro, canal: "tienda", nombre, total: r2(monto), cobrado: r2(monto), metodoCobro: v.metodo, pago: v.metodo,
+          piezas: ls.reduce((s, x) => s + x.cant, 0), items: [], descontados: ls, estado: "entregado", creado: serverTimestamp(), actualizadoPor: yo});
+      });
+    }, ajustarVariante);
+    $("#agregar").onclick = () => { const f = $("#fDlg"); try { carro.push(...leerPiezas(f, Object.fromEntries(new FormData(f)))); TALLAS.forEach(t => f["t_" + t].value = ""); pintarCarro(); $("#dErr").textContent = ""; } catch (e) { $("#dErr").textContent = e.message; } };
+  },
+
+  movimiento() {
+    ventana("Entrada, salida o conteo", `${lista("Tipo", "tipo", [["entrada", "Entrada (llegó mercancía)"], ["conteo", "Conteo (fijar existencias reales)"], ["devolución", "Devolución de cliente"], ["cambio", "Salida por cambio"], ["regalo", "Salida por regalo"], ["daño", "Salida por daño"]])}
+      ${selectorProducto()}${selectorVariante()}${rejillaTallas()}${campo("Avisar cuando queden", "min", `inputmode="numeric" value="${MINIMO}"`)}${campo("Nota", "nota", 'maxlength="200"')}`, "Guardar", async (v, f) => {
+      const conteo = v.tipo === "conteo", ls = leerPiezas(f, v, conteo), signo = ["entrada", "devolución"].includes(v.tipo) ? 1 : -1;
+      const min = Math.max(0, Math.floor(numero(v.min) || 0));
+      await runTransaction(db, async tx => {
+        const snaps = conteo ? await Promise.all(ls.map(x => tx.get(doc(db, "inventario", x.sku)))) : [];
+        const lote = conteo ? ls.map((x, k) => ({...x, cant: x.cant - (snaps[k].data()?.cant || 0)})) : ls;
+        const mover = await leerStock(tx, lote);
+        mover(conteo ? 1 : signo, v.tipo, "", v.nota, () => ({min}));
+      });
+    }, ajustarVariante);
+  },
+
+  compra() {
+    ventana("Registrar compra", `${campo("Proveedor", "proveedor", 'required maxlength="80"')}${campo("N° de factura", "factura", 'maxlength="40"')}${selectorProducto()}${selectorVariante()}${rejillaTallas()}
+      ${campo("Costo por pieza en $", "costo", 'inputmode="decimal" required')}${campo("Pagado ahora en $ (vacío = todo)", "pagado", 'inputmode="decimal"')}${lista("Método", "metodo", METODOS)}`, "Guardar compra", async (v, f) => {
+      const ls = leerPiezas(f, v), costo = numero(v.costo), n = ls.reduce((s, x) => s + x.cant, 0), total = r2(costo * n);
+      const pagado = v.pagado.trim() === "" ? total : numero(v.pagado);
+      if (!(costo >= 0) || !(pagado >= 0) || pagado > total) throw new Error(`Revisa los montos (total de la compra: ${M(total)})`);
+      const id = idNuevo("compras");
+      await runTransaction(db, async tx => {
+        const mover = await leerStock(tx, ls);
+        mover(1, "compra", v.factura || v.proveedor, "", (x, prev) => { const hay = Math.max(0, prev.cant || 0); return {costo: r2((hay * (prev.costo || 0) + x.cant * costo) / (hay + x.cant))}; });
+        if (pagado > 0) asiento(tx, "gasto", pagado, "Mercancía", v.metodo, v.proveedor, v.factura);
+        tx.set(doc(db, "compras", id), {proveedor: v.proveedor.trim(), factura: v.factura.trim(), items: ls, costo, total, pagado: r2(pagado), fecha: hoy(), por: yo, creado: serverTimestamp()});
+      });
+    }, ajustarVariante);
+  },
+  abonar(id) {
+    const c = D.compras.find(x => x.id === id), debe = r2(c.total - c.pagado);
+    ventana(`Abonar a ${c.proveedor}`, `<p class="gris">Se deben ${M(debe)}</p>${campo("Monto en $", "monto", `inputmode="decimal" required value="${debe}"`)}${lista("Método", "metodo", METODOS)}`, "Registrar abono", async v => {
+      const m = numero(v.monto);
+      await runTransaction(db, async tx => {
+        const rc = doc(db, "compras", id), act = (await tx.get(rc)).data();
+        if (!(m > 0) || m > r2(act.total - act.pagado)) throw new Error("Monto no válido");
+        asiento(tx, "gasto", m, "Mercancía", v.metodo, "Abono a " + act.proveedor, act.factura);
+        tx.update(rc, {pagado: r2(act.pagado + m)});
+      });
+    });
+  },
+
+  asientoManual(tipo) {
+    ventana(tipo === "gasto" ? "Registrar gasto" : "Registrar otro ingreso", `${campo("Monto en $", "monto", 'inputmode="decimal" required')}${tipo === "gasto" ? lista("Categoría", "categoria", GASTOS) : ""}${lista("Método", "metodo", METODOS)}${campo("Fecha", "fecha", `type="date" required value="${hoy()}" max="${hoy()}"`)}${campo("Nota", "nota", 'maxlength="200"')}`, "Guardar", async v => {
+      const m = numero(v.monto); if (!(m > 0)) throw new Error("Monto no válido");
+      await runTransaction(db, async tx => asiento(tx, tipo, m, v.categoria || "Otro ingreso", v.metodo, v.nota, "", v.fecha));
+    });
+  },
+  cierre() {
+    const dia = hoy(), movs = D.caja.filter(c => c.fecha === dia), ing = suma(movs, "ingreso"), gas = suma(movs, "gasto");
+    const porMetodo = {}; movs.forEach(c => porMetodo[c.metodo] = r2((porMetodo[c.metodo] || 0) + (c.tipo === "gasto" ? -c.monto : c.monto)));
+    ventana("Cierre de caja de hoy", `<p>Ingresos ${M(ing)} · Gastos ${M(gas)} · <b>Neto ${M(ing - gas)}</b></p>${Object.entries(porMetodo).map(([m, v]) => `<div class="fila entre"><span class="gris">${esc(m || "—")}</span><span>${M(v)}</span></div>`).join("")}
+      ${campo("Neto contado en $ (lo que de verdad hay)", "contado", 'inputmode="decimal" required')}${campo("Nota", "nota", 'maxlength="200"')}`, "Cerrar caja", async v => {
+      const c = numero(v.contado); if (!Number.isFinite(c)) throw new Error("Monto no válido");
+      await setDoc(doc(db, "cierres", dia), {fecha: dia, ingresos: ing, gastos: gas, contado: r2(c), diferencia: r2(c - (ing - gas)), porMetodo, nota: v.nota, por: yo, creado: serverTimestamp()});
+    });
+  },
+
+  usuario() {
+    ventana("Dar acceso a una persona", `<p class="gris">Primero crea su cuenta en Firebase → Authentication → Usuarios. Luego anota aquí el mismo correo.</p>${campo("Correo", "correo", 'type="email" required')}${campo("Nombre", "nombre", 'required maxlength="60"')}${lista("Permiso", "rol", [["vendedor", "Vendedor: pedidos, pagos, ventas e inventario"], ["admin", "Administrador: todo"]])}`,
+      "Guardar", v => setDoc(doc(db, "usuarios", v.correo.trim().toLowerCase()), {nombre: v.nombre.trim(), rol: v.rol}));
+  },
+  async quitarUsuario(id) { if (confirm(`¿Quitar el acceso de ${id}?`)) { await deleteDoc(doc(db, "usuarios", id)); toast("Acceso quitado"); } },
+
+  exportar(cual) {
+    const filas = {
+      pedidos: () => [["Número", "Fecha", "Cliente", "Cédula", "Estado", "Total", "Cobrado", "Método", "Canal"], ...D.pedidos.map(p => [p.nro, fecha(p.creado), p.nombre, p.cedula, p.estado, p.total, p.cobrado || 0, p.metodoCobro || p.pago, p.canal || "catálogo"])],
+      inventario: () => [["Producto", "Variante", "Existencias", "Costo"], ...D.inventario.map(x => [x.nombre, variante(x), x.cant, x.costo])],
+      caja: () => [["Fecha", "Tipo", "Categoría", "Monto $", "Tasa", "Bs", "Método", "Nota", "Referencia", "Por"], ...D.caja.map(c => [c.fecha, c.tipo, c.categoria, c.monto, c.tasa, c.bs, c.metodo, c.nota, c.ref, c.por])]
+    }[cual]();
+    // se neutralizan las fórmulas: los nombres y notas los escriben clientes
+    const celda = v => { let s = String(v ?? ""); if (typeof v !== "number" && /^[=+\-@\t\r]/.test(s)) s = "'" + s; return `"${s.replace(/"/g, '""')}"`; };
+    const a = document.createElement("a");
+    a.href = URL.createObjectURL(new Blob(["\ufeff" + filas.map(f => f.map(celda).join(";")).join("\r\n")], {type: "text/csv"}));
+    a.download = `venezueladept-${cual}-${hoy()}.csv`; a.click(); URL.revokeObjectURL(a.href);
+  }
+};
+document.addEventListener("click", async e => {
+  const b = e.target.closest("[data-a]"); if (!b) return;
+  try { await ACCIONES[b.dataset.a](b.dataset.id, b.dataset.x); } catch (er) { toast(mensaje(er)); }
+});
+
+// ---------- Vistas ----------
+const suma = (l, tipo) => r2(l.filter(c => c.tipo === tipo).reduce((s, c) => s + c.monto, 0));
+const btn = (texto, a, id = "", x = "", clase = "") => `<button class="${clase}" data-a="${a}" data-id="${esc(id)}" data-x="${esc(x)}">${esc(texto)}</button>`;
+const etiqueta = e => `<span class="est ${esc(String(e).replace(/ /g, ""))}">${esc(e)}</span>`;
+const tabla = (cab, filas, vacio = "Sin datos todavía.") => filas.length ? `<div class="tabla"><table><tr>${cab.map(c => `<th>${c}</th>`).join("")}</tr>${filas.map(f => `<tr>${f.map(c => `<td>${c}</td>`).join("")}</tr>`).join("")}</table></div>` : `<p class="gris">${vacio}</p>`;
+const enlaceTicket = u => /pedido\.html\?id=[0-9a-f]{32}$/.test(u || "") && u.startsWith(location.origin) ? `<a href="${esc(u)}" target="_blank" rel="noopener noreferrer">Ver imagen</a>` : "";
+const coincide = (...v) => !busca || v.join(" ").toLowerCase().includes(busca);
+const buscador = `<input id="buscar" type="search" placeholder="Buscar…">`;
+
+function tarjetaPedido(p) {
+  const ls = p.descontados?.length ? p.descontados : piezas(p.items), perso = (p.items || []).filter(i => i.tipo === "x");
+  return `<div class="tarjeta"><div class="fila entre"><b>#${esc(p.nro)} · ${esc(p.nombre)}</b>${etiqueta(p.estado)}</div>
+    <p class="gris">${fecha(p.creado)} · ${esc(p.canal || "catálogo")}${p.cedula ? " · C.I. " + esc(p.cedula) : ""}${p.direccion ? "<br>" + esc(p.envio) + " · " + esc(p.direccion) : ""}${p.nota ? "<br>Nota: " + esc(p.nota) : ""}</p>
+    ${ls.map(x => `<div>${x.cant} × ${esc(x.nombre)} <span class="gris">${esc(variante(x))}</span></div>`).join("")}
+    ${perso.map(i => `<div>★ Personalizada · ${esc(i.color)} · ${esc(i.talla)}</div>`).join("")}
+    <div class="fila entre"><b>${M(p.total)}</b><span class="gris">${p.cobrado ? "cobrado " + M(p.cobrado) : esc(p.pago)}</span></div>
+    ${p.estado === "nuevo" && p.canal !== "tienda" ? `<p class="${vence(p) > Date.now() ? "gris" : "ambar"}">${vence(p) > Date.now() ? "Piezas apartadas" : "Apartado vencido"}</p>` : ""}
+    <div class="fila">${p.estado === "nuevo" ? btn("Cobrar", "cobrar", p.id, "", "pri") : ""}${p.estado === "pagado" ? btn("Preparando", "estado", p.id, "preparando", "pri") : ""}${["pagado", "preparando"].includes(p.estado) ? btn("Entregado", "estado", p.id, "entregado") : ""}${p.estado !== "cancelado" ? btn("Cancelar", "cancelar", p.id, "", "no") : ""}${enlaceTicket(p.url)}</div></div>`;
+}
+
+const VISTAS = {
+  inicio: ["Inicio", () => {
+    const nuevos = D.pedidos.filter(p => p.estado === "nuevo"), porVer = D.pagos.filter(p => p.estado === "por verificar"), bajos = D.inventario.filter(x => x.cant <= (x.min ?? MINIMO));
+    const delMes = D.pedidos.filter(p => p.cobrado > 0 && p.creado?.toDate && hoy(p.creado.toDate()).startsWith(hoy().slice(0, 7)));
+    const n = (t, v, ir) => `<div class="tarjeta" data-a="ir" data-id="${ir}"><span class="gris">${t}</span><b>${v}</b></div>`;
+    return `<div class="num">${n("Pedidos nuevos", nuevos.length, "pedidos")}${n("Pagos por revisar", porVer.length, "pagos")}${n("Piezas por agotarse", bajos.length, "inventario")}${n("Vendido este mes", M(delMes.reduce((s, p) => s + p.cobrado, 0)), "pedidos")}</div>
+    <h2>Acciones rápidas</h2><div class="fila">${btn("+ Venta en tienda", "venta", "", "", "pri")}${btn("Entrada o salida", "movimiento")}${admin() ? btn("Compra", "compra") + btn("Gasto", "asientoManual", "gasto") : ""}</div>`;
+  }],
+  pedidos: ["Pedidos", () => `<div class="fila">${btn("+ Venta en tienda", "venta", "", "", "pri")}</div><h2>Pedidos</h2>${buscador}<div class="lista" id="filtrable">${D.pedidos.filter(p => coincide(p.nro, p.nombre, p.cedula, p.estado)).map(tarjetaPedido).join("") || '<p class="gris">No hay pedidos.</p>'}</div>`],
+  pagos: ["Pagos", () => `<h2>Reportes de pago</h2>${buscador}<div class="lista" id="filtrable">${D.pagos.filter(g => coincide(g.nombre, g.referencia, g.pedido, g.estado)).map(g => `<div class="tarjeta"><div class="fila entre"><b>${esc(g.nombre)} · ${esc(g.monto)}</b>${etiqueta(g.estado)}</div>
+    <p class="gris">${fecha(g.creado)} · ${esc(g.metodo)}<br>Ref. <b>${esc(g.referencia)}</b>${g.pedido ? " · pedido #" + esc(g.pedido) : ""}${g.motivo ? "<br>Motivo: " + esc(g.motivo) : ""}</p>
+    ${g.estado === "por verificar" ? `<div class="fila">${btn("Aprobar", "aprobar", g.id, "", "pri")}${btn("Rechazar", "rechazar", g.id, "", "no")}</div>` : ""}</div>`).join("") || '<p class="gris">No hay reportes.</p>'}</div>`],
+  inventario: ["Inventario", () => {
+    const ap = apartados(), ls = D.inventario.filter(x => coincide(x.nombre, variante(x))).sort((a, b) => a.nombre.localeCompare(b.nombre) || a.id.localeCompare(b.id));
+    return `<div class="fila">${btn("Entrada, salida o conteo", "movimiento", "", "", "pri")}</div><h2>Existencias · ${D.inventario.reduce((s, x) => s + x.cant, 0)} piezas</h2>${buscador}<div id="filtrable">
+    ${tabla(["Producto", "Variante", "Hay", "Apartadas", "Disponible"], ls.map(x => { const d = x.cant - (ap[x.id] || 0); return [esc(x.nombre), esc(variante(x)), x.cant, ap[x.id] || 0, `<b class="${d <= 0 ? "rojo" : d <= (x.min ?? MINIMO) ? "ambar" : "verde"}">${d}</b>`]; }), "Empieza con un conteo: botón «Entrada, salida o conteo».")}</div>`;
+  }],
+  movimientos: ["Entradas y salidas", () => `<h2>Últimos movimientos</h2>${buscador}<div id="filtrable">${tabla(["Fecha", "Tipo", "Producto", "Variante", "Cant.", "Ref. / nota", "Por"], D.movimientos.filter(m => coincide(m.tipo, m.nombre, m.ref, m.nota)).map(m => [fecha(m.fecha), esc(m.tipo), esc(m.nombre), esc(m.variante), `<b class="${m.cant < 0 ? "rojo" : "verde"}">${m.cant > 0 ? "+" : ""}${m.cant}</b>`, esc([m.ref, m.nota].filter(Boolean).join(" · ")), esc(m.por.split("@")[0])]))}</div>`],
+  compras: ["Compras", () => `<div class="fila">${btn("+ Registrar compra", "compra", "", "", "pri")}</div><h2>Compras · se debe ${M(D.compras.reduce((s, c) => s + c.total - c.pagado, 0))}</h2>
+    ${tabla(["Fecha", "Proveedor", "Factura", "Piezas", "Total", "Debe", ""], D.compras.map(c => [esc(c.fecha), esc(c.proveedor), esc(c.factura), c.items.reduce((s, x) => s + x.cant, 0), M(c.total), M(c.total - c.pagado), c.total - c.pagado > 0.004 ? btn("Abonar", "abonar", c.id) : "✓"]))}`, true],
+  caja: ["Contabilidad", () => {
+    const ing = suma(D.caja, "ingreso"), gas = suma(D.caja, "gasto"), bs = D.caja.reduce((s, c) => s + (c.tipo === "gasto" ? -c.bs : c.bs), 0);
+    return `<div class="fila">${btn("Gasto", "asientoManual", "gasto", "", "pri")}${btn("Otro ingreso", "asientoManual", "ingreso")}${mes === hoy().slice(0, 7) ? btn("Cierre de caja", "cierre") : ""}${btn("Excel", "exportar", "caja")}</div>
+    <label>Mes<input id="mes" type="month" value="${esc(mes)}"></label><h2>Resumen del mes</h2>
+    <div class="num"><div class="tarjeta"><span class="gris">Ingresos</span><b class="verde">${M(ing)}</b></div><div class="tarjeta"><span class="gris">Gastos</span><b class="rojo">${M(gas)}</b></div><div class="tarjeta"><span class="gris">Resultado</span><b>${M(ing - gas)}</b><small class="gris">${Bs(bs)}</small></div></div>
+    <h2>Movimientos de dinero</h2>${tabla(["Fecha", "Categoría", "Monto", "Método", "Nota / ref."], D.caja.map(c => [esc(c.fecha), esc(c.categoria), `<span class="${c.tipo === "gasto" || c.monto < 0 ? "rojo" : "verde"}">${M(c.tipo === "gasto" ? -c.monto : c.monto)}</span>`, esc(c.metodo), esc([c.nota, c.ref].filter(Boolean).join(" · "))]))}
+    <h2>Cierres</h2>${tabla(["Fecha", "Neto", "Contado", "Diferencia"], D.cierres.map(c => [esc(c.fecha), M(c.ingresos - c.gastos), M(c.contado), `<span class="${c.diferencia ? "rojo" : "verde"}">${M(c.diferencia)}</span>`]))}`;
+  }, true],
+  clientes: ["Clientes", () => {
+    const cl = {};
+    D.pedidos.filter(p => p.estado !== "cancelado").forEach(p => { const k = (p.cedula || "").replace(/\D/g, "") || String(p.nombre).toLowerCase().trim(); const c = cl[k] ||= {nombre: p.nombre, cedula: p.cedula, envio: p.direccion || p.envio, pedidos: 0, piezas: 0, total: 0}; c.pedidos++; c.piezas += p.piezas || 0; c.total += p.cobrado || 0; });
+    return `<h2>Clientes</h2>${buscador}<div id="filtrable">${tabla(["Nombre", "Cédula", "Pedidos", "Piezas", "Comprado", "Envío"], Object.values(cl).filter(c => coincide(c.nombre, c.cedula)).sort((a, b) => b.total - a.total).map(c => [esc(c.nombre) + (c.piezas >= 6 ? ' <span class="est">mayor</span>' : ""), esc(c.cedula), c.pedidos, c.piezas, M(c.total), esc(c.envio)]))}</div>`;
+  }],
+  reportes: ["Reportes", () => {
+    const porProd = {}, porGrupo = {}, inv = existencias();
+    D.pedidos.filter(p => p.cobrado > 0).forEach(p => (p.descontados || []).forEach(x => {
+      const pr = porProd[x.prod] ||= {nombre: x.nombre, n: 0, costo: 0}; pr.n += x.cant; pr.costo += x.cant * (inv[x.sku]?.costo || 0);
+      const g = productos().find(q => q.id === x.prod)?.grupo || "Otros"; porGrupo[g] = (porGrupo[g] || 0) + x.cant;
+    }));
+    return `<div class="fila">${btn("Pedidos a Excel", "exportar", "pedidos")}${btn("Inventario a Excel", "exportar", "inventario")}</div>
+    <h2>Lo más vendido</h2>${tabla(["Producto", "Piezas", "Costo de lo vendido"], Object.values(porProd).sort((a, b) => b.n - a.n).slice(0, 20).map(p => [esc(p.nombre), p.n, M(p.costo)]))}
+    <h2>Ventas por colección o línea</h2>${tabla(["Colección", "Piezas"], Object.entries(porGrupo).sort((a, b) => b[1] - a[1]).map(([g, n]) => [esc(g), n]))}`;
+  }, true],
+  usuarios: ["Usuarios", () => `<div class="fila">${btn("+ Dar acceso", "usuario", "", "", "pri")}</div><h2>Equipo</h2>${tabla(["Correo", "Nombre", "Permiso", ""], [...DUENOS.map(d => [esc(d), "Dueño", "admin", ""]), ...D.usuarios.map(u => [esc(u.id), esc(u.nombre), esc(u.rol), btn("Quitar", "quitarUsuario", u.id, "", "no")])])}`, true]
+};
+
+function pintar() {
+  if (!rol) return;
+  if (VISTAS[vista][2] && !admin()) vista = "inicio";
+  $("#nav").innerHTML = Object.entries(VISTAS).filter(([, v]) => !v[2] || admin()).map(([k, v]) => `<button class="${k === vista ? "on" : ""}" data-a="ir" data-id="${k}">${v[0]}</button>`).join("");
+  const foco = document.activeElement?.id === "buscar";
+  $("#main").innerHTML = VISTAS[vista][1]();
+  const b = $("#buscar");
+  if (b) { b.value = busca; b.oninput = () => { busca = b.value.toLowerCase(); pintar(); }; if (foco) { b.focus(); b.setSelectionRange(b.value.length, b.value.length); } }
+  const m = $("#mes"); if (m) m.onchange = () => { if (m.value) { mes = m.value; escucharCaja(); } };
+}
+
+// ---------- Datos en vivo ----------
+const escuchar = (nombre, q) => onSnapshot(q, s => { D[nombre] = s.docs.map(d => ({id: d.id, ...d.data()})); pintar(); }, e => toast(`No se pudo leer ${nombre}: ${mensaje(e)}`));
+function escucharCaja() {
+  subCaja?.();
+  subCaja = escuchar("caja", query(collection(db, "caja"), where("fecha", ">=", mes + "-01"), where("fecha", "<=", mes + "-31"), orderBy("fecha", "desc")));
+}
+const reciente = (col, campoOrden, n) => query(collection(db, col), orderBy(campoOrden, "desc"), limit(n));
+
+$("#fLogin").addEventListener("submit", async e => {
+  e.preventDefault();
+  const f = e.target; $("#loginErr").textContent = "";
+  try { await signInWithEmailAndPassword(auth, f.correo.value.trim(), f.clave.value); f.clave.value = ""; }
+  catch (er) {
+    $("#loginErr").textContent = /configuration-not-found|operation-not-allowed/.test(er.code) ? "Falta activar el inicio de sesión en Firebase (Authentication → Correo/contraseña)."
+      : /too-many/.test(er.code) ? "Demasiados intentos. Espera unos minutos." : /network/.test(er.code) ? "Sin conexión." : "Correo o clave incorrectos.";
+  }
+});
+
+onAuthStateChanged(auth, async u => {
+  subs.forEach(f => f()); subs = []; subCaja?.(); subCaja = null; rol = null; $("#dlg").close(); $("#main").innerHTML = ""; $("#nav").innerHTML = "";
+  for (const k in D) D[k] = [];
+  $("#vLogin").hidden = !!u; $("#vApp").hidden = !u;
+  if (!u) return;
+  yo = u.email.toLowerCase();
+  if (DUENOS.includes(yo)) rol = "admin";
+  else try { const s = await getDoc(doc(db, "usuarios", yo)); rol = s.exists() ? s.data().rol : null; } catch (e) {}
+  if (!rol) { $("#main").innerHTML = `<p class="ambar">La cuenta ${esc(yo)} no tiene acceso. Pide al administrador que te agregue en «Usuarios».</p>`; return; }
+  await cargarCatalogo();
+  subs = [escuchar("pedidos", reciente("pedidos", "creado", 500)), escuchar("pagos", reciente("pagos", "creado", 300)), escuchar("inventario", collection(db, "inventario")), escuchar("movimientos", reciente("movimientos", "fecha", 300))];
+  if (admin()) { escucharCaja(); subs.push(escuchar("compras", reciente("compras", "creado", 200)), escuchar("cierres", reciente("cierres", "fecha", 31)), escuchar("usuarios", collection(db, "usuarios"))); }
+  pintar();
+});
+
+fetch("https://ve.dolarapi.com/v1/dolares/oficial").then(r => r.json()).then(j => { tasa = +j.promedio || null; if (tasa) $("#tasa").textContent = "BCV " + tasa.toLocaleString("es-VE"); }).catch(() => {});
