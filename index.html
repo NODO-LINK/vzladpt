@@ -1287,8 +1287,7 @@ function vaciar() { if (confirm("¿Vaciar el pedido?")) { carrito = []; guardar(
 // "Hearts · Negra" → "Franela Hearts (negra)"
 function nombreWA(p, corte, color) { const [d] = p.nombre.split(" · "), k = C(corte); return `${d} (${(color || colorBase(p)).toLowerCase()}) — ${k.nombre}`; }
 const sep = "────────────";
-function textoPedido(f) {
-  const nro = Date.now().toString(36).slice(-5).toUpperCase();
+function textoPedido(f, nro = Date.now().toString(36).slice(-5).toUpperCase()) {
   let piezas = 0, t = `Hola *${TIENDA.nombre}* 👋\nQuiero hacer este pedido:\n\n`;
   carrito.forEach((i, n) => {
     const l = linea(i), sub = l.precio * i.cant;
@@ -1454,11 +1453,29 @@ async function enviarPago(e) {
   const blob = await new Promise(ok => cv.toBlob(ok, "image/jpeg", .9));
   localStorage.setItem("vd_cliente", JSON.stringify({...JSON.parse(localStorage.getItem("vd_cliente")||"{}"), nombre:f.nombre}));
   window.registrarPago?.({pedido: f.pedido || "", nombre: f.nombre, metodo: f.pago, monto: f.monto, referencia: f.referencia, fecha: f.fecha || ""});
-  const url = null;
-  pedidoListo = {nro: "PAGO-" + (f.pedido || Date.now().toString(36).slice(-4)).toUpperCase(), url, blob, f, piezas: 0, ticket: URL.createObjectURL(blob), esPago: true};
+  const nroPago = "PAGO-" + (f.pedido || Date.now().toString(36).slice(-4)).toUpperCase(), url = await subirTicket(cv, nroPago);
+  pedidoListo = {nro: nroPago, url, blob, f, piezas: 0, ticket: URL.createObjectURL(blob), esPago: true};
   verPedidoListo();
 }
 let pedidoListo = null;
+// La imagen del pedido/pago se guarda en Firestore (tickets/{id}) y se abre con pedido.html?id=...
+// El id es al azar (no se puede adivinar) y las reglas no dejan listar: lleva datos del cliente.
+async function subirTicket(cv, nro) {
+  try {
+    let c = cv, cal = .84, data = c.toDataURL("image/jpeg", cal);
+    for (let k = .85; data.length > 700000 && k > .3; k -= .15) {
+      c = document.createElement("canvas"); c.width = Math.round(cv.width * k); c.height = Math.round(cv.height * k);
+      c.getContext("2d").drawImage(cv, 0, 0, c.width, c.height); cal = Math.max(.65, cal - .05); data = c.toDataURL("image/jpeg", cal);
+    }
+    const id = [...crypto.getRandomValues(new Uint8Array(16))].map(b => b.toString(16).padStart(2, "0")).join("");
+    const ctl = new AbortController(), t = setTimeout(() => ctl.abort(), 15000);
+    const r = await fetch(CATALOGO_URL.replace("/catalogo/datos?", `/tickets/${id}?currentDocument.exists=false&`), {method: "PATCH", signal: ctl.signal,
+      headers: {"Content-Type": "application/json"}, body: JSON.stringify({fields: {nro: {stringValue: nro}, data: {stringValue: data}}})});
+    clearTimeout(t);
+    if (!r.ok) throw new Error("Firebase " + r.status);
+    return new URL("pedido.html?id=" + id, location.origin + location.pathname).href;
+  } catch (e) { console.warn("No se guardó la imagen del pedido:", e.message); return null; }
+}
 const telTienda = () => { const n = String(TIENDA.whatsapp); return n.startsWith("58") ? `+58 ${n.slice(2, 5)}-${n.slice(5)}` : "+" + n; };
 async function enviar(e) {
   e.preventDefault();
@@ -1471,13 +1488,13 @@ async function enviar(e) {
   const items = carrito.map(i => ({tipo:i.tipo, id:i.id, corte:i.corte || "oversize", cortes: i.tipo === "c" ? cortesDe(i) : undefined, color: i.tipo === "p" || i.tipo === "x" ? colorDe(i) : undefined, idea: i.tipo === "x" ? i.idea : undefined, ref: i.tipo === "x" ? i.ref : undefined, colores: i.tipo === "c" ? coloresDe(i) : undefined, talla:i.talla, tallas:i.tallas, cant:i.cant}));
   try {
     const {cv, piezas} = await dibujarTicket(f, nro);
-    const url = null, totalOk = null;
+    const url = await subirTicket(cv, nro), totalOk = null;
     const blob = await new Promise(ok => cv.toBlob(ok, "image/jpeg", .86));
     pedidoListo = {nro, url, blob, f, piezas, ticket: URL.createObjectURL(blob), totalOk};
     window.registrarPedido?.({nro, url: url || "", f, piezas, total: totalOk ?? total(), items});
     verPedidoListo();
   } catch (er) {
-    console.warn(er); abrirWA(textoPedido(f));          // si algo falla, se manda como texto
+    console.warn(er); abrirWA(textoPedido(f, nro));          // si algo falla, se manda como texto
   }
 }
 function textoCorto() {
@@ -1501,7 +1518,7 @@ function verPedidoListo() {
 }
 function enviarImagenWA() {
   if (!pedidoListo) return;
-  abrirWA(pedidoListo.url || pedidoListo.esPago ? textoCorto() : textoPedido(pedidoListo.f));
+  abrirWA(pedidoListo.url || pedidoListo.esPago ? textoCorto() : textoPedido(pedidoListo.f, pedidoListo.nro));
 }
 async function compartirImagen() {
   try { await navigator.share({files:[archivoPedido()]}); } catch (er) {}

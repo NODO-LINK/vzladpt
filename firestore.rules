@@ -51,6 +51,16 @@ service cloud.firestore {
         && request.resource.data.data.size() < 400000
         && request.resource.data.data.matches('data:image/jpeg;base64,.*');
     }
+    // Imagen de cada pedido o pago: solo se abre con su enlace (id al azar). No se puede listar, cambiar ni borrar.
+    match /tickets/{id} {
+      allow get: if true;
+      allow create: if id.matches('[0-9a-f]{32}')
+        && request.resource.data.keys().hasOnly(['nro', 'data'])
+        && request.resource.data.nro is string && request.resource.data.nro.size() <= 20
+        && request.resource.data.data is string && request.resource.data.data.size() < 800000
+        && request.resource.data.data.matches('data:image/jpeg;base64,.*');
+      allow list, update, delete: if false;
+    }
     // Todo lo demás, cerrado.
     match /{document=**} {
       allow read, write: if false;

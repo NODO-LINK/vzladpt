@@ -1,0 +1,43 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex,nofollow">
+<meta name="referrer" content="no-referrer">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src 'self' data:; connect-src https://firestore.googleapis.com; object-src 'none'; base-uri 'none'">
+<title>Pedido · VenezuelaDept</title>
+<meta property="og:site_name" content="VenezuelaDept">
+<meta property="og:title" content="Pedido · VenezuelaDept">
+<meta property="og:description" content="Toca para ver la imagen del pedido.">
+<meta property="og:image" content="https://nodo-link.github.io/vzladpt/fotos/vol1/portada.jpg">
+<link rel="icon" href="assets/icon-192.png">
+<style>
+body{margin:0;background:#070707;color:#fff;font-family:system-ui,sans-serif;text-align:center}
+main{max-width:640px;margin:0 auto;padding:16px}
+img{width:100%;border-radius:18px;border:1px solid #222}
+a{display:block;margin:16px 0;padding:16px;border-radius:16px;background:#fff;color:#000;font-weight:800;text-decoration:none}
+p{color:#aaa;padding:30vh 0}
+</style>
+</head>
+<body><main id="m"><p>Cargando pedido…</p></main>
+<script>
+(async () => {
+  const m = document.getElementById("m"), id = new URLSearchParams(location.search).get("id") || "";
+  const decir = t => { const p = document.createElement("p"); p.textContent = t; m.replaceChildren(p); };
+  if (!/^[0-9a-f]{32}$/.test(id)) return decir("Este enlace no es válido.");
+  try {
+    const r = await fetch(`https://firestore.googleapis.com/v1/projects/venezuela-dept/databases/(default)/documents/tickets/${id}?key=AIzaSyBkZsoiG9HCeYBKWurkcTrS7OqWIgR3UCA`);
+    if (r.status === 404) return decir("No encontramos este pedido.");
+    if (!r.ok) throw 0;
+    const f = (await r.json()).fields, nro = f.nro.stringValue, data = f.data.stringValue;
+    if (!data.startsWith("data:image/jpeg;base64,")) throw 0;
+    document.title = `Pedido ${nro} · VenezuelaDept`;
+    const img = new Image(); img.src = data; img.alt = "Pedido " + nro;
+    const a = document.createElement("a"); a.href = data; a.download = `pedido-${nro}.jpg`; a.textContent = "Descargar imagen";
+    m.replaceChildren(img, a);
+  } catch (e) { decir("No se pudo abrir el pedido. Revisa tu conexión e intenta otra vez."); }
+})();
+</script>
+</body>
+</html>
