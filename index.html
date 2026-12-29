@@ -571,10 +571,14 @@ function galPunto(g) {
   $$(".gp").forEach(b => { b.classList.toggle("text-white", +b.dataset.gp === i); b.classList.toggle("text-black", +b.dataset.gp !== i); });
 }
 const precioCorte = id => C(id).precio;
-// ---- Precio al mayor: si el pedido suma TIENDA.minimoMayor piezas o más, cada pieza vale TIENDA.precioMayor ----
+// ---- Precio al mayor: se cuenta por categoría. Las franelas suman juntas (cualquier corte); cada línea (Hoodies, Sweatpants…) cuenta aparte ----
 const piezasDe = i => i.tipo === "c" ? (COLECCIONES.find(x => x.id === i.id)?.prendas.length || 0) * i.cant : i.cant;
 const piezasCarrito = () => carrito.reduce((s, i) => s + piezasDe(i), 0);
-const esMayor = (extra = 0) => piezasCarrito() + extra >= TIENDA.minimoMayor;
+const catMayor = i => i.tipo === "l" ? LIN(i.id)?.linea || i.id : "Franelas";
+const piezasCat = cat => carrito.reduce((s, i) => s + (catMayor(i) === cat ? piezasDe(i) : 0), 0);
+const esMayor = (cat = "Franelas", extra = 0) => piezasCat(cat) + extra >= TIENDA.minimoMayor;
+const tieneMayor = i => i.tipo !== "x" && (i.tipo !== "l" || !!LIN(i.id)?.mayor);       // la personalizada tiene precio fijo
+const hayMayor = () => carrito.some(i => tieneMayor(i) && esMayor(catMayor(i)));
 const precioColNormal = (c, corte) => (Array.isArray(corte) ? corte : c.prendas.map(() => corte)).reduce((s, k) => s + precioCorte(k || "oversize"), 0) - (c.descuento || 0);
 const precioMay = k => C(k || "oversize").mayor ?? C(k || "oversize").precio;          // precio al mayor de un corte
 const precioColMayor = (c, corte) => (Array.isArray(corte) ? corte : c.prendas.map(() => corte)).reduce((s, k) => s + precioMay(k), 0);
@@ -662,12 +666,12 @@ function render() {
     ["Paga", "Pago móvil, Zelle, Binance o Zinli. Sube la referencia y listo."],
   ].map(([t, d], k) => `<li data-r style="--d:${k * .06}s" class="paso"><span class="num">0${k + 1}</span><p class="cond text-2xl font-black mt-3">${t}</p><p class="text-sm text-neutral-400 mt-1 leading-snug">${d}</p></li>`).join("");
   $("#ventajas").innerHTML = [
-    ["◆", `Desde ${M(pmin)} por pieza`], ["✦", `${TIENDA.minimoMayor}+ piezas variadas = precio al mayor`],
+    ["◆", `Desde ${M(pmin)} por pieza`], ["✦", `${TIENDA.minimoMayor}+ franelas = precio al mayor`],
     ["↗", "Envíos a toda Venezuela"], ["Bs", "Monto en bolívares a tasa BCV"],
   ].map(([i, t]) => `<span class="chip"><b class="text-white">${i}</b>${t}</span>`).join("");
   $("#faqs").innerHTML = [
     ["¿Cuál es la diferencia entre oversize y boxy fit?", "Son los mismos diseños; solo cambia el corte. Oversize es más largo y holgado; boxy fit es más corto y cuadrado. Lo eliges al agregar cada pieza."],
-    ["¿Cómo funciona el precio al mayor?", `Al llevar ${TIENDA.minimoMayor} piezas o más, aunque sean diseños, cortes o líneas distintas, el precio al mayor se aplica solo en las prendas que lo tienen (franelas a ${M(TIENDA.precioMayor)}).`],
+    ["¿Cómo funciona el precio al mayor?", `Se cuenta por categoría. Con ${TIENDA.minimoMayor} franelas o más (aunque sean diseños o cortes distintos) cada franela queda a ${M(TIENDA.precioMayor)}. Las demás prendas no se suman con las franelas: cada categoría con precio al mayor necesita sus propias ${TIENDA.minimoMayor} piezas.`],
     ["¿Qué tallas hay?", `${T.join(", ")}. Si dudas entre dos, dínoslo en la nota del pedido y te asesoramos.`],
     ["¿Cómo pago?", "Pago móvil (Venezolano de Crédito o Banco del Tesoro), Zelle, Binance Pay o Zinli. Si pagas en bolívares, el monto se calcula con la tasa BCV del día. Puedes subir la referencia y el comprobante en el mismo pedido o después en «Reportar un pago»."],
     ["¿Hacen envíos?", TIENDA.envio.join(" · ") + ". Al elegir envío nacional o delivery en tu pedido te pedimos los datos completos para despacharlo."],
@@ -892,7 +896,7 @@ function verPrenda(id, corte) {
     <div class="p-5">
       <p class="text-[11px] uppercase tracking-[.3em] text-neutral-400">${esc([p.vol, p.cat].filter(Boolean).join(" · "))}</p>
       <p class="mt-1 flex items-baseline gap-2"><span id="precioFicha" class="text-4xl font-black">${M(precioCorte(sel || "oversize"))}</span></p>
-      <p class="mt-2 text-xs font-bold inline-block bg-white text-black rounded-full px-3 py-1.5">${esMayor(1) ? `Precio al mayor aplicado en tu pedido` : `Desde ${TIENDA.minimoMayor} piezas (variadas), al mayor: ${textoMayor()}`}</p>
+      <p class="mt-2 text-xs font-bold inline-block bg-white text-black rounded-full px-3 py-1.5">${esMayor("Franelas", 1) ? `Precio al mayor aplicado en tu pedido` : `Desde ${TIENDA.minimoMayor} franelas (cualquier corte), al mayor: ${textoMayor()}`}</p>
       ${p.desc?`<p class="text-sm text-neutral-400 mt-2">${esc(p.desc)}</p>`:''}
       <p class="text-sm font-bold mt-6 mb-2">¿Cómo la quieres? <span class="text-neutral-400 font-normal">· mismo diseño, tú eliges la prenda</span></p>
       <div class="flex flex-wrap gap-2">${botonesCorte("k", sel, "animarTexto(precioFicha, M(precioCorte(this.dataset.t)))")}</div>
@@ -914,7 +918,7 @@ function verLinea(id) {
     <div class="p-5">
       <p class="text-[11px] uppercase tracking-[.3em] text-neutral-400">${esc(x.linea)}</p>
       <p class="mt-1 text-3xl font-black">${x.precio ? M(x.precio) : "Precio por consultar"}</p>
-      ${x.mayor ? `<p class="mt-2 text-xs font-bold inline-block bg-white text-black rounded-full px-3 py-1.5">${esMayor(1) ? `Precio al mayor aplicado: ${M(x.mayor)}` : `Desde ${TIENDA.minimoMayor} piezas (variadas): ${M(x.mayor)} c/u`}</p>` : ""}
+      ${x.mayor ? `<p class="mt-2 text-xs font-bold inline-block bg-white text-black rounded-full px-3 py-1.5">${esMayor(x.linea, 1) ? `Precio al mayor aplicado: ${M(x.mayor)}` : `Desde ${TIENDA.minimoMayor} piezas de ${x.linea}: ${M(x.mayor)} c/u`}</p>` : ""}
       <p class="text-sm text-neutral-400 mt-2">${esc(x.desc)}</p>
       <p class="text-sm font-bold mt-6 mb-2">Talla</p>
       <div class="flex flex-wrap gap-2">${botonesTalla(x, "t", null)}</div>
@@ -1137,7 +1141,7 @@ function enviarMayor(e) {
 // ---------- Pedido ----------
 function linea(i) {
   const k = C(i.corte);
-  const may = esMayor();
+  const may = esMayor(catMayor(i));
   if (i.tipo === "x") return {nombre: "Prenda personalizada", det: `${k.nombre} · ${i.color} · Talla ${i.talla} · «${i.idea}»`, precio: PERSO.precio, item: perso(i), esLinea: true, esPerso: true};
   if (i.tipo === "l") { const x = LIN(i.id); return x && x.precio && {nombre:x.nombre, det:`${x.linea} · Talla ${i.talla}`, precio: may ? (x.mayor ?? x.precio) : x.precio, item:x, esLinea:true}; }
   if (i.tipo === "p") { const p = P(i.id); return p && {nombre:p.nombre, det:`${k.nombre} · ${colorDe(i)} · Talla ${i.talla}`, precio: may ? precioMay(k.id) : k.precio, item:p}; }
@@ -1159,7 +1163,7 @@ function pintarCarrito(sinPop = false) {
   if (n) { barra.classList.remove("hidden"); requestAnimationFrame(() => requestAnimationFrame(() => barra.classList.add("visible"))); }
   else { barra.classList.remove("visible"); tBarra = setTimeout(() => barra.classList.add("hidden"), 220); }
   // B2: aviso al llegar al precio al mayor (fuera del panel del carrito)
-  const may = esMayor();
+  const may = hayMayor();
   if (mayorAntes === false && may && !$("#carritoArriba")) setTimeout(() => { toast("¡Precio al mayor aplicado! 🎉"); vibrar([10, 30, 10]); }, sinPop ? 650 : 0);
   mayorAntes = may;
   $("#barraTxt").textContent = `${n} ${n===1?'artículo':'artículos'} · ${M(total())}${tasaBCV ? " · " + enBs(total()) : ""}`;
@@ -1261,25 +1265,26 @@ function textoPago(f, monto) {
   return m.bs && tasaBCV ? `${bs(monto * tasaBCV)} (tasa BCV ${tasaBCV.toLocaleString("es-VE")})` : M(monto);
 }
 
-const razonMayor = () => Math.min(1, piezasCarrito() / TIENDA.minimoMayor);
+// avance hacia el mayor de cada categoría del pedido que tiene precio al mayor
+const razonMayor = () => Object.fromEntries([...new Set(carrito.filter(tieneMayor).map(catMayor))].map(c => [c, Math.min(1, piezasCat(c) / TIENDA.minimoMayor)]));
 function htmlCarrito(desde = razonMayor(), festejo = false) {
   return `${carrito.map((i,k) => { const l = linea(i); return `
       <div class="flex gap-3 bg-white/[.04] border border-white/5 rounded-2xl p-2"><div class="w-16 shrink-0 rounded-xl overflow-hidden">${img(l.esLinea ? l.item : mini(l.item), "aspect-square")}</div>
         <div class="flex-1 min-w-0"><p class="text-sm font-bold">${i.tipo==='c'?'◆ ':''}${esc(l.nombre)}</p><p class="text-xs text-neutral-400">${esc(l.det)}</p>
           <div class="flex items-center justify-between mt-1"><span class="font-black">${M(l.precio*i.cant)}</span>
             <div class="flex items-center border border-white/20 rounded-xl"><button onclick="mover(${k},-1)" class="w-11 h-11">−</button><span class="w-6 text-center text-sm font-black">${i.cant}</span><button onclick="mover(${k},1)" class="w-11 h-11">+</button></div></div></div></div>`; }).join("")}
-      ${(() => { const n = piezasCarrito(), m = TIENDA.minimoMayor, ok = n >= m;
+      ${Object.keys(razonMayor()).map(cat => { const n = piezasCat(cat), m = TIENDA.minimoMayor, ok = n >= m, que = esc(cat.toLowerCase());
         return `<div class="rounded-2xl ${ok ? 'bg-white text-black' : 'bg-white/[.06] border border-white/10'} p-3 mt-2" style="transition:background-color 250ms ease,color 250ms ease">
-          <p class="text-sm font-bold ${festejo ? "aparece" : ""}">${ok ? `✓ Precio al mayor aplicado` : `Te ${m - n === 1 ? "falta 1 pieza" : `faltan ${m - n} piezas`} para el precio al mayor`}</p>
-          <div class="h-1.5 rounded-full ${ok ? 'bg-black/15' : 'bg-white/10'} mt-2 overflow-hidden"><div id="barMayor" class="h-full w-full rounded-full origin-left ${ok ? 'bg-black' : 'bg-white'}" style="transform:scaleX(${desde});transition:transform 300ms cubic-bezier(.23,1,.32,1)"></div></div></div>`; })()}
+          <p class="text-sm font-bold ${festejo && ok ? "aparece" : ""}">${ok ? `✓ Precio al mayor en ${que}` : `${m - n === 1 ? "Falta 1 pieza" : `Faltan ${m - n} piezas`} de ${que} para el precio al mayor`}</p>
+          <div class="h-1.5 rounded-full ${ok ? 'bg-black/15' : 'bg-white/10'} mt-2 overflow-hidden"><div data-barra="${esc(cat)}" class="h-full w-full rounded-full origin-left ${ok ? 'bg-black' : 'bg-white'}" style="transform:scaleX(${desde[cat] ?? 0});transition:transform 300ms cubic-bezier(.23,1,.32,1)"></div></div></div>`; }).join("")}
       <div class="flex justify-between items-baseline pt-3"><span class="text-neutral-400">Total · ${piezasCarrito()} piezas</span><span class="text-right"><span class="text-3xl font-black block">${M(total())}</span>${tasaBCV ? `<span class="text-sm font-bold text-neutral-300">${enBs(total())}</span><span class="block text-[11px] text-neutral-400">tasa BCV ${tasaBCV.toLocaleString("es-VE")}${tasaFecha ? " · " + tasaFecha : ""}</span>` : ""}</span></div>`;
 }
 // Cambia cantidades sin redibujar el panel: no salta al inicio y no se pierde lo escrito
 function actualizarCarrito(desde) {
   const el = $("#carritoArriba"); if (!el) return verCarrito();
-  const festejo = desde < 1 && razonMayor() >= 1;
+  const ahora = razonMayor(), festejo = Object.keys(ahora).some(c => ahora[c] >= 1 && (desde[c] ?? 0) < 1);
   el.innerHTML = htmlCarrito(desde, festejo);
-  requestAnimationFrame(() => requestAnimationFrame(() => { const f = $("#barMayor"); if (f) f.style.transform = `scaleX(${razonMayor()})`; }));
+  requestAnimationFrame(() => requestAnimationFrame(() => el.querySelectorAll("[data-barra]").forEach(f => f.style.transform = `scaleX(${ahora[f.dataset.barra]})`)));
   if (festejo) vibrar([10, 30, 10]);
 }
 function vaciar() { if (confirm("¿Vaciar el pedido?")) { carrito = []; guardar(); cerrar(); } }
@@ -1390,7 +1395,7 @@ async function dibujarTicket(f, nro, verif) {
   }
   // Total
   y += 20; ctx.fillStyle = "#fff"; rr(ctx, PAD, y, W - PAD*2, 200, 40); ctx.fill();
-  ctx.fillStyle = "#000"; ctx.font = F2(30, 800); ctx.fillText(esMayor() ? "TOTAL · PRECIO AL MAYOR" : "TOTAL", PAD + 48, y + 80);
+  ctx.fillStyle = "#000"; ctx.font = F2(30, 800); ctx.fillText(hayMayor() ? "TOTAL · CON PRECIO AL MAYOR" : "TOTAL", PAD + 48, y + 80);
   ctx.fillStyle = "#555"; ctx.font = F2(28); ctx.fillText(`${piezas} ${piezas === 1 ? "pieza" : "piezas"}`, PAD + 48, y + 130);
   if (tasaBCV) { ctx.fillStyle = "#000"; ctx.font = F2(26, 800); ctx.fillText(`${enBs(total())} · BCV ${tasaBCV.toLocaleString("es-VE")}`, PAD + 48, y + 172); }
   ctx.fillStyle = "#000"; ctx.font = F1(120); ctx.textAlign = "right"; ctx.fillText(M(total()), W - PAD - 48, y + 145); ctx.textAlign = "left";
