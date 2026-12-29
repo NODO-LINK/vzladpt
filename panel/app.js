@@ -163,7 +163,7 @@ const ACCIONES = {
     try { await sendPasswordResetEmail(auth, c); } catch (e) {}
     $("#loginErr").textContent = "Si el correo tiene cuenta, te llegará un enlace para cambiar la clave.";
   },
-  ir: v => { vista = v; busca = ""; pintar(); },
+  async ir(v) { const deCatalogo = vista === "catalogo"; vista = v; busca = ""; pintar(); if (deCatalogo && v !== "catalogo") { await cargarCatalogo(); pintar(); } },
 
   cobrar(id, pagoId) {
     const p = D.pedidos.find(x => x.id === id), g = D.pagos.find(x => x.id === pagoId);
@@ -322,6 +322,7 @@ const VISTAS = {
     return `<div class="num">${n("Pedidos nuevos", nuevos.length, "pedidos")}${n("Pagos por revisar", porVer.length, "pagos")}${n("Piezas por agotarse", bajos.length, "inventario")}${n("Vendido este mes", M(delMes.reduce((s, p) => s + p.cobrado, 0)), "pedidos")}</div>
     <h2>Acciones rápidas</h2><div class="fila">${btn("+ Venta en tienda", "venta", "", "", "pri")}${btn("Entrada o salida", "movimiento")}${admin() ? btn("Compra", "compra") + btn("Gasto", "asientoManual", "gasto") : ""}</div>`;
   }],
+  catalogo: ["Catálogo", () => "", true],
   pedidos: ["Pedidos", () => `<div class="fila">${btn("+ Venta en tienda", "venta", "", "", "pri")}</div><h2>Pedidos</h2>${buscador}<div class="lista" id="filtrable">${D.pedidos.filter(p => coincide(p.nro, p.nombre, p.cedula, p.estado)).map(tarjetaPedido).join("") || '<p class="gris">No hay pedidos.</p>'}</div>`],
   pagos: ["Pagos", () => `<h2>Reportes de pago</h2>${buscador}<div class="lista" id="filtrable">${D.pagos.filter(g => coincide(g.nombre, g.referencia, g.pedido, g.estado)).map(g => `<div class="tarjeta"><div class="fila entre"><b>${esc(g.nombre)} · ${esc(g.monto)}</b>${etiqueta(g.estado)}</div>
     <p class="gris">${fecha(g.creado)} · ${esc(g.metodo)}<br>Ref. <b>${esc(g.referencia)}</b>${g.pedido ? " · pedido #" + esc(g.pedido) : ""}${g.motivo ? "<br>Motivo: " + esc(g.motivo) : ""}</p>
@@ -364,6 +365,10 @@ function pintar() {
   if (!rol) return;
   if (VISTAS[vista][2] && !admin()) vista = "inicio";
   $("#nav").innerHTML = Object.entries(VISTAS).filter(([, v]) => !v[2] || admin()).map(([k, v]) => `<button class="${k === vista ? "on" : ""}" data-a="ir" data-id="${k}">${v[0]}</button>`).join("");
+  // el editor va en un marco aparte que no se redibuja, para no perder cambios sin guardar
+  const enCat = vista === "catalogo", marco = $("#cat");
+  if (enCat && !marco.getAttribute("src")) marco.src = "catalogo.html";
+  marco.hidden = !enCat; $("#main").hidden = enCat; document.body.classList.toggle("encat", enCat);
   const foco = document.activeElement?.id === "buscar";
   $("#main").innerHTML = VISTAS[vista][1]();
   const b = $("#buscar");
@@ -391,6 +396,7 @@ $("#fLogin").addEventListener("submit", async e => {
 
 onAuthStateChanged(auth, async u => {
   subs.forEach(f => f()); subs = []; subCaja?.(); subCaja = null; rol = null; $("#dlg").close(); $("#main").innerHTML = ""; $("#nav").innerHTML = "";
+  vista = "inicio"; $("#cat").removeAttribute("src"); $("#cat").hidden = true; $("#main").hidden = false; document.body.classList.remove("encat");
   for (const k in D) D[k] = [];
   $("#vLogin").hidden = !!u; $("#vApp").hidden = !u;
   if (!u) return;

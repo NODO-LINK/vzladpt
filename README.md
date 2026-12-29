@@ -7,7 +7,7 @@ El cliente arma su pedido y lo envía al WhatsApp de la tienda como **imagen** (
 - Fotos: `fotos/vol1/`.
 - Pedidos y pagos: se anotan en Firebase (`pedidos`, `pagos`) y el cliente comparte la imagen por WhatsApp. El sitio no depende de ningún servidor propio (GitHub Pages + Firebase).
 - Imagen de cada pedido o pago: Firestore `tickets/{id}`, se abre con `pedido.html?id=…` (el enlace que llega por WhatsApp).
-- Administración (`admin/`): pedidos, pagos, inventario, compras, contabilidad, clientes, reportes y usuarios. Requiere Firebase Authentication (correo/contraseña); permisos en `firestore.rules`.
+- Panel (`panel/`): catálogo (`panel/catalogo.html`), pedidos, pagos, inventario, compras, contabilidad, clientes, reportes y usuarios. Requiere Firebase Authentication (correo/contraseña); permisos en `firestore.rules`.
 - Fotos subidas desde el panel: Firestore `catalogo/foto-*`.
 - Tasa BCV: API pública ve.dolarapi.com.
 - Seguridad: el sitio es estático (nadie puede cambiar precios desde el link); `firestore.rules` solo permite crear pedidos, no leerlos ni modificarlos.
