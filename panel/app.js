@@ -23,7 +23,7 @@ const fecha = t => t?.toDate ? t.toDate().toLocaleString("es-VE", {day: "2-digit
 const numero = v => { const n = Number(String(v ?? "").trim().replace(",", ".")); return Number.isFinite(n) ? n : NaN; };
 const idNuevo = col => doc(collection(db, col)).id;
 
-let yo = null, rol = null, vista = "inicio", subs = [], subCaja = null, tasa = null, mes = hoy().slice(0, 7), busca = "";
+let yo = null, rol = null, vista = "inicio", subs = [], subCaja = null, tasa = null, mes = hoy().slice(0, 7), busca = "", filtro = {pedidos: "nuevo", pagos: "por verificar"};
 let D = {pedidos: [], pagos: [], inventario: [], movimientos: [], caja: [], compras: [], cierres: [], usuarios: []};
 let CAT = {prendas: [], lineas: [], colecciones: [], cortes: []};
 const admin = () => rol === "admin";
@@ -163,7 +163,7 @@ const ACCIONES = {
     try { await sendPasswordResetEmail(auth, c); } catch (e) {}
     $("#loginErr").textContent = "Si el correo tiene cuenta, te llegará un enlace para cambiar la clave.";
   },
-  async ir(v) { const deCatalogo = vista === "catalogo"; vista = v; busca = ""; pintar(); if (deCatalogo && v !== "catalogo") { await cargarCatalogo(); pintar(); } },
+  async ir(v, f) { const deCatalogo = vista === "catalogo"; vista = v; busca = ""; if (f) filtro[v] = f; window.scrollTo(0, 0); pintar(); if (deCatalogo && v !== "catalogo") { await cargarCatalogo(); pintar(); } },
 
   cobrar(id, pagoId) {
     const p = D.pedidos.find(x => x.id === id), g = D.pagos.find(x => x.id === pagoId);
@@ -183,6 +183,8 @@ const ACCIONES = {
   rechazar(pagoId) {
     ventana("Rechazar pago", campo("Motivo", "motivo", 'required maxlength="200"'), "Rechazar", v => cambiar("pagos", pagoId, {estado: "rechazado", motivo: v.motivo}));
   },
+  filtrar: (v, f) => { filtro[v] = f; pintar(); },
+  grupo: g => ACCIONES.ir(visibles(g)[0]),
   async estado(id, nuevo) { await cambiar("pedidos", id, {estado: nuevo}); toast("Pedido actualizado"); },
   cancelar(id) {
     const p = D.pedidos.find(x => x.id === id);
@@ -212,7 +214,7 @@ const ACCIONES = {
     $("#agregar").onclick = () => { const f = $("#fDlg"); try { carro.push(...leerPiezas(f, Object.fromEntries(new FormData(f)))); TALLAS.forEach(t => f["t_" + t].value = ""); pintarCarro(); $("#dErr").textContent = ""; } catch (e) { $("#dErr").textContent = e.message; } };
   },
 
-  movimiento() {
+  movimiento(prodId, color) {
     ventana("Entrada, salida o conteo", `${lista("Tipo", "tipo", [["entrada", "Entrada (llegó mercancía)"], ["conteo", "Conteo (fijar existencias reales)"], ["devolución", "Devolución de cliente"], ["cambio", "Salida por cambio"], ["regalo", "Salida por regalo"], ["daño", "Salida por daño"]])}
       ${selectorProducto()}${selectorVariante()}${rejillaTallas()}${campo("Avisar cuando queden", "min", `inputmode="numeric" value="${MINIMO}"`)}${campo("Nota", "nota", 'maxlength="200"')}`, "Guardar", async (v, f) => {
       const conteo = v.tipo === "conteo", ls = leerPiezas(f, v, conteo), signo = ["entrada", "devolución"].includes(v.tipo) ? 1 : -1;
@@ -224,6 +226,7 @@ const ACCIONES = {
         mover(conteo ? 1 : signo, v.tipo, "", v.nota, () => ({min}));
       });
     }, ajustarVariante);
+    if (prodId) { const f = $("#fDlg"); f.prod.value = prodId; ajustarVariante(f); if (color && color !== "único") f.color.value = color; }
   },
 
   compra() {
@@ -314,25 +317,46 @@ function tarjetaPedido(p) {
     <div class="fila">${p.estado === "nuevo" ? btn("Cobrar", "cobrar", p.id, "", "pri") : ""}${p.estado === "pagado" ? btn("Preparando", "estado", p.id, "preparando", "pri") : ""}${["pagado", "preparando"].includes(p.estado) ? btn("Entregado", "estado", p.id, "entregado") : ""}${p.estado !== "cancelado" ? btn("Cancelar", "cancelar", p.id, "", "no") : ""}${enlaceTicket(p.url)}</div></div>`;
 }
 
+const PEDIDOS_F = [["nuevo", "Por cobrar"], ["preparar", "Por entregar"], ["entregado", "Entregados"], ["cancelado", "Cancelados"], ["todos", "Todos"]];
+const PAGOS_F = [["por verificar", "Por revisar"], ["verificado", "Aprobados"], ["rechazado", "Rechazados"], ["todos", "Todos"]];
+const enFiltro = (p, f) => f === "todos" || (f === "preparar" ? ["pagado", "preparando"].includes(p.estado) : p.estado === f);
+const chips = (vistaF, opciones, l) => `<div class="chips">${opciones.map(([k, t]) => { const n = l.filter(x => enFiltro(x, k)).length; return btn(`${t}${n && k !== "todos" ? " " + n : ""}`, "filtrar", vistaF, k, filtro[vistaF] === k ? "on" : ""); }).join("")}</div>`;
+// al buscar se ignora el filtro, para encontrar cualquier pedido o pago
+const listado = (l, f, campos) => l.filter(x => busca ? coincide(...campos(x)) : enFiltro(x, f));
+const porAgotarse = () => D.inventario.filter(x => x.cant <= (x.min ?? MINIMO));
+
+function inventarioAgrupado() {
+  const ap = apartados(), g = {};
+  D.inventario.forEach(x => { const p = g[x.prod] ||= {nombre: x.nombre, v: {}}; (p.v[[nombreCorte(x.corte), x.color === "único" ? "" : x.color].filter(Boolean).join(" · ")] ||= []).push(x); });
+  const orden = t => TALLAS.indexOf(t) < 0 ? 99 : TALLAS.indexOf(t);
+  return Object.entries(g).filter(([, p]) => coincide(p.nombre, ...Object.keys(p.v))).sort((a, b) => a[1].nombre.localeCompare(b[1].nombre)).map(([id, p]) => `<div class="tarjeta">
+    <div class="fila entre"><b>${esc(p.nombre)}</b>${btn("+ / −", "movimiento", id, Object.values(p.v)[0][0].color)}</div>
+    ${Object.entries(p.v).map(([nombre, l]) => `${nombre ? `<p class="gris var">${esc(nombre)}</p>` : ""}<div class="stock">${l.sort((a, b) => orden(a.talla) - orden(b.talla)).map(x => { const d = x.cant - (ap[x.id] || 0); return `<div class="${d <= 0 ? "rojo" : d <= (x.min ?? MINIMO) ? "ambar" : "verde"}"><small>${esc(x.talla)}</small><b>${d}</b>${ap[x.id] ? `<small class="gris">+${ap[x.id]} apart.</small>` : ""}</div>`; }).join("")}</div>`).join("")}</div>`).join("");
+}
+
 const VISTAS = {
   inicio: ["Inicio", () => {
-    const nuevos = D.pedidos.filter(p => p.estado === "nuevo"), porVer = D.pagos.filter(p => p.estado === "por verificar"), bajos = D.inventario.filter(x => x.cant <= (x.min ?? MINIMO));
     const delMes = D.pedidos.filter(p => p.cobrado > 0 && p.creado?.toDate && hoy(p.creado.toDate()).startsWith(hoy().slice(0, 7)));
-    const n = (t, v, ir) => `<div class="tarjeta" data-a="ir" data-id="${ir}"><span class="gris">${t}</span><b>${v}</b></div>`;
-    return `<div class="num">${n("Pedidos nuevos", nuevos.length, "pedidos")}${n("Pagos por revisar", porVer.length, "pagos")}${n("Piezas por agotarse", bajos.length, "inventario")}${n("Vendido este mes", M(delMes.reduce((s, p) => s + p.cobrado, 0)), "pedidos")}</div>
-    <h2>Acciones rápidas</h2><div class="fila">${btn("+ Venta en tienda", "venta", "", "", "pri")}${btn("Entrada o salida", "movimiento")}${admin() ? btn("Compra", "compra") + btn("Gasto", "asientoManual", "gasto") : ""}</div>`;
+    const deHoy = delMes.filter(p => hoy(p.creado.toDate()) === hoy());
+    const total = l => M(l.reduce((s, p) => s + p.cobrado, 0));
+    const tareas = [
+      [D.pagos.filter(g => g.estado === "por verificar").length, "pagos por revisar", "pagos", "por verificar"],
+      [D.pedidos.filter(p => p.estado === "nuevo").length, "pedidos por cobrar", "pedidos", "nuevo"],
+      [D.pedidos.filter(p => enFiltro(p, "preparar")).length, "pedidos por entregar", "pedidos", "preparar"],
+      [porAgotarse().length, "tallas por agotarse", "inventario", ""]
+    ].filter(t => t[0]);
+    return `<div class="num"><div class="tarjeta"><span class="gris">Vendido hoy</span><b>${total(deHoy)}</b></div><div class="tarjeta"><span class="gris">Este mes</span><b>${total(delMes)}</b></div></div>
+    <h2>Por hacer</h2><div class="lista">${tareas.map(([n, t, v, f]) => `<button class="tarea" data-a="ir" data-id="${v}" data-x="${f}"><b>${n}</b><span>${t}</span><span class="gris">→</span></button>`).join("") || '<p class="gris">Todo al día ✓</p>'}</div>
+    <h2>Registrar</h2><div class="acciones">${btn("Venta en tienda", "venta", "", "", "pri")}${btn("Entrada o salida", "movimiento")}${admin() ? btn("Compra", "compra") + btn("Gasto", "asientoManual", "gasto") : ""}</div>`;
   }],
   catalogo: ["Catálogo", () => "", true],
-  pedidos: ["Pedidos", () => `<div class="fila">${btn("+ Venta en tienda", "venta", "", "", "pri")}</div><h2>Pedidos</h2>${buscador}<div class="lista" id="filtrable">${D.pedidos.filter(p => coincide(p.nro, p.nombre, p.cedula, p.estado)).map(tarjetaPedido).join("") || '<p class="gris">No hay pedidos.</p>'}</div>`],
-  pagos: ["Pagos", () => `<h2>Reportes de pago</h2>${buscador}<div class="lista" id="filtrable">${D.pagos.filter(g => coincide(g.nombre, g.referencia, g.pedido, g.estado)).map(g => `<div class="tarjeta"><div class="fila entre"><b>${esc(g.nombre)} · ${esc(g.monto)}</b>${etiqueta(g.estado)}</div>
+  pedidos: ["Pedidos", () => `${buscador}${chips("pedidos", PEDIDOS_F, D.pedidos)}<div class="lista">${listado(D.pedidos, filtro.pedidos, p => [p.nro, p.nombre, p.cedula, p.estado]).map(tarjetaPedido).join("") || '<p class="gris">No hay pedidos aquí.</p>'}</div>
+    <div class="acciones abajo">${btn("+ Venta en tienda", "venta", "", "", "pri")}</div>`],
+  pagos: ["Pagos", () => `${buscador}${chips("pagos", PAGOS_F, D.pagos)}<div class="lista">${listado(D.pagos, filtro.pagos, g => [g.nombre, g.referencia, g.pedido, g.estado]).map(g => `<div class="tarjeta"><div class="fila entre"><b>${esc(g.nombre)} · ${esc(g.monto)}</b>${etiqueta(g.estado)}</div>
     <p class="gris">${fecha(g.creado)} · ${esc(g.metodo)}<br>Ref. <b>${esc(g.referencia)}</b>${g.pedido ? " · pedido #" + esc(g.pedido) : ""}${g.motivo ? "<br>Motivo: " + esc(g.motivo) : ""}</p>
-    ${g.estado === "por verificar" ? `<div class="fila">${btn("Aprobar", "aprobar", g.id, "", "pri")}${btn("Rechazar", "rechazar", g.id, "", "no")}</div>` : ""}</div>`).join("") || '<p class="gris">No hay reportes.</p>'}</div>`],
-  inventario: ["Inventario", () => {
-    const ap = apartados(), ls = D.inventario.filter(x => coincide(x.nombre, variante(x))).sort((a, b) => a.nombre.localeCompare(b.nombre) || a.id.localeCompare(b.id));
-    return `<div class="fila">${btn("Entrada, salida o conteo", "movimiento", "", "", "pri")}</div><h2>Existencias · ${D.inventario.reduce((s, x) => s + x.cant, 0)} piezas</h2>${buscador}<div id="filtrable">
-    ${tabla(["Producto", "Variante", "Hay", "Apartadas", "Disponible"], ls.map(x => { const d = x.cant - (ap[x.id] || 0); return [esc(x.nombre), esc(variante(x)), x.cant, ap[x.id] || 0, `<b class="${d <= 0 ? "rojo" : d <= (x.min ?? MINIMO) ? "ambar" : "verde"}">${d}</b>`]; }), "Empieza con un conteo: botón «Entrada, salida o conteo».")}</div>`;
-  }],
-  movimientos: ["Entradas y salidas", () => `<h2>Últimos movimientos</h2>${buscador}<div id="filtrable">${tabla(["Fecha", "Tipo", "Producto", "Variante", "Cant.", "Ref. / nota", "Por"], D.movimientos.filter(m => coincide(m.tipo, m.nombre, m.ref, m.nota)).map(m => [fecha(m.fecha), esc(m.tipo), esc(m.nombre), esc(m.variante), `<b class="${m.cant < 0 ? "rojo" : "verde"}">${m.cant > 0 ? "+" : ""}${m.cant}</b>`, esc([m.ref, m.nota].filter(Boolean).join(" · ")), esc(m.por.split("@")[0])]))}</div>`],
+    ${g.estado === "por verificar" ? `<div class="fila">${btn("Aprobar", "aprobar", g.id, "", "pri")}${btn("Rechazar", "rechazar", g.id, "", "no")}</div>` : ""}</div>`).join("") || '<p class="gris">No hay reportes aquí.</p>'}</div>`],
+  inventario: ["Existencias", () => `<div class="acciones">${btn("Entrada, salida o conteo", "movimiento", "", "", "pri")}</div><h2>${D.inventario.reduce((s, x) => s + x.cant, 0)} piezas</h2>${buscador}<div class="lista">${inventarioAgrupado() || `<p class="gris">${D.inventario.length ? "Nada coincide." : "Empieza con un conteo: botón «Entrada, salida o conteo»."}</p>`}</div>`],
+  movimientos: ["Movimientos", () => `<h2>Últimos movimientos</h2>${buscador}<div id="filtrable">${tabla(["Fecha", "Tipo", "Producto", "Variante", "Cant.", "Ref. / nota", "Por"], D.movimientos.filter(m => coincide(m.tipo, m.nombre, m.ref, m.nota)).map(m => [fecha(m.fecha), esc(m.tipo), esc(m.nombre), esc(m.variante), `<b class="${m.cant < 0 ? "rojo" : "verde"}">${m.cant > 0 ? "+" : ""}${m.cant}</b>`, esc([m.ref, m.nota].filter(Boolean).join(" · ")), esc(m.por.split("@")[0])]))}</div>`],
   compras: ["Compras", () => `<div class="fila">${btn("+ Registrar compra", "compra", "", "", "pri")}</div><h2>Compras · se debe ${M(D.compras.reduce((s, c) => s + c.total - c.pagado, 0))}</h2>
     ${tabla(["Fecha", "Proveedor", "Factura", "Piezas", "Total", "Debe", ""], D.compras.map(c => [esc(c.fecha), esc(c.proveedor), esc(c.factura), c.items.reduce((s, x) => s + x.cant, 0), M(c.total), M(c.total - c.pagado), c.total - c.pagado > 0.004 ? btn("Abonar", "abonar", c.id) : "✓"]))}`, true],
   caja: ["Contabilidad", () => {
@@ -361,10 +385,18 @@ const VISTAS = {
   usuarios: ["Usuarios", () => `<div class="fila">${btn("+ Dar acceso", "usuario", "", "", "pri")}</div><h2>Equipo</h2>${tabla(["Correo", "Nombre", "Permiso", ""], [...DUENOS.map(d => [esc(d), "Dueño", "admin", ""]), ...D.usuarios.map(u => [esc(u.id), esc(u.nombre), esc(u.rol), btn("Quitar", "quitarUsuario", u.id, "", "no")])])}`, true]
 };
 
+const GRUPOS = {inicio: ["⌂", "Inicio", ["inicio"]], ventas: ["$", "Ventas", ["pedidos", "pagos", "clientes"]], stock: ["▦", "Inventario", ["inventario", "movimientos", "compras"]],
+  catalogo: ["✎", "Catálogo", ["catalogo"]], negocio: ["≡", "Negocio", ["caja", "reportes", "usuarios"]]};
+const visibles = g => GRUPOS[g][2].filter(v => !VISTAS[v][2] || admin());
+
 function pintar() {
   if (!rol) return;
   if (VISTAS[vista][2] && !admin()) vista = "inicio";
-  $("#nav").innerHTML = Object.entries(VISTAS).filter(([, v]) => !v[2] || admin()).map(([k, v]) => `<button class="${k === vista ? "on" : ""}" data-a="ir" data-id="${k}">${v[0]}</button>`).join("");
+  const actual = Object.keys(GRUPOS).find(g => GRUPOS[g][2].includes(vista));
+  const pendientes = {ventas: D.pagos.filter(g => g.estado === "por verificar").length + D.pedidos.filter(p => p.estado === "nuevo").length};
+  $("#nav").innerHTML = Object.entries(GRUPOS).filter(([g]) => visibles(g).length).map(([g, [icono, nombre]]) => `<button class="${g === actual ? "on" : ""}" data-a="grupo" data-id="${g}"><i>${icono}</i>${nombre}${pendientes[g] ? `<em>${pendientes[g]}</em>` : ""}</button>`).join("");
+  const hermanas = visibles(actual);
+  $("#sub").innerHTML = hermanas.length > 1 ? hermanas.map(v => btn(VISTAS[v][0], "ir", v, "", v === vista ? "on" : "")).join("") : "";
   // el editor va en un marco aparte que no se redibuja, para no perder cambios sin guardar
   const enCat = vista === "catalogo", marco = $("#cat");
   if (enCat && !marco.getAttribute("src")) marco.src = "catalogo.html";
@@ -395,7 +427,7 @@ $("#fLogin").addEventListener("submit", async e => {
 });
 
 onAuthStateChanged(auth, async u => {
-  subs.forEach(f => f()); subs = []; subCaja?.(); subCaja = null; rol = null; $("#dlg").close(); $("#main").innerHTML = ""; $("#nav").innerHTML = "";
+  subs.forEach(f => f()); subs = []; subCaja?.(); subCaja = null; rol = null; $("#dlg").close(); $("#main").innerHTML = ""; $("#nav").innerHTML = ""; $("#sub").innerHTML = ""; filtro = {pedidos: "nuevo", pagos: "por verificar"};
   vista = "inicio"; $("#cat").removeAttribute("src"); $("#cat").hidden = true; $("#main").hidden = false; document.body.classList.remove("encat");
   for (const k in D) D[k] = [];
   $("#vLogin").hidden = !!u; $("#vApp").hidden = !u;
