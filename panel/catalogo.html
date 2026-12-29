@@ -356,7 +356,7 @@ function vistaPre() {
   return `<div class="space-y-3">
     <div class="tarjeta p-4 space-y-3">
       <div class="cond text-2xl">Franelas de los volúmenes</div>
-      <p class="text-xs text-white/50">El precio al mayor se aplica solo cuando el pedido suma 6 piezas o más.</p>
+      <p class="text-xs text-white/50">El precio al mayor de franelas se aplica cuando el pedido suma 6 franelas o más (cualquier corte). Cada otra categoría cuenta sus propias 6.</p>
       ${D.cortes.map(c => `<div class="grid grid-cols-[1fr_6rem_6rem] gap-2 items-end">
         <div class="font-bold pb-3">${esc(c.nombre)}</div>
         <label><span class="lbl">Precio $</span><input class="campo" inputmode="decimal" data-tipo="corte" data-id="${c.id}" data-f="precio" value="${c.precio ?? ""}"></label>
