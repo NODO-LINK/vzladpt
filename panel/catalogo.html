@@ -189,11 +189,12 @@ const cajaFoto = (u, accion, tag, quitar) => `<div class="foto" data-acc="${acci
 const estadoTallas = x => TALLAS.every(t => (x.agotadas || []).includes(t)) ? '<span class="text-red-400 font-bold">Agotado</span>'
   : (x.agotadas || []).length ? "Agotado en " + x.agotadas.join(", ") : "Disponible";
 
+// tallas contadas en Inventario: se agotan solas según las cantidades
 const chipsTallas = (tipo, x) => `<div>
-  <span class="lbl">Tallas · toca una para agotarla</span>
+  <span class="lbl">${x.contadas?.length ? "Tallas · las marcadas con ● se controlan desde Inventario" : "Tallas · toca una para agotarla"}</span>
   <div class="flex flex-wrap gap-1.5">
-    ${TALLAS.map(t => `<button class="chip ${(x.agotadas || []).includes(t) ? "ago" : "on"}" data-acc="talla" data-tipo="${tipo}" data-id="${x.id}" data-t="${t}">${t}</button>`).join("")}
-    <button class="chip" data-acc="agotarTodo" data-tipo="${tipo}" data-id="${x.id}">${TALLAS.every(t => (x.agotadas || []).includes(t)) ? "Hay de todo" : "Agotar todo"}</button>
+    ${TALLAS.map(t => `<button class="chip ${(x.agotadas || []).includes(t) ? "ago" : "on"}" data-acc="talla" data-tipo="${tipo}" data-id="${x.id}" data-t="${t}">${t}${x.contadas?.includes(t) ? " ●" : ""}</button>`).join("")}
+    <button class="chip ${x.contadas?.length ? "hidden" : ""}" data-acc="agotarTodo" data-tipo="${tipo}" data-id="${x.id}">${TALLAS.every(t => (x.agotadas || []).includes(t)) ? "Hay de todo" : "Agotar todo"}</button>
   </div>
 </div>`;
 
@@ -414,6 +415,7 @@ $("#vista").addEventListener("click", async e => {
   const [acc, a1, a2] = b.dataset.acc.split("|"), {tipo, id, g} = b.dataset;
   const o = tipo ? buscar(tipo, id) : null;
 
+  if (acc === "talla" && o.contadas?.includes(b.dataset.t)) return aviso("Esa talla se controla en Inventario: cambia ahí la cantidad.");
   if (acc === "talla") { const s = new Set(o.agotadas || []); s.has(b.dataset.t) ? s.delete(b.dataset.t) : s.add(b.dataset.t); o.agotadas = TALLAS.filter(t => s.has(t)); }
   else if (acc === "agotarTodo") o.agotadas = TALLAS.every(t => (o.agotadas || []).includes(t)) ? [] : [...TALLAS];
   else if (acc === "ocultar") o.oculto = !o.oculto;
@@ -492,6 +494,14 @@ $("#vista").addEventListener("click", async e => {
   marcar(); pintar();
 });
 
+// La llama el panel al entrar: trae lo último (si no hay cambios sin guardar) y abre el producto pedido ("pr:id" o "li:id")
+async function mostrar(k) {
+  if (!sucio) await cargar();
+  if (!k) return;
+  const [tipo, id] = [k.slice(0, 2), k.slice(3)], x = buscar(tipo, id); if (!x) return;
+  tab = tipo === "pr" ? "vol" : "lin"; abiertos.add(k); abiertos.add(tipo === "pr" ? "col:" + x.col : "gr:" + x.linea);
+  pintar(); [...document.querySelectorAll("[data-abre]")].find(e => e.dataset.abre === k)?.scrollIntoView({block: "center"});
+}
 cargar();
 </script>
 </body>

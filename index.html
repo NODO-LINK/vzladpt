@@ -961,6 +961,7 @@ function agregarPrenda(id) {
   if (!col) { const i = document.getElementById("otro-col"); sacudir([i]); i.focus(); return toast("Escribe el color que quieres"); }
   const n = +$("#cant").textContent;
   const ya = carrito.find(i => i.tipo === "p" && i.id === id && i.talla === t && i.corte === k && (i.color || colorBase(P(id))) === col);
+  if (sinStock(P(id), k, col, t)) { sacudir($$('[data-g="t"]')); return toast(`Agotada en ${C(k).nombre} ${col.toLowerCase()} talla ${t}. Prueba otro corte o color`); }
   if (ya) ya.cant += n; else carrito.push({tipo:"p", id, corte:k, color:col, talla:t, cant:n});
   const foto = document.querySelector("#gal img") || document.querySelector("#modalBox img");
   guardar(true); volar(foto); toast("Agregado al pedido ✓"); cerrar();
@@ -1005,6 +1006,8 @@ function todasCorte(id, k) {
   COLECCIONES.find(x => x.id === id).prendas.forEach((_, i) => { const b = document.querySelector(`[data-g="k${i}"][data-t="${k}"]`); if (b) { $$(`[data-g="k${i}"]`).forEach(x => x.classList.remove("on")); b.classList.add("on"); } });
   recalcCol(id); vibrar(8);
 }
+// combinaciones que el inventario tiene en cero (la talla sí queda en otro corte o color)
+const sinStock = (p, corte, color, talla) => (p?.sinStock || []).includes([corte, color, talla].join("|"));
 function agregarColeccion(id) {
   const c = COLECCIONES.find(x => x.id === id);
   const cortes = c.prendas.map((_, i) => tallaDe("k" + i));
@@ -1014,6 +1017,8 @@ function agregarColeccion(id) {
   const colores = c.prendas.map((pid, i) => colorElegido("col" + i, colorBase(P(pid))));
   const sinColor = colores.map((v, i) => v ? null : document.getElementById("otro-col" + i)).filter(Boolean);
   if (sinColor.length) { sacudir(sinColor); sinColor[0].focus(); return toast("Escribe el color que quieres"); }
+  const falta = c.prendas.findIndex((pid, i) => sinStock(P(pid), cortes[i], colores[i], tallas[i]));
+  if (falta >= 0) { sacudir($$(`[data-g="c${falta}"]`)); return toast(`${P(c.prendas[falta]).nombre}: agotada en ese corte, color y talla`); }
   carrito.push({tipo:"c", id, cortes, colores, tallas, cant:1});
   const foto = document.querySelector("#modalBox img");
   guardar(true); volar(foto); toast("Colección agregada ✓"); cerrar();
@@ -2018,7 +2023,7 @@ function aplicarCatalogo(d) {
   const cols = (d.colecciones || []).filter(c => !c.oculto);
   const prs = (d.prendas || []).filter(p => !p.oculto && cols.some(c => c.id === p.col)).map(p => {
     const c = cols.find(x => x.id === p.col);
-    return {id: p.id, nombre: p.nombre, desc: p.desc || "", vol: c.nombre, tallas: T, agotadas: p.agotadas || [], fotos: (p.fotos || []).filter(Boolean),
+    return {id: p.id, nombre: p.nombre, desc: p.desc || "", vol: c.nombre, tallas: T, agotadas: p.agotadas || [], sinStock: p.sinStock || [], fotos: (p.fotos || []).filter(Boolean),
       cat: catDe(p.nombre)};
   }).filter(p => p.fotos.length);
   PRENDAS.splice(0, PRENDAS.length, ...prs);
