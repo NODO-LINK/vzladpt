@@ -16,7 +16,6 @@ button.on{background:#fff;color:#000;border-color:#fff}
 .acciones{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:.5rem}.acciones button{padding:.85rem .5rem;border-radius:1rem}.abajo{margin-top:1rem}
 button.tarea{display:grid;grid-template-columns:2.6rem 1fr auto;align-items:center;text-align:left;border-radius:1rem;padding:.8rem 1rem;background:#0b0b0b;border-color:#222;white-space:normal}
 .tarea b{font-size:1.5rem}
-.var{margin:.7rem 0 .3rem}.stock{display:flex;gap:.4rem;flex-wrap:wrap;margin-top:.4rem}.stock div{min-width:3.4rem;display:grid;justify-items:center;background:#151515;border-radius:.7rem;padding:.35rem .5rem}.stock b{font-size:1.2rem}.stock small{color:#999;font-size:.7rem}
 input,select,textarea{font:inherit;font-size:16px;width:100%;background:#111;border:1px solid #333;border-radius:.7rem;padding:.65rem .8rem;color:#fff}
 label{display:grid;gap:.25rem;font-size:.8rem;color:#aaa}
 button{font:inherit;font-weight:700;background:transparent;color:#eee;border:1px solid #333;border-radius:999px;padding:.45rem .9rem;cursor:pointer;white-space:nowrap}
@@ -77,10 +76,8 @@ details summary{cursor:pointer;margin-top:.5rem;font-size:.8rem}
 a.boton{font-weight:700;text-decoration:none;border:1px solid #333;border-radius:999px;padding:.45rem .9rem}
 dialog{max-height:92vh;max-height:92dvh}
 @media(min-width:900px){.rejilla{grid-template-columns:repeat(auto-fill,minmax(310px,1fr))}}
-/* inventario */
-.inv{display:grid;grid-template-columns:auto 1fr;gap:.8rem;align-items:start;cursor:pointer;padding:.8rem}.inv .stock{margin:.25rem 0 .45rem}.inv .stock div{min-width:2.9rem;padding:.25rem .4rem}.inv .stock b{font-size:1.05rem}
 h2 small{font-weight:400}
-.inv,.pedido{content-visibility:auto;contain-intrinsic-size:auto 110px}
+.pedido{content-visibility:auto;contain-intrinsic-size:auto 110px}
 /* negocio */
 .mes,.mes .fila{flex-wrap:nowrap}.mes b{min-width:8.5rem;text-align:center}.mes b::first-letter{text-transform:uppercase}.mes b{display:block}.mes button[aria-label]{font-size:1.2rem;line-height:1;width:2.7rem;height:2.7rem;padding:0}
 .heroe{margin:.8rem 0 .6rem;padding:1.3rem 1.2rem;background:linear-gradient(135deg,#17233a,#0b0b0b 65%);border-color:#263247}

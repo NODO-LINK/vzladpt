@@ -9,7 +9,6 @@ const app = initializeApp({
 const auth = getAuth(app), db = getFirestore(app);
 const DUENOS = ["venezueladept@gmail.com"];          // debe coincidir con firestore.rules
 const TALLAS = ["S", "M", "L", "XL", "XXL"], COLORES = ["Negro", "Blanco", "Beige", "Verde", "Azul marino"];
-const HORAS_APARTADO = 48, MINIMO = 2;
 const METODOS = ["Pago móvil", "Transferencia", "Zelle", "Binance", "Efectivo $", "Efectivo Bs", "Otro"];
 const GASTOS = ["Mercancía", "Estampado", "Envíos", "Publicidad", "Alquiler y servicios", "Sueldos", "Otro"];
 
@@ -23,8 +22,8 @@ const fecha = t => t?.toDate ? t.toDate().toLocaleString("es-VE", {day: "2-digit
 const numero = v => { const n = Number(String(v ?? "").trim().replace(",", ".")); return Number.isFinite(n) ? n : NaN; };
 const idNuevo = col => doc(collection(db, col)).id;
 
-let yo = null, rol = null, vista = "inicio", subs = [], subCaja = null, cajaLista = false, tasa = null, mes = hoy().slice(0, 7), busca = "", filtro = {pedidos: "nuevo", pagos: "por verificar", inventario: "todos"};
-let D = {pedidos: [], pagos: [], inventario: [], movimientos: [], caja: [], compras: [], usuarios: []};
+let yo = null, rol = null, vista = "inicio", subs = [], subCaja = null, cajaLista = false, tasa = null, mes = hoy().slice(0, 7), busca = "", filtro = {pedidos: "nuevo", pagos: "por verificar"};
+let D = {pedidos: [], pagos: [], caja: [], usuarios: []};
 let CAT = {prendas: [], lineas: [], colecciones: [], cortes: []};
 const admin = () => rol === "admin";
 
@@ -32,12 +31,11 @@ function toast(m) { const t = $("#toast"); t.textContent = m; t.classList.add("v
 const mensaje = e => e?.code === "permission-denied" ? "Sin permiso. Revisa las reglas de Firebase y tu usuario." : e?.message || String(e);
 
 // ---------- Catálogo y SKU ----------
-// El catálogo se escucha en vivo: un producto creado, renombrado u ocultado allí cambia solo en el inventario.
-let catListo = false, invListo = false;
+// El catálogo se escucha en vivo: lo que se crea u oculta allí se ve al momento en ventas.
 const REF_CAT = doc(db, "catalogo", "datos");
 const escucharCatalogo = () => new Promise(ok => subs.push(onSnapshot(REF_CAT, s => {
-  try { if (s.exists()) { CAT = JSON.parse(s.data().json); catListo = !s.metadata.fromCache; } } catch (e) { catListo = false; toast("El catálogo guardado no se puede leer."); }
-  ok(); pintar(); programarSync();
+  try { if (s.exists()) CAT = JSON.parse(s.data().json); } catch (e) { toast("El catálogo guardado no se puede leer."); }
+  ok(); pintar();
 }, e => { toast("No se pudo leer el catálogo: " + mensaje(e)); ok(); })));
 const productos = () => [
   ...(CAT.prendas || []).map(p => ({id: p.id, nombre: p.nombre, grupo: CAT.colecciones.find(c => c.id === p.col)?.nombre || "", linea: false})),
@@ -51,7 +49,7 @@ const limpio = s => String(s).replace(/[\/|]/g, "-").trim();
 const skuDe = (prod, corte, color, talla) => [prod, corte, color, talla].map(limpio).join("|");
 const variante = x => [nombreCorte(x.corte), x.color === "único" ? "" : x.color, x.talla].filter(Boolean).join(" · ");
 
-// Convierte los artículos de un pedido en piezas de inventario. La prenda personalizada no descuenta (se hace por encargo).
+// Convierte los artículos de un pedido en la lista de prendas vendidas. La personalizada va aparte (se hace por encargo).
 function piezas(items = []) {
   const out = {};
   const sumar = (prod, corte, color, talla, cant) => {
@@ -69,30 +67,34 @@ function piezas(items = []) {
   }
   return Object.values(out);
 }
-const vence = p => (p.creado?.toMillis?.() || Date.now()) + HORAS_APARTADO * 3600e3;
-function apartados() {
-  const a = {};
-  D.pedidos.filter(p => p.estado === "nuevo" && vence(p) > Date.now()).forEach(p => piezas(p.items).forEach(x => a[x.sku] = (a[x.sku] || 0) + x.cant));
-  return a;
+// ---------- Drops limitados ----------
+// Todo se vende sin límite (se produce por encargo), salvo lo que en Catálogo tenga «Unidades del drop» (quedan).
+const delCatalogo = (cat, id) => (cat.prendas || []).find(p => p.id === id) || (cat.lineas || []).find(p => p.id === id);
+function pasanDelDrop(lista) {
+  const n = {}; lista.forEach(x => n[x.prod] = (n[x.prod] || 0) + x.cant);
+  return Object.entries(n).map(([id, c]) => [delCatalogo(CAT, id), c]).filter(([p, c]) => p?.quedan != null && c > p.quedan).map(([p]) => `${p.nombre} (quedan ${p.quedan})`);
 }
-const existencias = () => Object.fromEntries(D.inventario.map(x => [x.id, x]));
-const faltantes = lista => { const inv = existencias(); return lista.filter(x => (inv[x.sku]?.cant || 0) < x.cant); };
+// Lee el catálogo dentro de la transacción y devuelve una función que descuenta (-1) o devuelve (+1) las unidades.
+// «drop» guarda cuánto salió de cada línea del pedido, para devolver exactamente eso si se cancela.
+async function leerDrops(tx) {
+  const s = await tx.get(REF_CAT), cat = s.exists() ? JSON.parse(s.data().json) : null;
+  return (signo, lista) => {
+    let cambio = false;
+    const out = lista.map(x => {
+      const p = cat && delCatalogo(cat, x.prod); if (p?.quedan == null) return x;
+      const n = signo < 0 ? Math.min(p.quedan, x.cant) : x.drop || 0; if (!n) return x;
+      p.quedan += signo * n; cambio = true;
+      return signo < 0 ? {...x, drop: n} : x;
+    });
+    if (cambio) tx.set(REF_CAT, {json: JSON.stringify(cat), actualizado: serverTimestamp()});
+    return out;
+  };
+}
 
-// ---------- Operaciones (todas en transacción) ----------
-// Lee primero las existencias y devuelve una función que escribe stock + movimientos.
-async function leerStock(tx, lista) {
-  const snaps = await Promise.all(lista.map(x => tx.get(doc(db, "inventario", x.sku))));
-  return (signo, tipo, ref, nota = "", extra = () => ({})) => lista.forEach((x, k) => {
-    const prev = snaps[k].exists() ? snaps[k].data() : {prod: x.prod, nombre: x.nombre, corte: x.corte, color: x.color, talla: x.talla, cant: 0, min: MINIMO, costo: 0};
-    const delta = signo * x.cant;
-    tx.set(doc(db, "inventario", x.sku), {...prev, ...extra(x, prev), cant: (prev.cant || 0) + delta, actualizado: serverTimestamp()});
-    tx.set(doc(db, "movimientos", idNuevo("movimientos")), {sku: x.sku, nombre: x.nombre, variante: variante(x), tipo, cant: delta, ref: ref || "", nota, por: yo, fecha: serverTimestamp()});
-  });
-}
 const asiento = (tx, tipo, monto, categoria, metodo, nota, ref, dia = hoy()) => tx.set(doc(db, "caja", idNuevo("caja")),
   {tipo, monto: r2(monto), categoria, metodo: metodo || "", nota: nota || "", ref: ref || "", tasa: tasa || 0, bs: r2(monto * (tasa || 0)), fecha: dia, por: yo, creado: serverTimestamp()});
 
-// Cobrar un pedido: descuenta inventario, anota el ingreso y (si viene) verifica el reporte de pago.
+// Cobrar un pedido: descuenta el drop limitado si lo hay, anota el ingreso y (si viene) verifica el reporte de pago.
 async function cobrar(pedidoId, monto, metodo, pagoId) {
   await runTransaction(db, async tx => {
     const rp = doc(db, "pedidos", pedidoId), sp = await tx.get(rp);
@@ -101,8 +103,7 @@ async function cobrar(pedidoId, monto, metodo, pagoId) {
     const p = sp.data();
     if (p.cobrado > 0 || p.estado !== "nuevo") throw new Error("Ese pedido ya fue cobrado o cancelado");
     if (sg && sg.data().estado !== "por verificar") throw new Error("Ese pago ya fue revisado");
-    const lista = piezas(p.items), mover = await leerStock(tx, lista);
-    mover(-1, "venta", p.nro);
+    const drops = await leerDrops(tx), lista = drops(-1, piezas(p.items));
     asiento(tx, "ingreso", monto, "Venta", metodo, p.nombre, p.nro);
     tx.update(rp, {estado: "pagado", cobrado: r2(monto), metodoCobro: metodo, descontados: lista, actualizado: serverTimestamp(), actualizadoPor: yo});
     if (rg) tx.update(rg, {estado: "verificado", pedidoId, actualizado: serverTimestamp(), actualizadoPor: yo});
@@ -112,8 +113,7 @@ async function cancelar(pedidoId, motivo) {
   await runTransaction(db, async tx => {
     const rp = doc(db, "pedidos", pedidoId), p = (await tx.get(rp)).data();
     if (!p || p.estado === "cancelado") throw new Error("Ya estaba cancelado");
-    const mover = await leerStock(tx, p.descontados || []);
-    mover(1, "devolución", p.nro, motivo);
+    (await leerDrops(tx))(1, p.descontados || []);
     if (p.cobrado > 0) asiento(tx, "ingreso", -p.cobrado, "Anulación", p.metodoCobro, motivo, p.nro);
     tx.update(rp, {estado: "cancelado", motivo, cobrado: 0, descontados: [], actualizado: serverTimestamp(), actualizadoPor: yo});
   });
@@ -168,46 +168,11 @@ const ACCIONES = {
     $("#loginErr").textContent = "Si el correo tiene cuenta, te llegará un enlace para cambiar la clave.";
   },
   ir(v, f) { vista = v; busca = ""; if (f) filtro[v] = f; window.scrollTo(0, 0); pintar(); if (v === "catalogo") enEditor(); },
-  editarProducto(k) { $("#dlg").close(); vista = "catalogo"; busca = ""; pintar(); enEditor(k); },
-  // Cantidades de un producto: se escribe lo que hay y se guarda. El catálogo se actualiza solo.
-  cantidades(id, tipo) {
-    const linea = tipo === "l", p = productosInventario().find(x => x.k === claveProd(id, linea)); if (!p) return;
-    const v0 = p.stock[0], colores = [...new Set([...COLORES, ...p.stock.map(x => x.color)])];
-    let visto = {};
-    const corteDe = f => linea ? "linea" : f.corte.value, colorDe = f => linea ? "único" : f.color.value;
-    ventana(p.nombre, `<div class="renglon">${miniatura(id, "mini grande", linea)}<div><small class="gris">${esc(p.grupo)}</small><small class="gris">Escribe cuántas hay de cada talla. En 0 sale agotada en el catálogo; vacía = sin contar.</small></div></div>
-      ${linea ? "" : `<div class="fila">${lista("Corte", "corte", (CAT.cortes || []).map(c => [c.id, c.nombre]), v0?.corte)}${lista("Color", "color", colores, v0?.color || colorBase(p.nombre))}</div>`}
-      ${rejillaTallas()}
-      <div class="fila">${btn("Entrada o salida", "movimiento", id, v0?.color || "")}${admin() && !p.fuera ? btn("Precio, fotos y nombre", "editarProducto", (linea ? "li:" : "pr:") + id) : ""}</div>`, "Guardar cantidades", async (v, f) => {
-      const corte = corteDe(f), color = colorDe(f), cambios = [];
-      for (const t of TALLAS) {
-        const escrito = String(v["t_" + t]).trim(); if (escrito === visto[t]) continue;
-        if (escrito === "") throw new Error(`La talla ${t} ya está contada: pon 0 si no queda`);
-        const n = numero(escrito); if (!Number.isInteger(n) || n < 0 || n > 10000) throw new Error("Cantidad no válida en talla " + t);
-        cambios.push({sku: skuDe(id, corte, color, t), prod: id, nombre: p.nombre, corte, color, talla: t, nueva: n, antes: visto[t] === "" ? null : +visto[t]});
-      }
-      if (!cambios.length) throw new Error("No cambiaste ninguna cantidad");
-      await runTransaction(db, async tx => {
-        const snaps = await Promise.all(cambios.map(x => tx.get(doc(db, "inventario", x.sku))));
-        const lote = cambios.map(({nueva, antes, ...x}, k) => {
-          const real = snaps[k].exists() ? snaps[k].data().cant : null;
-          if (real !== antes) throw new Error(`La talla ${x.talla} cambió mientras editabas (ahora hay ${real ?? 0}). Cierra y vuelve a abrir.`);
-          return {...x, cant: nueva - (real || 0)};
-        });
-        (await leerStock(tx, lote))(1, "conteo", "");
-      });
-    }, f => {
-      const clave = corteDe(f) + "|" + colorDe(f); if (f.dataset.variante === clave) return;
-      f.dataset.variante = clave; const inv = existencias();
-      TALLAS.forEach(t => { const x = inv[skuDe(id, corteDe(f), colorDe(f), t)]; f["t_" + t].value = visto[t] = x ? String(x.cant) : ""; });
-    });
-  },
-
   cobrar(id, pagoId) {
     const p = D.pedidos.find(x => x.id === id), g = D.pagos.find(x => x.id === pagoId);
-    const f = faltantes(piezas(p.items));
+    const f = pasanDelDrop(piezas(p.items));
     ventana(g || p.referencia ? "Aprobar pago" : `Cobrar pedido #${p.nro}`, `<p class="gris">Pedido #${esc(p.nro)} · ${esc(p.nombre)} · total ${M(p.total)}${!g && p.referencia ? `<br>${esc(p.pago)}, ref. <b>${esc(p.referencia)}</b>. Compáralo con el banco.` : ""}${g ? `<br>Reportó ${esc(g.monto)} por ${esc(g.metodo)}, ref. <b>${esc(g.referencia)}</b>. Compáralo con el banco.` : ""}</p>
-      ${f.length ? `<p class="ambar">Ojo: sin existencias suficientes de ${f.map(x => esc(`${x.nombre} (${variante(x)})`)).join(", ")}. El inventario quedará en negativo.</p>` : ""}
+      ${f.length ? `<p class="ambar">Ojo: este pedido pasa las unidades del drop: ${esc(f.join(", "))}.</p>` : ""}
       ${campo("Monto recibido en $", "monto", `inputmode="decimal" required value="${r2(p.total)}"`)}${lista("Método", "metodo", METODOS, METODOS.find(m => (g?.metodo || p.pago || "").startsWith(m)) || "Otro")}`,
       "Confirmar cobro", async v => { const m = numero(v.monto); if (!(m > 0)) throw new Error("Monto no válido"); await cobrar(id, m, v.metodo, pagoId); });
   },
@@ -238,7 +203,7 @@ const ACCIONES = {
   async estado(id, nuevo) { await cambiar("pedidos", id, {estado: nuevo}); $("#dlg").close(); toast("Pedido actualizado"); },
   cancelar(id) {
     const p = D.pedidos.find(x => x.id === id);
-    ventana(`Cancelar pedido #${p.nro}`, `${p.cobrado ? `<p class="ambar">Se devuelven las piezas al inventario y se anula el ingreso de ${M(p.cobrado)}.</p>` : ""}${campo("Motivo", "motivo", 'required maxlength="200"')}`, "Cancelar pedido", v => cancelar(id, v.motivo));
+    ventana(`Cancelar pedido #${p.nro}`, `${p.cobrado ? `<p class="ambar">Se anula el ingreso de ${M(p.cobrado)}.</p>` : ""}${campo("Motivo", "motivo", 'required maxlength="200"')}`, "Cancelar pedido", v => cancelar(id, v.motivo));
   },
 
   venta() {
@@ -250,61 +215,17 @@ const ACCIONES = {
       if (!carro.length) throw new Error("Agrega al menos una pieza");
       const monto = numero(v.monto); if (!(monto > 0)) throw new Error("Pon el total cobrado");
       const junto = {}; carro.forEach(x => junto[x.sku] ? junto[x.sku].cant += x.cant : junto[x.sku] = {...x});
-      const ls = Object.values(junto), falta = faltantes(ls);
-      if (falta.length && !confirm("No hay existencias suficientes de algunas piezas. ¿Registrar igual?")) return false;
+      const ls = Object.values(junto), falta = pasanDelDrop(ls);
+      if (falta.length && !confirm(`Pasa las unidades del drop: ${falta.join(", ")}. ¿Registrar igual?`)) return false;
       const nro = "T" + Date.now().toString(36).slice(-5).toUpperCase(), nombre = v.cliente.trim() || "Cliente en tienda";
       await runTransaction(db, async tx => {
-        const mover = await leerStock(tx, ls);
-        mover(-1, "venta", nro);
+        const drops = await leerDrops(tx), vendidas = drops(-1, ls);
         asiento(tx, "ingreso", monto, "Venta", v.metodo, nombre, nro);
         tx.set(doc(db, "pedidos", idNuevo("pedidos")), {nro, canal: "tienda", nombre, total: r2(monto), cobrado: r2(monto), metodoCobro: v.metodo, pago: v.metodo,
-          piezas: ls.reduce((s, x) => s + x.cant, 0), items: [], descontados: ls, estado: "entregado", creado: serverTimestamp(), actualizadoPor: yo});
+          piezas: ls.reduce((s, x) => s + x.cant, 0), items: [], descontados: vendidas, estado: "entregado", creado: serverTimestamp(), actualizadoPor: yo});
       });
     }, ajustarVariante);
     $("#agregar").onclick = () => { const f = $("#fDlg"); try { carro.push(...leerPiezas(f, Object.fromEntries(new FormData(f)))); TALLAS.forEach(t => f["t_" + t].value = ""); pintarCarro(); $("#dErr").textContent = ""; } catch (e) { $("#dErr").textContent = e.message; } };
-  },
-
-  movimiento(prodId, color) {
-    ventana("Entrada, salida o conteo", `${lista("Tipo", "tipo", [["entrada", "Entrada (llegó mercancía)"], ["conteo", "Conteo (fijar existencias reales)"], ["devolución", "Devolución de cliente"], ["cambio", "Salida por cambio"], ["regalo", "Salida por regalo"], ["daño", "Salida por daño"]])}
-      ${selectorProducto()}${selectorVariante()}${rejillaTallas()}${campo("Avisar cuando queden", "min", `inputmode="numeric" value="${MINIMO}"`)}${campo("Nota", "nota", 'maxlength="200"')}`, "Guardar", async (v, f) => {
-      const conteo = v.tipo === "conteo", ls = leerPiezas(f, v, conteo), signo = ["entrada", "devolución"].includes(v.tipo) ? 1 : -1;
-      const min = Math.max(0, Math.floor(numero(v.min) || 0));
-      await runTransaction(db, async tx => {
-        const snaps = conteo ? await Promise.all(ls.map(x => tx.get(doc(db, "inventario", x.sku)))) : [];
-        const lote = conteo ? ls.map((x, k) => ({...x, cant: x.cant - (snaps[k].data()?.cant || 0)})) : ls;
-        const mover = await leerStock(tx, lote);
-        mover(conteo ? 1 : signo, v.tipo, "", v.nota, () => ({min}));
-      });
-    }, ajustarVariante);
-    if (prodId) { const f = $("#fDlg"); f.prod.value = prodId; ajustarVariante(f); if (color && color !== "único") f.color.value = color; }
-  },
-
-  compra() {
-    ventana("Registrar compra", `${campo("Proveedor", "proveedor", 'required maxlength="80"')}${campo("N° de factura", "factura", 'maxlength="40"')}${selectorProducto()}${selectorVariante()}${rejillaTallas()}
-      ${campo("Costo por pieza en $", "costo", 'inputmode="decimal" required')}${campo("Pagado ahora en $ (vacío = todo)", "pagado", 'inputmode="decimal"')}${lista("Método", "metodo", METODOS)}`, "Guardar compra", async (v, f) => {
-      const ls = leerPiezas(f, v), costo = numero(v.costo), n = ls.reduce((s, x) => s + x.cant, 0), total = r2(costo * n);
-      const pagado = v.pagado.trim() === "" ? total : numero(v.pagado);
-      if (!(costo >= 0) || !(pagado >= 0) || pagado > total) throw new Error(`Revisa los montos (total de la compra: ${M(total)})`);
-      const id = idNuevo("compras");
-      await runTransaction(db, async tx => {
-        const mover = await leerStock(tx, ls);
-        mover(1, "compra", v.factura || v.proveedor, "", (x, prev) => { const hay = Math.max(0, prev.cant || 0); return {costo: r2((hay * (prev.costo || 0) + x.cant * costo) / (hay + x.cant))}; });
-        if (pagado > 0) asiento(tx, "gasto", pagado, "Mercancía", v.metodo, v.proveedor, v.factura);
-        tx.set(doc(db, "compras", id), {proveedor: v.proveedor.trim(), factura: v.factura.trim(), items: ls, costo, total, pagado: r2(pagado), fecha: hoy(), por: yo, creado: serverTimestamp()});
-      });
-    }, ajustarVariante);
-  },
-  abonar(id) {
-    const c = D.compras.find(x => x.id === id), debe = r2(c.total - c.pagado);
-    ventana(`Abonar a ${c.proveedor}`, `<p class="gris">Se deben ${M(debe)}</p>${campo("Monto en $", "monto", `inputmode="decimal" required value="${debe}"`)}${lista("Método", "metodo", METODOS)}`, "Registrar abono", async v => {
-      const m = numero(v.monto);
-      await runTransaction(db, async tx => {
-        const rc = doc(db, "compras", id), act = (await tx.get(rc)).data();
-        if (!(m > 0) || m > r2(act.total - act.pagado)) throw new Error("Monto no válido");
-        asiento(tx, "gasto", m, "Mercancía", v.metodo, "Abono a " + act.proveedor, act.factura);
-        tx.update(rc, {pagado: r2(act.pagado + m)});
-      });
-    });
   },
 
   gasto() {
@@ -319,7 +240,7 @@ const ACCIONES = {
     mes = d; D.caja = []; cajaLista = false; pintar(); escucharCaja();
   },
   usuario() {
-    ventana("Dar acceso a una persona", `<p class="gris">Primero crea su cuenta en Firebase → Authentication → Usuarios. Luego anota aquí el mismo correo.</p>${campo("Correo", "correo", 'type="email" required')}${campo("Nombre", "nombre", 'required maxlength="60"')}${lista("Permiso", "rol", [["vendedor", "Vendedor: pedidos, pagos, ventas e inventario"], ["admin", "Administrador: todo"]])}`,
+    ventana("Dar acceso a una persona", `<p class="gris">Primero crea su cuenta en Firebase → Authentication → Usuarios. Luego anota aquí el mismo correo.</p>${campo("Correo", "correo", 'type="email" required')}${campo("Nombre", "nombre", 'required maxlength="60"')}${lista("Permiso", "rol", [["vendedor", "Vendedor: pedidos, pagos y ventas"], ["admin", "Administrador: todo"]])}`,
       "Guardar", v => setDoc(doc(db, "usuarios", v.correo.trim().toLowerCase()), {nombre: v.nombre.trim(), rol: v.rol}));
   },
   async quitarUsuario(id) { if (confirm(`¿Quitar el acceso de ${id}?`)) { await deleteDoc(doc(db, "usuarios", id)); toast("Acceso quitado"); } },
@@ -419,71 +340,6 @@ const enFiltro = (p, f) => f === "todos" || (f === "preparar" ? ["pagado", "prep
 const chips = (vistaF, opciones, l) => `<div class="chips">${opciones.map(([k, t]) => { const n = l.filter(x => enFiltro(x, k)).length; return btn(`${t}${n && k !== "todos" ? " " + n : ""}`, "filtrar", vistaF, k, filtro[vistaF] === k ? "on" : ""); }).join("")}</div>`;
 // al buscar se ignora el filtro, para encontrar cualquier pedido o pago
 const listado = (l, f, campos) => l.filter(x => busca ? coincide(...campos(x)) : enFiltro(x, f));
-const porAgotarse = () => D.inventario.filter(x => x.cant <= (x.min ?? MINIMO));
-
-// ---------- Inventario = catálogo + cantidades ----------
-const claveProd = (id, linea) => (linea ? "l:" : "p:") + id;
-function stockPorProducto() {
-  const g = {};
-  D.inventario.forEach(x => (g[claveProd(x.prod, x.corte === "linea")] ||= []).push(x));
-  return g;
-}
-// Pone en el catálogo lo que dice el inventario. Solo toca las tallas ya contadas; las demás siguen como estén marcadas a mano.
-function aplicarStock(cat) {
-  const g = stockPorProducto(); let cambio = false;
-  const poner = (p, campo, v) => { if (JSON.stringify(p[campo] || []) === JSON.stringify(v)) return; if (v.length || campo === "agotadas") p[campo] = v; else delete p[campo]; cambio = true; };
-  const revisar = (p, linea) => {
-    const de = {}; (g[claveProd(p.id, linea)] || []).forEach(x => (de[x.talla] ||= []).push(x));
-    const contadas = TALLAS.filter(t => de[t]), cero = contadas.filter(t => de[t].every(x => x.cant <= 0));
-    poner(p, "agotadas", TALLAS.filter(t => contadas.includes(t) ? cero.includes(t) : (p.agotadas || []).includes(t)));
-    poner(p, "contadas", contadas);
-    poner(p, "sinStock", linea ? [] : contadas.filter(t => !cero.includes(t)).flatMap(t => de[t].filter(x => x.cant <= 0).map(x => [x.corte, x.color, t].join("|"))).sort());
-  };
-  (cat.prendas || []).forEach(p => revisar(p, false)); (cat.lineas || []).forEach(p => revisar(p, true));
-  return cambio;
-}
-function programarSync() { clearTimeout(programarSync.t); if (rol && catListo && invListo) programarSync.t = setTimeout(sincronizar, 700); }
-async function sincronizar() {
-  if (!rol || !catListo || !invListo || !aplicarStock(structuredClone(CAT))) return;
-  try {
-    await runTransaction(db, async tx => {
-      const s = await tx.get(REF_CAT); if (!s.exists()) return;
-      const cat = JSON.parse(s.data().json);
-      if (aplicarStock(cat)) tx.set(REF_CAT, {json: JSON.stringify(cat), actualizado: serverTimestamp()});
-    });
-  } catch (e) { toast("El catálogo no se actualizó con el inventario: " + mensaje(e)); }
-}
-
-const INV_F = [["todos", "Todos"], ["bajo", "Por agotarse"], ["cero", "Agotados"], ["sincontar", "Sin contar"]];
-const enInv = (p, f) => f === "todos" || (f === "sincontar" ? !p.stock.length : p.stock.some(x => x.cant <= (f === "cero" ? 0 : x.min ?? MINIMO)));
-function productosInventario() {
-  const g = stockPorProducto(), usados = new Set();
-  const l = [...(CAT.prendas || []).map(p => [p, false]), ...(CAT.lineas || []).map(p => [p, true])].map(([p, linea]) => {
-    const k = claveProd(p.id, linea), col = !linea && (CAT.colecciones || []).find(c => c.id === p.col); usados.add(k);
-    return {id: p.id, k, linea, nombre: p.nombre, grupo: linea ? p.linea : col?.nombre || "Sin volumen", oculto: p.oculto || col?.oculto, stock: g[k] || []};
-  });
-  // piezas de algo que ya se borró del catálogo: se siguen viendo para no perderlas
-  Object.entries(g).filter(([k, x]) => !usados.has(k) && x.some(y => y.cant)).forEach(([k, x]) => l.push({id: x[0].prod, k, linea: k[0] === "l", nombre: x[0].nombre, grupo: "Ya no están en el catálogo", fuera: true, stock: x}));
-  return l;
-}
-function vistaInventario() {
-  const ap = apartados(), todos = productosInventario(), orden = t => TALLAS.indexOf(t) < 0 ? 99 : TALLAS.indexOf(t);
-  const ver = todos.filter(p => busca ? coincide(p.nombre, p.grupo) : enInv(p, filtro.inventario)), grupos = new Map();
-  ver.forEach(p => { if (!grupos.has(p.grupo)) grupos.set(p.grupo, []); grupos.get(p.grupo).push(p); });
-  const tarjeta = p => {
-    const v = {}; p.stock.forEach(x => (v[[p.linea ? "" : nombreCorte(x.corte), x.color === "único" ? "" : x.color].filter(Boolean).join(" · ")] ||= []).push(x));
-    return `<article class="tarjeta inv" data-a="cantidades" data-id="${esc(p.id)}" data-x="${p.linea ? "l" : "p"}" tabindex="0" role="button">${miniatura(p.id, "mini", p.linea)}<div>
-      <div class="fila entre"><b>${esc(p.nombre)}</b>${p.oculto ? '<span class="est">oculto</span>' : ""}</div>
-      ${Object.entries(v).map(([n, l]) => `${n ? `<small class="gris">${esc(n)}</small>` : ""}<div class="stock">${l.sort((a, b) => orden(a.talla) - orden(b.talla)).map(x => { const d = x.cant - (ap[x.id] || 0); return `<div class="${d <= 0 ? "rojo" : d <= (x.min ?? MINIMO) ? "ambar" : "verde"}"><small>${esc(x.talla)}</small><b>${d}</b>${ap[x.id] ? `<small class="gris">+${ap[x.id]} apart.</small>` : ""}</div>`; }).join("")}</div>`).join("") || '<small class="gris">Sin contar · toca para poner cantidades</small>'}</div></article>`;
-  };
-  return `<div class="acciones">${btn("Entrada o salida", "movimiento", "", "", "pri")}${admin() ? btn("+ Producto nuevo", "ir", "catalogo") : ""}</div>
-    <p class="gris">${todos.filter(p => !p.fuera).length} productos del catálogo · ${D.inventario.reduce((s, x) => s + x.cant, 0)} piezas</p>${buscador}
-    <div class="chips">${INV_F.map(([k, t]) => { const n = todos.filter(p => enInv(p, k)).length; return btn(`${t}${n && k !== "todos" ? " " + n : ""}`, "filtrar", "inventario", k, filtro.inventario === k ? "on" : ""); }).join("")}</div>
-    ${[...grupos].map(([g, l]) => `<h2>${esc(g)} <small class="gris">${l.length}</small></h2><div class="rejilla">${l.map(tarjeta).join("")}</div>`).join("") || '<p class="gris">Nada por aquí.</p>'}`;
-}
-
-// ---------- Tablero ----------
-// Gráficas en SVG con atributos (la política de seguridad no permite estilos en línea).
 const diasAtras = n => Array.from({length: n}, (_, k) => new Date(Date.now() - (n - 1 - k) * 864e5));
 const cobradosEn = () => D.pedidos.filter(p => p.cobrado > 0 && p.creado?.toDate).map(p => ({...p, dia: hoy(p.creado.toDate())}));
 const sumaCobrado = l => r2(l.reduce((s, p) => s + p.cobrado, 0));
@@ -513,8 +369,9 @@ function tablero() {
   const n = f => D.pedidos.filter(p => enFiltro(p, f)).length;
   const top = {}; delMes.forEach(p => (p.descontados || []).forEach(x => (top[x.prod] ||= [x.nombre, 0])[1] += x.cant));
   const tareas = [[D.pagos.filter(g => g.estado === "por verificar").length, "pagos por revisar", "pagos", "por verificar"], [n("nuevo"), "pedidos por cobrar", "pedidos", "nuevo"],
-    [n("preparar"), "pedidos por entregar", "pedidos", "preparar"], [porAgotarse().length, "tallas por agotarse", "inventario", "bajo"]].filter(t => t[0]);
-  return `<div class="acciones">${btn("+ Venta en tienda", "venta", "", "", "pri")}${btn("Entrada o salida", "movimiento")}${admin() ? btn("Compra", "compra") + btn("Gasto", "gasto") : ""}</div>
+    [n("preparar"), "pedidos por entregar", "pedidos", "preparar"]].filter(t => t[0]);
+  const drops = [...(CAT.prendas || []), ...(CAT.lineas || [])].filter(p => p.quedan != null && !p.oculto);
+  return `<div class="acciones">${btn("+ Venta en tienda", "venta", "", "", "pri")}</div>
   <div class="kpis">
     ${kpi("Vendido hoy", M(sumaCobrado(cob.filter(p => p.dia === dHoy))), (c => `${c} ${c === 1 ? "venta" : "ventas"}`)(cob.filter(p => p.dia === dHoy).length))}
     ${kpi("Vendido este mes", M(mesV), cambio === null ? "sin mes anterior para comparar" : `${cambio >= 0 ? "▲" : "▼"} ${Math.abs(cambio)}% vs. mismos días del mes pasado`, cambio === null ? "" : cambio >= 0 ? "verde" : "rojo")}
@@ -526,7 +383,7 @@ function tablero() {
     ${panelT("Por hacer", `<div class="lista">${tareas.map(([c, t, v, f]) => `<button class="tarea" data-a="ir" data-id="${v}" data-x="${f}"><b>${c}</b><span>${t}</span><span class="gris">→</span></button>`).join("") || '<p class="gris">Todo al día ✓</p>'}</div>`)}
     ${panelT("Pedidos por estado", barras(D.pedidos.length ? [["Por cobrar", n("nuevo"), null, "aviso"], ["Por entregar", n("preparar")], ["Entregados", n("entregado"), null, "bien"], ["Cancelados", n("cancelado"), null, "mal"]] : [], "Aún no hay pedidos."))}
     ${panelT("Más vendidos del mes", barras(Object.values(top).sort((a, b) => b[1] - a[1]).slice(0, 5), "Aún no hay ventas este mes."))}
-    ${panelT("Inventario", `<div class="num"><div><span class="gris">Piezas</span><b>${D.inventario.reduce((s, x) => s + x.cant, 0)}</b></div><div><span class="gris">Tallas por agotarse</span><b>${porAgotarse().filter(x => x.cant > 0).length}</b></div><div><span class="gris">Tallas en cero</span><b>${D.inventario.filter(x => x.cant <= 0).length}</b></div></div>${btn("Ver inventario →", "ir", "inventario", "", "link")}`)}
+    ${drops.length ? panelT("Drops limitados", drops.map(p => `<div class="fila entre ultimo"><span>${esc(p.nombre)}</span><b class="${p.quedan ? "" : "rojo"}">${p.quedan ? `quedan ${p.quedan}` : "vendido"}</b></div>`).join("")) : ""}
     ${panelT("Últimos pedidos", D.pedidos.slice(0, 5).map(p => `<div class="fila entre ultimo"><span>#${esc(p.nro)} · ${esc(p.nombre)}</span><span class="fila"><b>${M(p.total)}</b>${etiqueta(p.estado)}</span></div>`).join("") || '<p class="gris">Aún no hay pedidos.</p>', "ancho")}
   </div>`;
 }
@@ -544,7 +401,6 @@ const agrupar = (l, clave) => { const g = {}; l.forEach(c => { const k = c[clave
 function negocio() {
   const ingresos = D.caja.filter(c => c.tipo === "ingreso"), gastos = D.caja.filter(c => c.tipo === "gasto");
   const ing = suma(D.caja, "ingreso"), gas = suma(D.caja, "gasto"), neto = r2(ing - gas), bs = D.caja.reduce((s, c) => s + (c.tipo === "gasto" ? -c.bs : c.bs), 0);
-  const deudas = D.compras.filter(c => c.total - c.pagado > 0.004), debe = r2(deudas.reduce((s, c) => s + c.total - c.pagado, 0));
   const [a, m] = mes.split("-").map(Number), dias = new Date(Date.UTC(a, m, 0)).getUTCDate(), actual = mes === hoy().slice(0, 7);
   const nombreMes = new Date(Date.UTC(a, m - 1, 1)).toLocaleDateString("es-VE", {month: "long", year: "numeric", timeZone: "UTC"}), corto = new Date(Date.UTC(a, m - 1, 1)).toLocaleDateString("es-VE", {month: "short", timeZone: "UTC"});
   const semanas = [1, 8, 15, 22, 29].filter(d => d <= dias).map(d => { const h = Math.min(d + 6, dias), l = D.caja.filter(c => +c.fecha.slice(8) >= d && +c.fecha.slice(8) <= h), r = d === h ? `${d}` : `${d}–${h}`; return {corta: r, nombre: `${r} ${corto}`, ing: suma(l, "ingreso"), gas: suma(l, "gasto")}; });
@@ -555,10 +411,9 @@ function negocio() {
   return `<div class="fila entre mes"><div class="fila"><button type="button" data-a="mes" data-id="-1" aria-label="Mes anterior">‹</button><b>${esc(nombreMes)}</b><button type="button" data-a="mes" data-id="1" aria-label="Mes siguiente"${actual ? " disabled" : ""}>›</button></div>${btn("+ Gasto", "gasto", "", "", "pri")}</div>
   ${cajaLista ? "" : '<p class="gris">Cargando el mes…</p>'}
   <section class="tarjeta heroe"><span class="gris">Ganancia del mes</span><b class="${neto < 0 ? "rojo" : ""}">${M(neto)}</b><small class="gris">${Bs(bs)}${ing > 0 ? ` · te queda ${Math.round(neto / ing * 100)}% de lo que entra` : ""}</small></section>
-  <div class="kpis tres">
+  <div class="kpis">
     ${kpi("Ingresos", M(ing), `${ingresos.filter(c => c.monto > 0).length} cobros`)}
     ${kpi("Gastos", M(gas), `${gastos.length} ${gastos.length === 1 ? "gasto" : "gastos"}`)}
-    ${kpi("Por pagar", M(debe), debe ? `${deudas.length} ${deudas.length === 1 ? "compra" : "compras"} a proveedores` : "sin deudas ✓", debe ? "ambar" : "")}
   </div>
   <div class="tablero">
     ${panelT("Ingresos y gastos por semana", D.caja.length ? comparar(semanas) + `<details><summary class="gris">Ver en tabla</summary>${tabla(["Días", "Ingresos", "Gastos", "Queda"], semanas.map(s => [esc(s.nombre), M(s.ing), M(s.gas), M(s.ing - s.gas)]))}</details>` : '<p class="gris">Aún no hay dinero anotado este mes. Los ingresos entran solos al aprobar un pago.</p>', "ancho")}
@@ -579,10 +434,6 @@ const VISTAS = {
   pagos: ["Pagos", () => `${buscador}${chips("pagos", PAGOS_F, D.pagos)}<div class="lista">${listado(D.pagos, filtro.pagos, g => [g.nombre, g.referencia, g.pedido, g.estado]).map(g => `<div class="tarjeta"><div class="fila entre"><b>${esc(g.nombre)} · ${esc(g.monto)}</b>${etiqueta(g.estado)}</div>
     <p class="gris">${fecha(g.creado)} · ${esc(g.metodo)}<br>Ref. <b>${esc(g.referencia)}</b>${g.pedido ? " · pedido #" + esc(g.pedido) : ""}${g.motivo ? "<br>Motivo: " + esc(g.motivo) : ""}</p>
     ${g.estado === "por verificar" ? `<div class="fila">${btn("Aprobar", "aprobar", g.id, "", "pri")}${btn("Rechazar", "rechazar", g.id, "", "no")}</div>` : ""}</div>`).join("") || '<p class="gris">No hay reportes aquí.</p>'}</div>`],
-  inventario: ["Existencias", vistaInventario],
-  movimientos: ["Movimientos", () => `<h2>Últimos movimientos</h2>${buscador}<div id="filtrable">${tabla(["Fecha", "Tipo", "Producto", "Variante", "Cant.", "Ref. / nota", "Por"], D.movimientos.filter(m => coincide(m.tipo, m.nombre, m.ref, m.nota)).map(m => [fecha(m.fecha), esc(m.tipo), esc(m.nombre), esc(m.variante), `<b class="${m.cant < 0 ? "rojo" : "verde"}">${m.cant > 0 ? "+" : ""}${m.cant}</b>`, esc([m.ref, m.nota].filter(Boolean).join(" · ")), esc(m.por.split("@")[0])]))}</div>`],
-  compras: ["Compras", () => `<div class="fila">${btn("+ Registrar compra", "compra", "", "", "pri")}</div><h2>Compras · se debe ${M(D.compras.reduce((s, c) => s + c.total - c.pagado, 0))}</h2>
-    ${tabla(["Fecha", "Proveedor", "Factura", "Piezas", "Total", "Debe", ""], D.compras.map(c => [esc(c.fecha), esc(c.proveedor), esc(c.factura), c.items.reduce((s, x) => s + x.cant, 0), M(c.total), M(c.total - c.pagado), c.total - c.pagado > 0.004 ? btn("Abonar", "abonar", c.id) : "✓"]))}`, true],
   caja: ["Resumen", negocio, true],
   clientes: ["Clientes", () => {
     const cl = {};
@@ -592,7 +443,7 @@ const VISTAS = {
   usuarios: ["Usuarios", () => `<div class="fila">${btn("+ Dar acceso", "usuario", "", "", "pri")}</div><h2>Equipo</h2>${tabla(["Correo", "Nombre", "Permiso", ""], [...DUENOS.map(d => [esc(d), "Dueño", "admin", ""]), ...D.usuarios.map(u => [esc(u.id), esc(u.nombre), esc(u.rol), btn("Quitar", "quitarUsuario", u.id, "", "no")])])}`, true]
 };
 
-const GRUPOS = {inicio: ["⌂", "Inicio", ["inicio"]], ventas: ["$", "Ventas", ["pedidos", "pagos", "clientes"]], stock: ["▦", "Inventario", ["inventario", "movimientos", "compras"]],
+const GRUPOS = {inicio: ["⌂", "Inicio", ["inicio"]], ventas: ["$", "Ventas", ["pedidos", "pagos", "clientes"]],
   catalogo: ["✎", "Catálogo", ["catalogo"]], negocio: ["≡", "Negocio", ["caja", "usuarios"]]};
 const visibles = g => GRUPOS[g][2].filter(v => !VISTAS[v][2] || admin());
 
@@ -624,7 +475,7 @@ function pintar() {
 }
 
 // ---------- Datos en vivo ----------
-const escuchar = (nombre, q) => onSnapshot(q, s => { D[nombre] = s.docs.map(d => ({id: d.id, ...d.data()})); if (nombre === "caja") cajaLista = true; pintar(); if (nombre === "inventario") { invListo = !s.metadata.fromCache; programarSync(); } }, e => toast(`No se pudo leer ${nombre}: ${mensaje(e)}`));
+const escuchar = (nombre, q) => onSnapshot(q, s => { D[nombre] = s.docs.map(d => ({id: d.id, ...d.data()})); if (nombre === "caja") cajaLista = true; pintar(); }, e => toast(`No se pudo leer ${nombre}: ${mensaje(e)}`));
 function escucharCaja() {
   subCaja?.();
   subCaja = escuchar("caja", query(collection(db, "caja"), where("fecha", ">=", mes + "-01"), where("fecha", "<=", mes + "-31"), orderBy("fecha", "desc")));
@@ -642,8 +493,8 @@ $("#fLogin").addEventListener("submit", async e => {
 });
 
 onAuthStateChanged(auth, async u => {
-  subs.forEach(f => f()); subs = []; subCaja?.(); subCaja = null; rol = null; $("#dlg").close(); $("#main").innerHTML = ""; $("#nav").innerHTML = ""; $("#sub").innerHTML = ""; filtro = {pedidos: "nuevo", pagos: "por verificar", inventario: "todos"};
-  catListo = invListo = cajaLista = false; clearTimeout(programarSync.t); delete $("#cat").dataset.listo;
+  subs.forEach(f => f()); subs = []; subCaja?.(); subCaja = null; rol = null; $("#dlg").close(); $("#main").innerHTML = ""; $("#nav").innerHTML = ""; $("#sub").innerHTML = ""; filtro = {pedidos: "nuevo", pagos: "por verificar"};
+  cajaLista = false; delete $("#cat").dataset.listo;
   vista = "inicio"; $("#cat").removeAttribute("src"); $("#cat").hidden = true; $("#main").hidden = false; document.body.classList.remove("encat");
   for (const k in D) D[k] = [];
   $("#vLogin").hidden = !!u; $("#vApp").hidden = !u;
@@ -653,8 +504,8 @@ onAuthStateChanged(auth, async u => {
   else try { const s = await getDoc(doc(db, "usuarios", yo)); rol = s.exists() ? s.data().rol : null; } catch (e) {}
   if (!rol) { $("#main").innerHTML = `<p class="ambar">La cuenta ${esc(yo)} no tiene acceso. Pide al administrador que te agregue en «Usuarios».</p>`; return; }
   await escucharCatalogo();
-  subs.push(escuchar("pedidos", reciente("pedidos", "creado", 500)), escuchar("pagos", reciente("pagos", "creado", 300)), escuchar("inventario", collection(db, "inventario")), escuchar("movimientos", reciente("movimientos", "fecha", 300)));
-  if (admin()) { escucharCaja(); subs.push(escuchar("compras", reciente("compras", "creado", 200)), escuchar("usuarios", collection(db, "usuarios"))); }
+  subs.push(escuchar("pedidos", reciente("pedidos", "creado", 500)), escuchar("pagos", reciente("pagos", "creado", 300)));
+  if (admin()) { escucharCaja(); subs.push(escuchar("usuarios", collection(db, "usuarios"))); }
   pintar();
 });
 

@@ -961,7 +961,6 @@ function agregarPrenda(id) {
   if (!col) { const i = document.getElementById("otro-col"); sacudir([i]); i.focus(); return toast("Escribe el color que quieres"); }
   const n = +$("#cant").textContent;
   const ya = carrito.find(i => i.tipo === "p" && i.id === id && i.talla === t && i.corte === k && (i.color || colorBase(P(id))) === col);
-  if (sinStock(P(id), k, col, t)) { sacudir($$('[data-g="t"]')); return toast(`Agotada en ${C(k).nombre} ${col.toLowerCase()} talla ${t}. Prueba otro corte o color`); }
   if (ya) ya.cant += n; else carrito.push({tipo:"p", id, corte:k, color:col, talla:t, cant:n});
   const foto = document.querySelector("#gal img") || document.querySelector("#modalBox img");
   guardar(true); volar(foto); toast("Agregado al pedido ✓"); cerrar();
@@ -1006,8 +1005,13 @@ function todasCorte(id, k) {
   COLECCIONES.find(x => x.id === id).prendas.forEach((_, i) => { const b = document.querySelector(`[data-g="k${i}"][data-t="${k}"]`); if (b) { $$(`[data-g="k${i}"]`).forEach(x => x.classList.remove("on")); b.classList.add("on"); } });
   recalcCol(id); vibrar(8);
 }
-// combinaciones que el inventario tiene en cero (la talla sí queda en otro corte o color)
-const sinStock = (p, corte, color, talla) => (p?.sinStock || []).includes([corte, color, talla].join("|"));
+// drops limitados: «quedan» viene del catálogo; lo demás se vende sin límite
+function pasaDelDrop() {
+  const n = {};
+  carrito.forEach(i => (i.tipo === "c" ? COLECCIONES.find(c => c.id === i.id)?.prendas || [] : [i.id]).forEach(id => n[id] = (n[id] || 0) + i.cant));
+  const p = Object.keys(n).map(id => P(id) || LIN(id)).find(p => p?.quedan != null && n[p.id] > p.quedan);
+  return p ? (p.quedan ? `Drop limitado: solo quedan ${p.quedan} de ${p.nombre}` : `${p.nombre} ya se vendió completo`) : "";
+}
 function agregarColeccion(id) {
   const c = COLECCIONES.find(x => x.id === id);
   const cortes = c.prendas.map((_, i) => tallaDe("k" + i));
@@ -1017,8 +1021,6 @@ function agregarColeccion(id) {
   const colores = c.prendas.map((pid, i) => colorElegido("col" + i, colorBase(P(pid))));
   const sinColor = colores.map((v, i) => v ? null : document.getElementById("otro-col" + i)).filter(Boolean);
   if (sinColor.length) { sacudir(sinColor); sinColor[0].focus(); return toast("Escribe el color que quieres"); }
-  const falta = c.prendas.findIndex((pid, i) => sinStock(P(pid), cortes[i], colores[i], tallas[i]));
-  if (falta >= 0) { sacudir($$(`[data-g="c${falta}"]`)); return toast(`${P(c.prendas[falta]).nombre}: agotada en ese corte, color y talla`); }
   carrito.push({tipo:"c", id, cortes, colores, tallas, cant:1});
   const foto = document.querySelector("#modalBox img");
   guardar(true); volar(foto); toast("Colección agregada ✓"); cerrar();
@@ -1537,6 +1539,7 @@ async function enviar(e) {
   e.preventDefault();
   const form = e.target, f = Object.fromEntries(new FormData(form)), falta = revisarPedido(f);
   if (falta) return marcarFalta(form, falta);
+  const drop = pasaDelDrop(); if (drop) return toast(drop);
   const de = datosEnvio(f); f.filasEnvio = de.filas; f.direccion = de.texto; delete f.capture;
   const antes = JSON.parse(localStorage.getItem("vd_cliente") || "{}");
   localStorage.setItem("vd_cliente", JSON.stringify({...antes, nombre: f.nombre, cedula: f.cedula, envio: f.envio, ev: {...(antes.ev || {}), ...de.ev}, pago: f.pago}));
@@ -2066,6 +2069,8 @@ async function resolverFotos(d) {
   ]);
   return d;
 }
+// tallas agotadas a mano en el panel; con el drop en 0 salen todas
+const disponibles = p => p.quedan === 0 ? T : (p.agotadas || []).filter(t => !(p.contadas || []).includes(t));
 function aplicarCatalogo(d) {
   (d.cortes || []).forEach(c => { const k = CORTES.find(x => x.id === c.id); if (k) Object.assign(k, {nombre: c.nombre || k.nombre, precio: +c.precio, mayor: c.mayor === "" || c.mayor == null ? null : +c.mayor}); });
   TIENDA.precioMayor = CORTES[0].mayor ?? TIENDA.precioMayor;
@@ -2073,7 +2078,7 @@ function aplicarCatalogo(d) {
   const cols = (d.colecciones || []).filter(c => !c.oculto);
   const prs = (d.prendas || []).filter(p => !p.oculto && cols.some(c => c.id === p.col)).map(p => {
     const c = cols.find(x => x.id === p.col);
-    return {id: p.id, nombre: p.nombre, desc: p.desc || "", vol: c.nombre, tallas: T, agotadas: p.agotadas || [], sinStock: p.sinStock || [], fotos: (p.fotos || []).filter(Boolean),
+    return {id: p.id, nombre: p.nombre, desc: p.desc || "", vol: c.nombre, tallas: T, agotadas: disponibles(p), quedan: p.quedan, fotos: (p.fotos || []).filter(Boolean),
       cat: catDe(p.nombre)};
   }).filter(p => p.fotos.length);
   PRENDAS.splice(0, PRENDAS.length, ...prs);
@@ -2083,7 +2088,7 @@ function aplicarCatalogo(d) {
       desc: c.desc || `${ps.length} diseños: ${ps.map(p => p.nombre.split(" · ")[0]).join(", ").replace(/, ([^,]*)$/, " y $1")}. Tú eliges el corte.`};
   }).filter(c => c.prendas.length));
   const lin = (d.lineas || []).filter(x => !x.oculto && (x.fotos || []).filter(Boolean).length).map(x => ({id: x.id, linea: x.linea, nombre: x.nombre, desc: x.desc || "",
-    precio: x.precio === "" || x.precio == null ? null : +x.precio, mayor: x.mayor === "" || x.mayor == null ? null : +x.mayor, tallas: T, agotadas: x.agotadas || [], fotos: x.fotos.filter(Boolean)}));
+    precio: x.precio === "" || x.precio == null ? null : +x.precio, mayor: x.mayor === "" || x.mayor == null ? null : +x.mayor, tallas: T, agotadas: disponibles(x), quedan: x.quedan, fotos: x.fotos.filter(Boolean)}));
   LINEAS.splice(0, LINEAS.length, ...lin);
   LINEA_TABS.splice(0, LINEA_TABS.length, ...new Set(lin.map(x => x.linea)));
   SHOW.splice(0, SHOW.length, ...COLECCIONES.flatMap(c => c.prendas.slice(0, 2)).map(P).filter(Boolean));

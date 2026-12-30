@@ -113,6 +113,9 @@ async function cargar() {
     if (!falla) marcar();
   }
   D.colecciones ||= []; D.prendas ||= []; D.lineas ||= []; D.cortes ||= []; D.perso ||= {precio: 24};
+  // restos del inventario anterior: lo que él agotó vuelve a estar disponible
+  [...D.prendas, ...D.lineas].forEach(p => { if (p.contadas) p.agotadas = (p.agotadas || []).filter(t => !p.contadas.includes(t)); delete p.contadas; delete p.sinStock; });
+  QUEDABAN = Object.fromEntries([...D.prendas, ...D.lineas].map(p => [p.id, p.quedan]));
   pintar();
   const ids = [...new Set([...D.prendas, ...D.lineas].flatMap(x => x.fotos || []).concat(D.colecciones.map(c => c.foto)).filter(u => u?.startsWith("fs:")))];
   if (!ids.length) return;
@@ -122,12 +125,21 @@ async function cargar() {
   pintar();
 }
 
+// Las ventas descuentan «quedan» mientras el editor está abierto: si aquí no se cambió ese número, manda el de Firebase.
+let QUEDABAN = {};
+async function respetarVentas() {
+  const r = await fetch(DOC, {cache: "no-store"}); if (r.status === 404) return; if (!r.ok) throw new Error("Firebase " + r.status);
+  const s = JSON.parse((await r.json()).fields.json.stringValue), ahora = Object.fromEntries([...(s.prendas || []), ...(s.lineas || [])].map(p => [p.id, p.quedan]));
+  [...D.prendas, ...D.lineas].forEach(p => { if (p.quedan != null && p.quedan === QUEDABAN[p.id] && ahora[p.id] != null) p.quedan = ahora[p.id]; });
+}
+
 // ---------- Guardar ----------
 $("#btnGuardar").onclick = async () => {
   const b = $("#btnGuardar");
   const sinFoto = [...D.prendas, ...D.lineas].filter(p => !p.oculto && !(p.fotos || []).filter(Boolean).length).length;
   b.disabled = true; b.textContent = "Guardando…";
   try {
+    await respetarVentas();
     D.version = (D.version || 1) + 1;
     const r = await fetch(DOC.replace("?key", "?updateMask.fieldPaths=json&updateMask.fieldPaths=actualizado&key"), {
       method: "PATCH", headers: {"Content-Type": "application/json"},
@@ -135,6 +147,7 @@ $("#btnGuardar").onclick = async () => {
     });
     if (!r.ok) throw new Error((await r.json().catch(() => ({}))).error?.status || r.status);
     sucio = 0;
+    QUEDABAN = Object.fromEntries([...D.prendas, ...D.lineas].map(p => [p.id, p.quedan])); pintar();
     $("#cambios").textContent = "Guardado ✓ · ya está en el catálogo";
     $("#estado").textContent = "Conectado ✓";
     aviso(sinFoto ? `Guardado. Ojo: ${sinFoto} prenda(s) sin foto no salen en el catálogo.` : "Guardado. Ya está en el catálogo.");
@@ -186,17 +199,18 @@ const cajaFoto = (u, accion, tag, quitar) => `<div class="foto" data-acc="${acci
       : `<div class="text-xs text-white/50 font-bold px-2">＋ Subir<br>${esc(tag)}</div>`}
 </div>`;
 
-const estadoTallas = x => TALLAS.every(t => (x.agotadas || []).includes(t)) ? '<span class="text-red-400 font-bold">Agotado</span>'
-  : (x.agotadas || []).length ? "Agotado en " + x.agotadas.join(", ") : "Disponible";
+const estadoTallas = x => x.quedan === 0 ? '<span class="text-red-400 font-bold">Drop vendido</span>'
+  : (TALLAS.every(t => (x.agotadas || []).includes(t)) ? '<span class="text-red-400 font-bold">Agotado</span>'
+  : (x.agotadas || []).length ? "Agotado en " + x.agotadas.join(", ") : "Disponible") + (x.quedan != null ? ` · quedan ${x.quedan}` : "");
 
-// tallas contadas en Inventario: se agotan solas según las cantidades
 const chipsTallas = (tipo, x) => `<div>
-  <span class="lbl">${x.contadas?.length ? "Tallas · las marcadas con ● se controlan desde Inventario" : "Tallas · toca una para agotarla"}</span>
+  <span class="lbl">Tallas · toca una para agotarla</span>
   <div class="flex flex-wrap gap-1.5">
-    ${TALLAS.map(t => `<button class="chip ${(x.agotadas || []).includes(t) ? "ago" : "on"}" data-acc="talla" data-tipo="${tipo}" data-id="${x.id}" data-t="${t}">${t}${x.contadas?.includes(t) ? " ●" : ""}</button>`).join("")}
-    <button class="chip ${x.contadas?.length ? "hidden" : ""}" data-acc="agotarTodo" data-tipo="${tipo}" data-id="${x.id}">${TALLAS.every(t => (x.agotadas || []).includes(t)) ? "Hay de todo" : "Agotar todo"}</button>
+    ${TALLAS.map(t => `<button class="chip ${(x.agotadas || []).includes(t) ? "ago" : "on"}" data-acc="talla" data-tipo="${tipo}" data-id="${x.id}" data-t="${t}">${t}</button>`).join("")}
+    <button class="chip" data-acc="agotarTodo" data-tipo="${tipo}" data-id="${x.id}">${TALLAS.every(t => (x.agotadas || []).includes(t)) ? "Hay de todo" : "Agotar todo"}</button>
   </div>
-</div>`;
+</div>
+<label class="block"><span class="lbl">Unidades del drop limitado (vacío = sin límite)</span><input class="campo" inputmode="numeric" data-tipo="${tipo}" data-id="${x.id}" data-f="quedan" value="${x.quedan ?? ""}" placeholder="Sin límite"></label>`;
 
 const botonesFin = (tipo, x) => `
   <button class="btn text-xs" data-acc="ocultar" data-tipo="${tipo}" data-id="${x.id}">${x.oculto ? "👁 Mostrar" : "🚫 Ocultar"}</button>
@@ -220,14 +234,14 @@ function mover(tipo, id, destino) {
     const p = D.prendas.find(x => x.id === id), ref = D.lineas.find(y => y.linea === a);
     const fr = p.fotos.length > 1 ? p.fotos[0] : null, es = p.fotos.at(-1);
     const nuevo = {id: nuevoId(p.id, D.lineas), linea: a, nombre: p.nombre.replace(" · ", " "), desc: p.desc, precio: ref?.precio ?? null, mayor: ref?.mayor ?? null,
-      fotos: [es, fr].filter(Boolean), agotadas: p.agotadas || [], ...(p.oculto ? {oculto: true} : {})};
+      fotos: [es, fr].filter(Boolean), agotadas: p.agotadas || [], quedan: p.quedan, ...(p.oculto ? {oculto: true} : {})};
     D.prendas = D.prendas.filter(x => x.id !== id); D.lineas.push(nuevo);
     abiertos.add("gr:" + a); abiertos.add("li:" + nuevo.id); tab = "lin";
     return `Movida a ${a}. Revisa el precio.`;
   }
   const x = D.lineas.find(y => y.id === id);                         // producto de línea -> volumen (se pide por corte, precio de franela)
   const nuevo = {id: nuevoId(x.id, D.prendas), col: a, nombre: x.nombre, desc: x.desc, fotos: x.fotos.length > 1 ? [x.fotos[1], x.fotos[0]] : [...x.fotos],
-    agotadas: x.agotadas || [], ...(x.oculto ? {oculto: true} : {})};
+    agotadas: x.agotadas || [], quedan: x.quedan, ...(x.oculto ? {oculto: true} : {})};
   D.lineas = D.lineas.filter(y => y.id !== id); D.prendas.push(nuevo);
   abiertos.add("col:" + a); abiertos.add("pr:" + nuevo.id); tab = "vol";
   return `Movida a ${D.colecciones.find(c => c.id === a).nombre}. Ponle el color (Negra, Blanca…).`;
@@ -394,6 +408,11 @@ $("#vista").addEventListener("input", e => {
     const [b, c] = [o.nombre.split(" · ")[0], o.nombre.split(" · ")[1] || ""];
     const nb = f === "nombreBase" ? el.value.trim() : b, nc = f === "color" ? el.value.trim() : c;
     o.nombre = nc ? `${nb} · ${nc}` : nb;
+  } else if (f === "quedan") {
+    const t = el.value.trim(), malo = t !== "" && !/^\d{1,5}$/.test(t);
+    el.style.borderColor = malo ? "#dc2626" : "";
+    if (malo) return;
+    if (t === "") delete o.quedan; else o.quedan = +t;
   } else if (f === "precio" || f === "mayor") {
     const v = num(el.value), malo = Number.isNaN(v) || (v === null && f === "precio" && tipo !== "li");
     el.style.borderColor = malo ? "#dc2626" : "";
@@ -415,7 +434,6 @@ $("#vista").addEventListener("click", async e => {
   const [acc, a1, a2] = b.dataset.acc.split("|"), {tipo, id, g} = b.dataset;
   const o = tipo ? buscar(tipo, id) : null;
 
-  if (acc === "talla" && o.contadas?.includes(b.dataset.t)) return aviso("Esa talla se controla en Inventario: cambia ahí la cantidad.");
   if (acc === "talla") { const s = new Set(o.agotadas || []); s.has(b.dataset.t) ? s.delete(b.dataset.t) : s.add(b.dataset.t); o.agotadas = TALLAS.filter(t => s.has(t)); }
   else if (acc === "agotarTodo") o.agotadas = TALLAS.every(t => (o.agotadas || []).includes(t)) ? [] : [...TALLAS];
   else if (acc === "ocultar") o.oculto = !o.oculto;
