@@ -662,8 +662,8 @@ function render() {
   $("#pasos").innerHTML = [
     ["Elige", "Un volumen completo o las piezas que te gusten del catálogo."],
     ["Personaliza", "Corte oversize o boxy fit, talla y color de cada pieza."],
-    ["Envía", "Tu pedido llega al WhatsApp de la tienda con el total verificado."],
-    ["Paga", "Pago móvil, Zelle, Binance o Zinli. Sube la referencia y listo."],
+    ["Paga", "Pago móvil, Zelle, Binance o Zinli. Anota la referencia y sube el capture."],
+    ["Envía", "Tu pedido llega completo al WhatsApp de la tienda."],
   ].map(([t, d], k) => `<li data-r style="--d:${k * .06}s" class="paso"><span class="num">0${k + 1}</span><p class="cond text-2xl font-black mt-3">${t}</p><p class="text-sm text-neutral-400 mt-1 leading-snug">${d}</p></li>`).join("");
   $("#ventajas").innerHTML = [
     ["◆", `Desde ${M(pmin)} por pieza`], ["✦", `${TIENDA.minimoMayor}+ franelas = precio al mayor`],
@@ -673,7 +673,7 @@ function render() {
     ["¿Cuál es la diferencia entre oversize y boxy fit?", "Son los mismos diseños; solo cambia el corte. Oversize es más largo y holgado; boxy fit es más corto y cuadrado. Lo eliges al agregar cada pieza."],
     ["¿Cómo funciona el precio al mayor?", `Se cuenta por categoría. Con ${TIENDA.minimoMayor} franelas o más (aunque sean diseños o cortes distintos) cada franela queda a ${M(TIENDA.precioMayor)}. Las demás prendas no se suman con las franelas: cada categoría con precio al mayor necesita sus propias ${TIENDA.minimoMayor} piezas.`],
     ["¿Qué tallas hay?", `${T.join(", ")}. Si dudas entre dos, dínoslo en la nota del pedido y te asesoramos.`],
-    ["¿Cómo pago?", "Pago móvil (Venezolano de Crédito o Banco del Tesoro), Zelle, Binance Pay o Zinli. Si pagas en bolívares, el monto se calcula con la tasa BCV del día. Puedes subir la referencia y el comprobante en el mismo pedido o después en «Reportar un pago»."],
+    ["¿Cómo pago?", "Pago móvil (Venezolano de Crédito o Banco del Tesoro), Zelle, Binance Pay o Zinli. Si pagas en bolívares, el monto se calcula con la tasa BCV del día. Pagas al hacer el pedido: la referencia y el capture del pago son obligatorios para enviarlo."],
     ["¿Hacen envíos?", TIENDA.envio.join(" · ") + ". Al elegir envío nacional o delivery en tu pedido te pedimos los datos completos para despacharlo."],
     ["¿Puedo pedir una sola prenda personalizada?", `Sí: en «Personaliza tu prenda» eliges corte, color y talla (de la 10 a XXL), nos cuentas tu idea y puedes subir una foto de referencia. Cuesta ${M(PERSO.precio)} por prenda.`],
     ["¿Puedo encargar producción con mi marca?", "Sí: franelas en crudo, manufactura para marcas emergentes, uniformes y franelas de promoción estudiantiles. Toca «Solicitar cotización» en la sección Al mayor."],
@@ -1191,64 +1191,134 @@ function verCarrito() {
     <div id="carritoArriba" class="p-4 space-y-2">${htmlCarrito()}</div>
     <form onsubmit="enviar(event)" class="p-4 pt-0 space-y-3">
       <p class="font-bold pt-2">Tus datos</p>
-      <input name="nombre" required value="${esc(d.nombre)}" placeholder="Nombre y apellido" class="campo">
-      <input name="cedula" value="${esc(d.cedula)}" placeholder="Cédula (opcional)" inputmode="numeric" class="campo">
+      <input name="nombre" required maxlength="80" value="${esc(d.nombre)}" placeholder="Nombre y apellido" class="campo">
+      <input name="cedula" required maxlength="20" value="${esc(d.cedula)}" placeholder="Cédula" inputmode="numeric" class="campo">
       <p class="font-bold pt-3">Entrega</p>
       <select name="envio" class="campo" onchange="camposEnvio(this.value)">${opt(TIENDA.envio, d.envio)}</select>
       <div id="envioCampos" class="space-y-3"></div>
-      <p class="font-bold pt-3">Método de pago</p>
-      <div class="grid grid-cols-2 gap-2">${TIENDA.metodos.map(m => `<label class="cursor-pointer"><input type="radio" name="pago" value="${esc(m.nombre)}" data-m="${m.id}" ${d.pago === m.nombre ? "checked" : ""} onchange="verMetodo('${m.id}', 'pagoDatos', total())" class="peer sr-only">
+      <p class="font-bold pt-3">Pago</p>
+      <p class="text-xs text-neutral-400 -mt-1">Elige el método, haz el pago y anota aquí la referencia con su capture. Sin eso el pedido no se envía.</p>
+      <div class="grid grid-cols-2 gap-2">${TIENDA.metodos.map(m => `<label class="cursor-pointer"><input type="radio" name="pago" value="${esc(m.nombre)}" data-m="${m.id}" required ${d.pago === m.nombre ? "checked" : ""} onchange="verMetodo('${m.id}', 'pagoDatos', total())" class="peer sr-only">
         <div class="peer-focus-visible:outline peer-focus-visible:outline-2 peer-focus-visible:outline-offset-2 peer-focus-visible:outline-white peer-checked:bg-white peer-checked:text-black border border-white/15 rounded-2xl p-3 text-xs font-bold h-full transition-all">${esc(m.nombre)}</div></label>`).join("")}</div>
       <div id="pagoDatos"></div>
-      <input name="referencia" maxlength="40" placeholder="Referencia / número de operación (si ya pagaste)" class="campo">
-      <label class="block text-sm border border-dashed border-white/25 rounded-2xl p-3 cursor-pointer"><span class="font-bold">Comprobante</span> <span class="text-neutral-400">(foto o captura, opcional)</span>
-        <input type="file" accept="image/*" class="block mt-2 text-xs w-full" onchange="comprobante = this.files[0] || null"></label>
-      <textarea name="nota" rows="2" placeholder="Nota (opcional)" class="campo"></textarea>
+      <input name="referencia" required minlength="4" maxlength="40" placeholder="Referencia / número de operación" class="campo">
+      ${campoCapture()}
+      <textarea name="nota" rows="2" maxlength="300" placeholder="Nota (opcional)" class="campo"></textarea>
       <button class="btn brilla w-full bg-white text-black rounded-2xl py-4 font-black flex items-center justify-center gap-2">${icoWA} Enviar pedido por WhatsApp</button>
+      <p id="errPedido" role="alert" class="text-sm text-red-400 text-center"></p>
       <button type="button" onclick="vaciar()" class="w-full text-sm text-neutral-400 py-2">Vaciar pedido</button>
     </form>`);
   comprobante = null; camposEnvio(document.querySelector('[name="envio"]').value);
   const ch = document.querySelector('[name="pago"]:checked'); if (ch) verMetodo(ch.dataset.m, "pagoDatos", total());
 }
 // ---------- Datos de envío ----------
-const ESTADOS = ["Amazonas", "Anzoátegui", "Apure", "Aragua", "Barinas", "Bolívar", "Carabobo", "Cojedes", "Delta Amacuro", "Distrito Capital", "Falcón", "Guárico", "La Guaira", "Lara", "Mérida", "Miranda", "Monagas", "Nueva Esparta", "Portuguesa", "Sucre", "Táchira", "Trujillo", "Yaracuy", "Zulia"];
 const tipoEnvio = v => /nacional/i.test(v) ? "nacional" : /delivery/i.test(v) ? "delivery" : "retiro";
 function camposEnvio(v) {
   const el = $("#envioCampos"); if (!el) return;
   const d = JSON.parse(localStorage.getItem("vd_cliente") || "{}").ev || {}, val = k => esc(d[k] || ""), tipo = tipoEnvio(v);
   const tel = `<input name="ev_tel" required type="tel" inputmode="tel" minlength="10" maxlength="20" value="${val("tel")}" placeholder="Teléfono de contacto (ej. 0412-1234567)" class="campo">`;
-  if (tipo === "retiro") { el.innerHTML = `<p class="text-xs text-neutral-400 -mt-1">Te avisamos por WhatsApp cuando tu pedido esté listo para retirar.</p>`; return; }
+  if (tipo === "retiro") { el.innerHTML = `${tel}<p class="text-xs text-neutral-400 -mt-1">Te avisamos por WhatsApp cuando tu pedido esté listo para retirar.</p>`; return; }
   if (tipo === "delivery") {
     el.innerHTML = `<div class="rounded-2xl border border-white/10 bg-white/[.03] p-4 space-y-3"><p class="text-sm font-bold">Datos para el delivery</p>${tel}
       <input name="ev_zona" required maxlength="60" value="${val("zona")}" placeholder="Ciudad y sector / urbanización" class="campo">
       <input name="ev_dir" required maxlength="120" value="${val("dir")}" placeholder="Dirección exacta (calle, casa / edificio, apto.)" class="campo">
-      <input name="ev_ref" maxlength="80" value="${val("ref")}" placeholder="Punto de referencia (opcional)" class="campo">
+      <input name="ev_ref" maxlength="80" value="${val("ref")}" required placeholder="Punto de referencia" class="campo">
       <p class="text-xs text-neutral-400">El costo del delivery se cobra aparte; te lo confirmamos por WhatsApp.</p></div>`;
     return;
   }
   const emp = ["MRW", "Zoom", "Tealca"];
   el.innerHTML = `<div class="rounded-2xl border border-white/10 bg-white/[.03] p-4 space-y-3"><p class="text-sm font-bold">Datos para el envío nacional</p>
-    <div class="grid grid-cols-3 gap-2">${emp.map(x => `<label class="cursor-pointer"><input type="radio" name="ev_emp" value="${x}" required ${d.emp === x ? "checked" : ""} class="peer sr-only"><div class="peer-checked:bg-white peer-checked:text-black border border-white/15 rounded-xl py-3 text-center text-sm font-bold transition-colors">${x}</div></label>`).join("")}</div>
+    <div class="grid grid-cols-3 gap-2">${emp.map(x => `<label class="cursor-pointer"><input type="radio" name="ev_emp" value="${x}" required ${d.emp === x ? "checked" : ""} onchange="filtrarAgencias()" class="peer sr-only"><div class="peer-focus-visible:outline peer-focus-visible:outline-2 peer-focus-visible:outline-white peer-checked:bg-white peer-checked:text-black border border-white/15 rounded-xl py-3 text-center text-sm font-bold transition-colors">${x}</div></label>`).join("")}</div>
     <input name="ev_recibe" required maxlength="60" value="${val("recibe")}" placeholder="Nombre y apellido de quien recibe" class="campo">
     <div class="grid grid-cols-2 gap-2"><input name="ev_ci" required inputmode="numeric" maxlength="12" value="${val("ci")}" placeholder="Cédula de quien recibe" class="campo">${tel.replace("Teléfono de contacto (ej. 0412-1234567)", "Teléfono")}</div>
-    <div class="grid grid-cols-2 gap-2"><select name="ev_estado" required class="campo"><option value="">Estado</option>${ESTADOS.map(x => `<option ${d.estado === x ? "selected" : ""}>${x}</option>`).join("")}</select>
-      <input name="ev_ciudad" required maxlength="40" value="${val("ciudad")}" placeholder="Ciudad" class="campo"></div>
-    <input name="ev_agencia" required maxlength="100" value="${val("agencia")}" placeholder="Oficina / agencia de destino (nombre o dirección)" class="campo">
+    <select name="ev_estado" required aria-label="Estado" class="campo" onchange="filtrarAgencias()"></select>
+    <select name="ev_ciudad" required aria-label="Ciudad" class="campo" onchange="filtrarAgencias()"></select>
+    <select name="ev_agencia" required aria-label="Agencia" class="campo" onchange="filtrarAgencias()"></select>
+    <p id="agInfo" class="text-xs text-neutral-300"></p>
     <p class="text-xs text-neutral-400">El costo del envío te lo confirmamos por WhatsApp.</p></div>`;
+  filtrarAgencias(d); cargarAgencias(d);
+}
+// ---------- Agencias (datos/agencias.json: listado de mrwve.com, zoom.red y tealca.com) ----------
+// {empresa: {estado: {ciudad: [[código, nombre, dirección]]}}}. Solo se elige de la lista: empresa → estado → ciudad → agencia.
+let AGENCIAS = null;
+async function cargarAgencias(previo) {
+  if (AGENCIAS) return;
+  try {
+    const r = await fetch("datos/agencias.json"); if (!r.ok) throw new Error(r.status);
+    AGENCIAS = (await r.json()).empresas; filtrarAgencias(previo);
+  } catch (e) {
+    const i = $("#agInfo"); if (i) i.innerHTML = `No se pudo cargar la lista de agencias. <button type="button" onclick="cargarAgencias()" class="underline font-bold py-2">Reintentar</button>`;
+  }
+}
+const idAgencia = a => a[1] + (a[0] ? ` (${a[0]})` : "");
+const agenciasDe = (emp, est, ciu) => AGENCIAS?.[emp]?.[est]?.[ciu] || [];
+function filtrarAgencias(previo = {}) {
+  const q = n => document.querySelector(`[name="${n}"]`), est = q("ev_estado"), ciu = q("ev_ciudad"), age = q("ev_agencia"); if (!est) return;
+  const emp = document.querySelector('[name="ev_emp"]:checked')?.value, d = AGENCIAS?.[emp] || {};
+  // conserva lo elegido si sigue existiendo; si solo hay una opción, la deja puesta
+  const llenar = (sel, falta, texto, ops, antes) => {
+    const v = sel.value || antes || "";
+    sel.innerHTML = `<option value="">${ops.length ? texto : falta}</option>` + ops.map(o => `<option value="${esc(o)}">${esc(o)}</option>`).join("");
+    sel.value = ops.includes(v) ? v : ops.length === 1 ? ops[0] : "";
+  };
+  llenar(est, emp ? "Cargando agencias…" : "Primero elige la empresa", "Elige el estado", Object.keys(d), previo.estado);
+  llenar(ciu, "Ciudad (elige antes el estado)", "Elige la ciudad", Object.keys(d[est.value] || {}), previo.ciudad);
+  const l = agenciasDe(emp, est.value, ciu.value);
+  llenar(age, "Agencia (elige antes la ciudad)", `Elige la agencia ${emp || ""}`, l.map(idAgencia), previo.agencia);
+  const a = l.find(x => idAgencia(x) === age.value);
+  if (AGENCIAS) $("#agInfo").textContent = a ? (a[2] ? "📍 " + a[2] : "") : est.value === "Miranda" && !ciu.value ? "Chacao, Baruta, Petare y El Hatillo están en Distrito Capital → Caracas." : "";
 }
 // Arma los datos de entrega: filas para la imagen del pedido + un texto corto (Firebase / respaldo)
 function datosEnvio(f) {
   const t = tipoEnvio(f.envio), ev = {tel: f.ev_tel, zona: f.ev_zona, dir: f.ev_dir, ref: f.ev_ref, emp: f.ev_emp, recibe: f.ev_recibe, ci: f.ev_ci, estado: f.ev_estado, ciudad: f.ev_ciudad, agencia: f.ev_agencia};
   Object.keys(ev).forEach(k => { if (ev[k] == null) delete ev[k]; else ev[k] = String(ev[k]).trim(); });
-  let filas = [];
+  let filas = [["Teléfono", ev.tel]];
   if (t === "delivery") filas = [["Teléfono", ev.tel], ["Zona", ev.zona], ["Dirección", ev.dir], ["Referencia", ev.ref]];
-  if (t === "nacional") filas = [["Empresa", ev.emp], ["Destino", `${ev.ciudad}, ${ev.estado}`], ["Agencia", ev.agencia], ["Recibe", `${ev.recibe} · C.I. ${ev.ci}`], ["Teléfono", ev.tel]];
+  const dirAgencia = t === "nacional" && agenciasDe(ev.emp, ev.estado, ev.ciudad).find(a => idAgencia(a) === ev.agencia)?.[2];
+  // el teléfono va primero: el panel lo lee de este texto, que Firebase corta en 200 letras
+  if (t === "nacional") filas = [["Teléfono", ev.tel], ["Empresa", ev.emp], ["Destino", `${ev.ciudad}, ${ev.estado}`], ["Agencia", ev.agencia], ["Ubicación", dirAgencia], ["Recibe", `${ev.recibe} · C.I. ${ev.ci}`]];
   filas = filas.filter(x => x[1]);
-  return {ev, filas, texto: filas.map(([a, b]) => `${a}: ${b}`).join(" · ")};
+  return {ev, filas, texto: filas.filter(([a]) => a !== "Ubicación").map(([a, b]) => `${a}: ${b}`).join(" · ")};
 }
 
 // ---------- Pagos ----------
 let comprobante = null, tasaBCV = null;
+const campoCapture = () => `<label class="block text-sm border border-dashed border-white/25 rounded-2xl p-3 cursor-pointer"><span class="font-bold">Capture del pago</span> <span class="text-neutral-400">(imagen)</span>
+        <input name="capture" type="file" required accept="image/*" class="block mt-2 text-xs w-full" onchange="elegirCapture(this)"><img id="capVista" alt="Capture elegido" class="hidden mt-3 max-h-56 rounded-xl"></label>`;
+async function elegirCapture(inp) {
+  const vista = $("#capVista"), a = inp.files[0]; comprobante = null; vista.classList.add("hidden"); if (!a) return;
+  const url = URL.createObjectURL(a), im = await cargarImg(url);
+  if (inp.files[0] !== a) return;                                   // eligió otra mientras cargaba
+  if (!im || Math.min(im.width, im.height) < 200) { inp.value = ""; return toast(im ? "Esa imagen es muy pequeña: sube el capture del pago" : "No se pudo abrir esa imagen: sube una captura de pantalla"); }
+  comprobante = a; vista.src = url; vista.classList.remove("hidden");
+}
+// Devuelve [campo, mensaje] del primer dato que falta o no sirve
+const digitos = v => String(v || "").replace(/\D/g, "");
+const repetido = v => /^(.)\1*$/.test(v);
+const refMala = v => { const r = String(v || "").replace(/[\s.\-#]/g, ""); return r.length < 4 || repetido(r); };
+function revisarPedido(f) {
+  const nombre = v => /\p{L}{2,}\s+\p{L}{2,}/u.test(v || ""), cedula = v => { const n = digitos(v); return n.length >= 6 && n.length <= 10 && !repetido(n); };
+  const tel = digitos(f.ev_tel), t = tipoEnvio(f.envio);
+  if (!nombre(f.nombre)) return ["nombre", "Escribe tu nombre y apellido"];
+  if (!cedula(f.cedula)) return ["cedula", "Revisa tu cédula"];
+  if (t === "nacional") {
+    if (!f.ev_emp) return ["ev_emp", "Elige la empresa de envío"];
+    if (!nombre(f.ev_recibe)) return ["ev_recibe", "Escribe nombre y apellido de quien recibe"];
+    if (!cedula(f.ev_ci)) return ["ev_ci", "Revisa la cédula de quien recibe"];
+  }
+  if (tel.length < 10 || tel.length > 15 || repetido(tel.slice(-7))) return ["ev_tel", "Revisa el teléfono"];
+  if (t === "nacional") for (const [k, m] of [["ev_estado", "Elige el estado"], ["ev_ciudad", "Elige la ciudad"], ["ev_agencia", "Elige la agencia"]]) if (!f[k]) return [k, m];
+  if (t === "delivery") for (const [k, m] of [["ev_zona", "Escribe tu ciudad y sector"], ["ev_dir", "Escribe la dirección exacta"], ["ev_ref", "Escribe un punto de referencia"]]) if (String(f[k] || "").trim().length < 4) return [k, m];
+  if (!f.pago) return ["pago", "Elige el método de pago"];
+  if (refMala(f.referencia)) return ["referencia", "Escribe la referencia de tu pago"];
+  if (!comprobante) return ["capture", "Sube el capture de tu pago"];
+  return null;
+}
+function marcarFalta(form, [campo, msg]) {
+  const c = form.querySelector(`[name="${campo}"]`), el = c?.type === "radio" ? c.closest(".grid") : c;
+  if (el) { el.scrollIntoView({block: "center"}); sacudir([el]); if (c.type !== "radio") c.focus({preventScroll: true}); }
+  toast(msg);
+}
 let tasaFecha = "";
 // Tasa oficial BCV desde una API pública (ve.dolarapi.com)
 fetch("https://ve.dolarapi.com/v1/dolares/oficial").then(r => r.json())
@@ -1294,32 +1364,7 @@ function actualizarCarrito(desde) {
 }
 function vaciar() { if (confirm("¿Vaciar el pedido?")) { carrito = []; guardar(); cerrar(); } }
 
-// "Hearts · Negra" → "Franela Hearts (negra)"
-function nombreWA(p, corte, color) { const [d] = p.nombre.split(" · "), k = C(corte); return `${d} (${(color || colorBase(p)).toLowerCase()}) — ${k.nombre}`; }
 const sep = "────────────";
-function textoPedido(f, nro = Date.now().toString(36).slice(-5).toUpperCase()) {
-  let piezas = 0, t = `Hola *${TIENDA.nombre}* 👋\nQuiero hacer este pedido:\n\n`;
-  carrito.forEach((i, n) => {
-    const l = linea(i), sub = l.precio * i.cant;
-    if (i.tipo === "c") {
-      const c = COLECCIONES.find(x => x.id === i.id);
-      piezas += c.prendas.length * i.cant;
-      t += `*${n+1}. ${c.nombre} completo* (${c.prendas.length} piezas)\n`;
-      t += c.prendas.map((id, k) => `    ▫️ ${P(id).nombre.split(" · ")[0]} (${coloresDe(i)[k].toLowerCase()}) — ${C(cortesDe(i)[k]).nombre} — talla *${i.tallas[k]}*`).join("\n") + "\n";
-      t += i.cant > 1 ? `    ${i.cant} juegos × ${M(l.precio)} = *${M(sub)}*\n\n` : `    Precio: *${M(sub)}*\n\n`;
-    } else {
-      piezas += i.cant;
-      t += `*${n+1}. ${l.esLinea ? l.item.nombre : nombreWA(l.item, i.corte, colorDe(i))}*\n` + (l.esPerso ? `    ${C(i.corte).nombre} · ${i.color}\n    💡 ${i.idea}\n` + (i.ref ? `    📎 Foto de referencia en la imagen del pedido\n` : "") : "") + `    Talla *${i.talla}* · ${i.cant} ${i.cant===1?'unidad':'unidades'}`;
-      t += i.cant > 1 ? ` × ${M(l.precio)} = *${M(sub)}*\n\n` : ` · *${M(sub)}*\n\n`;
-    }
-  });
-  t += `${sep}\n💰 *TOTAL: ${M(total())}*\n👕 ${piezas} ${piezas===1?'pieza':'piezas'} en total\n${sep}\n\n`;
-  t += `*Mis datos*\n👤 ${f.nombre}` + (f.cedula ? `\n🪪 C.I. ${f.cedula}` : "") +
-       `\n🚚 Entrega: ${f.envio}` + (f.filasEnvio || []).map(([a, b]) => `\n▫️ ${a}: ${b}`).join("") +
-       `\n💳 Voy a pagar con: ${f.pago}` + (f.nota ? `\n📝 Nota: ${f.nota}` : "");
-  t += `\n\n_Pedido #${nro} hecho desde el catálogo_`;
-  return t;
-}
 // ---------- Pedido como IMAGEN (ticket) ----------
 const imgCache = {};
 const cargarImg = src => imgCache[src] ||= new Promise(ok => { const i = new Image(); i.onload = () => ok(i); i.onerror = () => ok(null); i.src = src; });
@@ -1340,7 +1385,7 @@ async function dibujarTicket(f, nro, verif) {
   // Alto según el contenido
   let H = 330;
   carrito.forEach(i => { H += i.tipo === "c" ? 160 + Math.ceil(COLECCIONES.find(c => c.id === i.id).prendas.length / 3) * FILA + 110 : 250; });
-  const datos = [["Nombre", f.nombre], ["Cédula", f.cedula], ["Entrega", f.envio], ...(f.filasEnvio || [["Dirección", f.direccion]]), ["Pago", f.pago], ["Monto", textoPago(f, total())], ["Referencia", f.referencia || "Pendiente por pagar"], ["Nota", f.nota]].filter(x => x[1]);
+  const datos = [["Nombre", f.nombre], ["Cédula", f.cedula], ["Entrega", f.envio], ...(f.filasEnvio || [["Dirección", f.direccion]]), ["Pago", f.pago], ["Monto", textoPago(f, total())], ["Referencia", f.referencia], ["Nota", f.nota]].filter(x => x[1]);
   H += 260 + 100 + datos.length * 64 + 120;
   const comp = comprobante ? await cargarImg(URL.createObjectURL(comprobante)) : null;
   const compW = W - PAD*2, compH = comp ? Math.min(1100, comp.height * compW / comp.width) : 0;
@@ -1435,15 +1480,16 @@ function verReportePago() {
       <div id="repDatos"></div>
       <div class="grid grid-cols-2 gap-2"><input name="monto" required maxlength="20" placeholder="Monto pagado" class="campo"><input name="fecha" type="date" class="campo" value="${new Date().toISOString().slice(0,10)}"></div>
       <input name="referencia" required maxlength="40" placeholder="Referencia / número de operación" class="campo">
-      <label class="block text-sm border border-dashed border-white/25 rounded-2xl p-3 cursor-pointer"><span class="font-bold">Comprobante</span> <span class="text-neutral-400">(foto o captura)</span>
-        <input type="file" accept="image/*" class="block mt-2 text-xs w-full" onchange="comprobante = this.files[0] || null"></label>
+      ${campoCapture()}
       <button class="btn brilla w-full bg-white text-black rounded-2xl py-4 font-black">Crear reporte de pago</button>
     </form>`);
 }
 async function enviarPago(e) {
   e.preventDefault();
   const f = Object.fromEntries(new FormData(e.target));
-  if (!f.pago) return toast("Elige el método con el que pagaste");
+  if (!f.pago) return marcarFalta(e.target, ["pago", "Elige el método con el que pagaste"]);
+  if (refMala(f.referencia)) return marcarFalta(e.target, ["referencia", "Escribe la referencia de tu pago"]);
+  if (!comprobante) return marcarFalta(e.target, ["capture", "Sube el capture de tu pago"]);
   await document.fonts.ready;
   const W = 1080, PAD = 64, comp = comprobante ? await cargarImg(URL.createObjectURL(comprobante)) : null;
   const compW = W - PAD*2, compH = comp ? Math.min(1300, comp.height * compW / comp.width) : 0;
@@ -1489,22 +1535,27 @@ async function subirTicket(cv, nro) {
 const telTienda = () => { const n = String(TIENDA.whatsapp); return n.startsWith("58") ? `+58 ${n.slice(2, 5)}-${n.slice(5)}` : "+" + n; };
 async function enviar(e) {
   e.preventDefault();
-  const f = Object.fromEntries(new FormData(e.target));
-  const de = datosEnvio(f); f.filasEnvio = de.filas; f.direccion = de.texto;
-  localStorage.setItem("vd_cliente", JSON.stringify({...JSON.parse(localStorage.getItem("vd_cliente")||"{}"), nombre:f.nombre, cedula:f.cedula, envio:f.envio, ev:{...(JSON.parse(localStorage.getItem("vd_cliente")||"{}").ev || {}), ...de.ev}, pago:f.pago}));
-  if (!f.pago) { sacudir($$('[name="pago"] + div')); return toast("Elige el método de pago"); }
-  const btn = e.target.querySelector("button[type=submit], button:not([type])"); btn.disabled = true; btn.classList.add("generando"); btn.innerHTML = "Creando la imagen de tu pedido…";
-  const nro = Date.now().toString(36).slice(-5).toUpperCase();
+  const form = e.target, f = Object.fromEntries(new FormData(form)), falta = revisarPedido(f);
+  if (falta) return marcarFalta(form, falta);
+  const de = datosEnvio(f); f.filasEnvio = de.filas; f.direccion = de.texto; delete f.capture;
+  const antes = JSON.parse(localStorage.getItem("vd_cliente") || "{}");
+  localStorage.setItem("vd_cliente", JSON.stringify({...antes, nombre: f.nombre, cedula: f.cedula, envio: f.envio, ev: {...(antes.ev || {}), ...de.ev}, pago: f.pago}));
+  const btn = form.querySelector("button[type=submit], button:not([type])"), texto = btn.innerHTML, err = $("#errPedido");
+  btn.disabled = true; btn.classList.add("generando"); btn.innerHTML = "Enviando tu pedido…"; err.textContent = "";
+  const nro = Date.now().toString(36).slice(-5).toUpperCase(), monto = total();
   const items = carrito.map(i => ({tipo:i.tipo, id:i.id, corte:i.corte || "oversize", cortes: i.tipo === "c" ? cortesDe(i) : undefined, color: i.tipo === "p" || i.tipo === "x" ? colorDe(i) : undefined, idea: i.tipo === "x" ? i.idea : undefined, ref: i.tipo === "x" ? i.ref : undefined, colores: i.tipo === "c" ? coloresDe(i) : undefined, talla:i.talla, tallas:i.tallas, cant:i.cant}));
   try {
     const {cv, piezas} = await dibujarTicket(f, nro);
-    const url = await subirTicket(cv, nro), totalOk = null;
+    // el pedido solo existe si quedó guardado completo: imagen con el capture + datos
+    const url = await subirTicket(cv, nro); if (!url) throw new Error("sin imagen");
+    if (!await window.registrarPedido?.({nro, url, f, piezas, total: monto, items})) throw new Error("sin registrar");
     const blob = await new Promise(ok => cv.toBlob(ok, "image/jpeg", .86));
-    pedidoListo = {nro, url, blob, f, piezas, ticket: URL.createObjectURL(blob), totalOk};
-    window.registrarPedido?.({nro, url: url || "", f, piezas, total: totalOk ?? total(), items});
+    pedidoListo = {nro, url, blob, f, piezas, ticket: URL.createObjectURL(blob), totalOk: monto};
+    carrito = []; guardar(true);                                    // para no enviarlo dos veces
     verPedidoListo();
   } catch (er) {
-    console.warn(er); abrirWA(textoPedido(f, nro));          // si algo falla, se manda como texto
+    console.warn(er); btn.disabled = false; btn.classList.remove("generando"); btn.innerHTML = texto;
+    err.textContent = "No se pudo guardar tu pedido. Tus datos siguen aquí: revisa tu internet y toca «Enviar» otra vez.";
   }
 }
 function textoCorto() {
@@ -1523,12 +1574,11 @@ function verPedidoListo() {
       <p class="text-xs text-neutral-400 text-center mt-2">${url ? "La tienda recibe tu " + (pedidoListo.esPago ? "reporte" : "pedido") + " como imagen." : "Se enviará como texto (no se pudo subir la imagen)."}</p>
       ${puedeCompartir ? `<button onclick="compartirImagen()" class="w-full mt-3 border border-white/20 rounded-2xl py-3.5 font-bold">Compartir la imagen ↗</button>` : ""}
       <button onclick="descargarImagen()" class="w-full mt-2 text-sm text-neutral-400 py-2">Descargar imagen</button>
-      ${pedidoListo.esPago ? "" : `<button onclick="ir('pago')" class="w-full mt-1 text-sm underline underline-offset-4 py-2">¿Pagas después? Reporta tu pago aquí</button>`}
     </div>`);
 }
 function enviarImagenWA() {
   if (!pedidoListo) return;
-  abrirWA(pedidoListo.url || pedidoListo.esPago ? textoCorto() : textoPedido(pedidoListo.f, pedidoListo.nro));
+  abrirWA(textoCorto());
 }
 async function compartirImagen() {
   try { await navigator.share({files:[archivoPedido()]}); } catch (er) {}
@@ -2074,7 +2124,7 @@ window.registrarPago = async ({pedido, nombre, metodo, monto, referencia, fecha}
 };
 window.registrarPedido = async ({nro, url, f, piezas, total, items}) => {
   try {
-    await addDoc(collection(db, "pedidos"), {
+    const guardado = addDoc(collection(db, "pedidos"), {
       nro: corto(nro, 10), url: corto(url, 200), total: Number(total) || 0, piezas: Number(piezas) || 0,
       nombre: corto(f.nombre, 80), cedula: corto(f.cedula, 20), envio: corto(f.envio, 60), direccion: corto(f.direccion, 200),
       pago: corto(f.pago, 40), referencia: corto(f.referencia, 40), nota: corto(f.nota, 300),
@@ -2082,7 +2132,10 @@ window.registrarPedido = async ({nro, url, f, piezas, total, items}) => {
         talla: corto(i.talla, 4), tallas: (i.tallas || []).slice(0, 12).map(t => corto(t, 4)), cortes: (i.cortes || []).slice(0, 12).map(t => corto(t, 12)), color: corto(i.color, 10), colores: (i.colores || []).slice(0, 12).map(t => corto(t, 10)), cant: Number(i.cant) || 1})),
       estado: "nuevo", creado: serverTimestamp()
     });
-  } catch (e) { console.warn("Firebase:", e.code || e.message); }
+    // si la conexión se corta aquí, Firebase lo sigue intentando solo; solo falla si lo rechaza
+    await Promise.race([guardado, new Promise(ok => setTimeout(ok, 15000))]);
+    return true;
+  } catch (e) { console.warn("Firebase:", e.code || e.message); return false; }
 };
 </script>
 </body>

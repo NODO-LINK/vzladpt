@@ -23,8 +23,8 @@ const fecha = t => t?.toDate ? t.toDate().toLocaleString("es-VE", {day: "2-digit
 const numero = v => { const n = Number(String(v ?? "").trim().replace(",", ".")); return Number.isFinite(n) ? n : NaN; };
 const idNuevo = col => doc(collection(db, col)).id;
 
-let yo = null, rol = null, vista = "inicio", subs = [], subCaja = null, tasa = null, mes = hoy().slice(0, 7), busca = "", filtro = {pedidos: "nuevo", pagos: "por verificar", inventario: "todos"};
-let D = {pedidos: [], pagos: [], inventario: [], movimientos: [], caja: [], compras: [], cierres: [], usuarios: []};
+let yo = null, rol = null, vista = "inicio", subs = [], subCaja = null, cajaLista = false, tasa = null, mes = hoy().slice(0, 7), busca = "", filtro = {pedidos: "nuevo", pagos: "por verificar", inventario: "todos"};
+let D = {pedidos: [], pagos: [], inventario: [], movimientos: [], caja: [], compras: [], usuarios: []};
 let CAT = {prendas: [], lineas: [], colecciones: [], cortes: []};
 const admin = () => rol === "admin";
 
@@ -206,7 +206,7 @@ const ACCIONES = {
   cobrar(id, pagoId) {
     const p = D.pedidos.find(x => x.id === id), g = D.pagos.find(x => x.id === pagoId);
     const f = faltantes(piezas(p.items));
-    ventana(g ? "Aprobar pago" : `Cobrar pedido #${p.nro}`, `<p class="gris">Pedido #${esc(p.nro)} · ${esc(p.nombre)} · total ${M(p.total)}${g ? `<br>Reportó ${esc(g.monto)} por ${esc(g.metodo)}, ref. <b>${esc(g.referencia)}</b>. Compáralo con el banco.` : ""}</p>
+    ventana(g || p.referencia ? "Aprobar pago" : `Cobrar pedido #${p.nro}`, `<p class="gris">Pedido #${esc(p.nro)} · ${esc(p.nombre)} · total ${M(p.total)}${!g && p.referencia ? `<br>${esc(p.pago)}, ref. <b>${esc(p.referencia)}</b>. Compáralo con el banco.` : ""}${g ? `<br>Reportó ${esc(g.monto)} por ${esc(g.metodo)}, ref. <b>${esc(g.referencia)}</b>. Compáralo con el banco.` : ""}</p>
       ${f.length ? `<p class="ambar">Ojo: sin existencias suficientes de ${f.map(x => esc(`${x.nombre} (${variante(x)})`)).join(", ")}. El inventario quedará en negativo.</p>` : ""}
       ${campo("Monto recibido en $", "monto", `inputmode="decimal" required value="${r2(p.total)}"`)}${lista("Método", "metodo", METODOS, METODOS.find(m => (g?.metodo || p.pago || "").startsWith(m)) || "Otro")}`,
       "Confirmar cobro", async v => { const m = numero(v.monto); if (!(m > 0)) throw new Error("Monto no válido"); await cobrar(id, m, v.metodo, pagoId); });
@@ -224,6 +224,7 @@ const ACCIONES = {
   filtrar: (v, f) => { filtro[v] = f; pintar(); },
   grupo: g => ACCIONES.ir(visibles(g)[0]),
   dia: (d, v) => toast(`${d}: ${M(+v)}`),
+  semana: (d, v) => { const [i, g] = v.split("|"); toast(`${d}: entró ${M(+i)} · salió ${M(+g)}`); },
   verPedido: id => detallePedido(id),
   async estado(id, nuevo) { await cambiar("pedidos", id, {estado: nuevo}); $("#dlg").close(); toast("Pedido actualizado"); },
   cancelar(id) {
@@ -297,40 +298,23 @@ const ACCIONES = {
     });
   },
 
-  asientoManual(tipo) {
-    ventana(tipo === "gasto" ? "Registrar gasto" : "Registrar otro ingreso", `${campo("Monto en $", "monto", 'inputmode="decimal" required')}${tipo === "gasto" ? lista("Categoría", "categoria", GASTOS) : ""}${lista("Método", "metodo", METODOS)}${campo("Fecha", "fecha", `type="date" required value="${hoy()}" max="${hoy()}"`)}${campo("Nota", "nota", 'maxlength="200"')}`, "Guardar", async v => {
+  gasto() {
+    ventana("Registrar gasto", `${campo("Monto en $", "monto", 'inputmode="decimal" required')}${lista("Categoría", "categoria", GASTOS)}${lista("Método", "metodo", METODOS)}${campo("Fecha", "fecha", `type="date" required value="${hoy()}" max="${hoy()}"`)}${campo("Nota", "nota", 'maxlength="200"')}`, "Guardar", async v => {
       const m = numero(v.monto); if (!(m > 0)) throw new Error("Monto no válido");
-      await runTransaction(db, async tx => asiento(tx, tipo, m, v.categoria || "Otro ingreso", v.metodo, v.nota, "", v.fecha));
+      await runTransaction(db, async tx => asiento(tx, "gasto", m, v.categoria, v.metodo, v.nota, "", v.fecha));
     });
   },
-  cierre() {
-    const dia = hoy(), movs = D.caja.filter(c => c.fecha === dia), ing = suma(movs, "ingreso"), gas = suma(movs, "gasto");
-    const porMetodo = {}; movs.forEach(c => porMetodo[c.metodo] = r2((porMetodo[c.metodo] || 0) + (c.tipo === "gasto" ? -c.monto : c.monto)));
-    ventana("Cierre de caja de hoy", `<p>Ingresos ${M(ing)} · Gastos ${M(gas)} · <b>Neto ${M(ing - gas)}</b></p>${Object.entries(porMetodo).map(([m, v]) => `<div class="fila entre"><span class="gris">${esc(m || "—")}</span><span>${M(v)}</span></div>`).join("")}
-      ${campo("Neto contado en $ (lo que de verdad hay)", "contado", 'inputmode="decimal" required')}${campo("Nota", "nota", 'maxlength="200"')}`, "Cerrar caja", async v => {
-      const c = numero(v.contado); if (!Number.isFinite(c)) throw new Error("Monto no válido");
-      await setDoc(doc(db, "cierres", dia), {fecha: dia, ingresos: ing, gastos: gas, contado: r2(c), diferencia: r2(c - (ing - gas)), porMetodo, nota: v.nota, por: yo, creado: serverTimestamp()});
-    });
+  mes(paso) {
+    const d = new Date(Date.UTC(+mes.slice(0, 4), +mes.slice(5) - 1 + +paso, 1)).toISOString().slice(0, 7);
+    if (d > hoy().slice(0, 7)) return;
+    mes = d; D.caja = []; cajaLista = false; pintar(); escucharCaja();
   },
-
   usuario() {
     ventana("Dar acceso a una persona", `<p class="gris">Primero crea su cuenta en Firebase → Authentication → Usuarios. Luego anota aquí el mismo correo.</p>${campo("Correo", "correo", 'type="email" required')}${campo("Nombre", "nombre", 'required maxlength="60"')}${lista("Permiso", "rol", [["vendedor", "Vendedor: pedidos, pagos, ventas e inventario"], ["admin", "Administrador: todo"]])}`,
       "Guardar", v => setDoc(doc(db, "usuarios", v.correo.trim().toLowerCase()), {nombre: v.nombre.trim(), rol: v.rol}));
   },
   async quitarUsuario(id) { if (confirm(`¿Quitar el acceso de ${id}?`)) { await deleteDoc(doc(db, "usuarios", id)); toast("Acceso quitado"); } },
 
-  exportar(cual) {
-    const filas = {
-      pedidos: () => [["Número", "Fecha", "Cliente", "Cédula", "Estado", "Total", "Cobrado", "Método", "Canal"], ...D.pedidos.map(p => [p.nro, fecha(p.creado), p.nombre, p.cedula, p.estado, p.total, p.cobrado || 0, p.metodoCobro || p.pago, p.canal || "catálogo"])],
-      inventario: () => [["Producto", "Variante", "Existencias", "Costo"], ...D.inventario.map(x => [x.nombre, variante(x), x.cant, x.costo])],
-      caja: () => [["Fecha", "Tipo", "Categoría", "Monto $", "Tasa", "Bs", "Método", "Nota", "Referencia", "Por"], ...D.caja.map(c => [c.fecha, c.tipo, c.categoria, c.monto, c.tasa, c.bs, c.metodo, c.nota, c.ref, c.por])]
-    }[cual]();
-    // se neutralizan las fórmulas: los nombres y notas los escriben clientes
-    const celda = v => { let s = String(v ?? ""); if (typeof v !== "number" && /^[=+\-@\t\r]/.test(s)) s = "'" + s; return `"${s.replace(/"/g, '""')}"`; };
-    const a = document.createElement("a");
-    a.href = URL.createObjectURL(new Blob(["\ufeff" + filas.map(f => f.map(celda).join(";")).join("\r\n")], {type: "text/csv"}));
-    a.download = `venezueladept-${cual}-${hoy()}.csv`; a.click(); URL.revokeObjectURL(a.href);
-  }
 };
 document.addEventListener("click", async e => {
   const b = e.target.closest("[data-a]"); if (!b) return;
@@ -367,12 +351,12 @@ function enlaceWA(p) {
   const que = {nuevo: "recibimos tu pedido y estamos pendientes de tu pago", pagado: "confirmamos tu pago", preparando: "estamos preparando tu pedido", entregado: "tu pedido fue entregado, ¡gracias por tu compra!", cancelado: "tu pedido fue cancelado"}[p.estado] || "";
   return `<a class="boton" target="_blank" rel="noopener noreferrer" href="https://api.whatsapp.com/send?phone=${tel}&text=${encodeURIComponent(`Hola ${p.nombre}, ${que} (#${p.nro}). VenezuelaDept`)}">WhatsApp</a>`;
 }
-const accionPrincipal = p => { const g = pagoPendiente(p); return g ? btn("Aprobar pago", "cobrar", p.id, g.id, "pri") : p.estado === "nuevo" ? btn("Cobrar", "cobrar", p.id, "", "pri")
+const accionPrincipal = p => { const g = pagoPendiente(p); return g ? btn("Aprobar pago", "cobrar", p.id, g.id, "pri") : p.estado === "nuevo" ? btn(p.referencia ? "Aprobar pago" : "Cobrar", "cobrar", p.id, "", "pri")
   : p.estado === "pagado" ? btn("Preparando", "estado", p.id, "preparando", "pri") : p.estado === "preparando" ? btn("Entregado", "estado", p.id, "entregado", "pri") : ""; };
 const hora = t => t?.toDate ? t.toDate().toLocaleTimeString("es-VE", {hour: "numeric", minute: "2-digit", timeZone: "America/Caracas"}) : "";
 
 function tarjetaPedido(p) {
-  const r = renglones(p), aviso = pagoPendiente(p) ? '<span class="ambar">● Pago por revisar</span>' : p.estado === "nuevo" && p.canal !== "tienda" && vence(p) <= Date.now() ? '<span class="ambar">● Apartado vencido</span>' : "";
+  const r = renglones(p), aviso = pagoPendiente(p) || (p.estado === "nuevo" && p.referencia) ? '<span class="ambar">● Pago por revisar</span>' : p.estado === "nuevo" && p.canal !== "tienda" && vence(p) <= Date.now() ? '<span class="ambar">● Apartado vencido</span>' : "";
   return `<article class="tarjeta pedido ${esc(p.estado)}">
     <div class="abrir" data-a="verPedido" data-id="${esc(p.id)}" tabindex="0" role="button">
       <div class="fila entre"><b class="cliente">${esc(p.nombre)}</b>${etiqueta(p.estado)}</div>
@@ -395,9 +379,15 @@ function detallePedido(id) {
   const dato = (t, v) => v ? `<div class="fila entre dato"><span class="gris">${t}</span><span>${v}</span></div>` : "";
   ventana(`Pedido #${p.nro}`, `<div class="fila entre"><b class="cliente">${esc(p.nombre)}</b>${etiqueta(p.estado)}</div>
     ${renglones(p).map(x => `<div class="renglon">${miniatura(x.prod, "mini grande")}<div><b>${esc(x.nombre)}</b><small class="gris">${esc(variante(x))}</small></div><b>×${esc(x.cant)}</b></div>`).join("")}
-    <div>${dato("Total", `<b class="total">${M(p.total)}</b>`)}${dato("Cobrado", p.cobrado ? `${M(p.cobrado)} · ${esc(p.metodoCobro)}` : "")}${dato("Fecha", fecha(p.creado))}${dato("Cédula", esc(p.cedula))}${dato("Entrega", esc(p.envio))}${dato("Dirección", esc(p.direccion))}${dato("Forma de pago", esc(p.pago))}${dato("Nota", esc(p.nota))}${dato("Motivo", esc(p.motivo))}</div>
+    <div>${dato("Total", `<b class="total">${M(p.total)}</b>`)}${dato("Cobrado", p.cobrado ? `${M(p.cobrado)} · ${esc(p.metodoCobro)}` : "")}${dato("Fecha", fecha(p.creado))}${dato("Cédula", esc(p.cedula))}${dato("Entrega", esc(p.envio))}${dato("Dirección", esc(p.direccion))}${dato("Forma de pago", esc(p.pago))}${dato("Referencia", p.referencia ? `<b>${esc(p.referencia)}</b>` : "")}${dato("Nota", esc(p.nota))}${dato("Motivo", esc(p.motivo))}</div>
     ${pagosDe(p).map(g => `<div class="tarjeta"><div class="fila entre"><b>Pago reportado · ${esc(g.monto)}</b>${etiqueta(g.estado)}</div><small class="gris">${esc(g.metodo)} · ref. <b>${esc(g.referencia)}</b></small>${g.estado === "por verificar" && p.estado === "nuevo" ? `<div class="fila">${btn("Rechazar", "rechazar", g.id, "", "no")}</div>` : ""}</div>`).join("")}
-    <div class="fila">${accionPrincipal(p)}${p.estado === "pagado" ? btn("Entregado", "estado", p.id, "entregado") : ""}${enlaceWA(p)}${enlaceTicket(p.url)}${p.estado !== "cancelado" ? btn("Cancelar pedido", "cancelar", p.id, "", "no") : ""}</div>`, "");
+    <div class="fila">${accionPrincipal(p)}${p.estado === "pagado" ? btn("Entregado", "estado", p.id, "entregado") : ""}${enlaceWA(p)}${enlaceTicket(p.url)}${p.estado !== "cancelado" ? btn("Cancelar pedido", "cancelar", p.id, "", "no") : ""}</div><div id="ticket"></div>`, "");
+  // la imagen del pedido trae el capture del pago al final
+  const t = enlaceTicket(p.url) && p.url.slice(-32), hueco = $("#ticket");
+  if (t) getDoc(doc(db, "tickets", t)).then(s => {
+    const d = s.exists() ? s.data().data : ""; if (!d.startsWith("data:image/jpeg;base64,")) return;
+    const i = new Image(); i.src = d; i.alt = `Pedido #${p.nro} con el capture del pago`; hueco.replaceChildren(i);
+  }).catch(() => {});
 }
 
 const PEDIDOS_F = [["nuevo", "Por cobrar"], ["preparar", "Por entregar"], ["entregado", "Entregados"], ["cancelado", "Cancelados"], ["todos", "Todos"]];
@@ -501,7 +491,7 @@ function tablero() {
   const top = {}; delMes.forEach(p => (p.descontados || []).forEach(x => (top[x.prod] ||= [x.nombre, 0])[1] += x.cant));
   const tareas = [[D.pagos.filter(g => g.estado === "por verificar").length, "pagos por revisar", "pagos", "por verificar"], [n("nuevo"), "pedidos por cobrar", "pedidos", "nuevo"],
     [n("preparar"), "pedidos por entregar", "pedidos", "preparar"], [porAgotarse().length, "tallas por agotarse", "inventario", "bajo"]].filter(t => t[0]);
-  return `<div class="acciones">${btn("+ Venta en tienda", "venta", "", "", "pri")}${btn("Entrada o salida", "movimiento")}${admin() ? btn("Compra", "compra") + btn("Gasto", "asientoManual", "gasto") : ""}</div>
+  return `<div class="acciones">${btn("+ Venta en tienda", "venta", "", "", "pri")}${btn("Entrada o salida", "movimiento")}${admin() ? btn("Compra", "compra") + btn("Gasto", "gasto") : ""}</div>
   <div class="kpis">
     ${kpi("Vendido hoy", M(sumaCobrado(cob.filter(p => p.dia === dHoy))), (c => `${c} ${c === 1 ? "venta" : "ventas"}`)(cob.filter(p => p.dia === dHoy).length))}
     ${kpi("Vendido este mes", M(mesV), cambio === null ? "sin mes anterior para comparar" : `${cambio >= 0 ? "▲" : "▼"} ${Math.abs(cambio)}% vs. mismos días del mes pasado`, cambio === null ? "" : cambio >= 0 ? "verde" : "rojo")}
@@ -518,6 +508,46 @@ function tablero() {
   </div>`;
 }
 
+// Ingresos y gastos lado a lado, por semana del mes
+function comparar(grupos) {
+  const max = Math.max(...grupos.flatMap(g => [g.ing, g.gas]), 1), paso = 100 / grupos.length, ALTO = 140, BASE = 166;
+  const barra = (v, x, clase) => { if (!(v > 0)) return ""; const h = Math.max(4, v / max * ALTO); return `<rect class="${clase}" x="${x}%" y="${BASE - h}" width="${paso * .3}%" height="${h}" rx="4"/><rect class="${clase}" x="${x}%" y="${BASE - Math.min(4, h)}" width="${paso * .3}%" height="${Math.min(4, h)}"/>${v === max ? `<text class="val" x="${x + paso * .15}%" y="${BASE - h - 6}">${M(v)}</text>` : ""}`; };
+  return `<div class="leyenda"><span><i class="ing"></i>Ingresos</span><span><i class="gas"></i>Gastos</span></div>
+  <svg class="graf" width="100%" height="188" role="img" aria-label="Ingresos y gastos por semana"><line class="eje" x1="0" x2="100%" y1="${BASE}" y2="${BASE}"/>
+    ${grupos.map((g, k) => { const x = k * paso; return `<g data-a="semana" data-id="${esc(g.nombre)}" data-x="${g.ing}|${g.gas}"><title>${esc(g.nombre)}: ingresos ${M(g.ing)}, gastos ${M(g.gas)}</title><rect class="toque" x="${x}%" y="0" width="${paso}%" height="${BASE}"/>
+      ${barra(g.ing, x + paso * .18, "barra")}${barra(g.gas, x + paso * .52, "barra gas")}<text x="${x + paso / 2}%" y="183">${esc(g.corta)}</text></g>`; }).join("")}</svg>`;
+}
+const agrupar = (l, clave) => { const g = {}; l.forEach(c => { const k = c[clave] || "Sin anotar"; g[k] = r2((g[k] || 0) + c.monto); }); return Object.entries(g).filter(x => x[1] > 0).sort((a, b) => b[1] - a[1]); };
+function negocio() {
+  const ingresos = D.caja.filter(c => c.tipo === "ingreso"), gastos = D.caja.filter(c => c.tipo === "gasto");
+  const ing = suma(D.caja, "ingreso"), gas = suma(D.caja, "gasto"), neto = r2(ing - gas), bs = D.caja.reduce((s, c) => s + (c.tipo === "gasto" ? -c.bs : c.bs), 0);
+  const deudas = D.compras.filter(c => c.total - c.pagado > 0.004), debe = r2(deudas.reduce((s, c) => s + c.total - c.pagado, 0));
+  const [a, m] = mes.split("-").map(Number), dias = new Date(Date.UTC(a, m, 0)).getUTCDate(), actual = mes === hoy().slice(0, 7);
+  const nombreMes = new Date(Date.UTC(a, m - 1, 1)).toLocaleDateString("es-VE", {month: "long", year: "numeric", timeZone: "UTC"}), corto = new Date(Date.UTC(a, m - 1, 1)).toLocaleDateString("es-VE", {month: "short", timeZone: "UTC"});
+  const semanas = [1, 8, 15, 22, 29].filter(d => d <= dias).map(d => { const h = Math.min(d + 6, dias), l = D.caja.filter(c => +c.fecha.slice(8) >= d && +c.fecha.slice(8) <= h), r = d === h ? `${d}` : `${d}–${h}`; return {corta: r, nombre: `${r} ${corto}`, ing: suma(l, "ingreso"), gas: suma(l, "gasto")}; });
+  const vendidos = {}, grupos = {}, deProd = Object.fromEntries(productos().map(p => [p.id, p.grupo]));
+  cobradosEn().filter(p => p.dia.startsWith(mes)).forEach(p => (p.descontados || []).forEach(x => { (vendidos[x.prod] ||= [x.nombre, 0])[1] += x.cant; const g = deProd[x.prod] || "Otros"; grupos[g] = (grupos[g] || 0) + x.cant; }));
+  const top = o => o.sort((x, y) => y[1] - x[1]).slice(0, 6), pz = l => l.map(([n, v]) => [n, v, `${v} pz`]), dinero = (l, c) => l.map(([n, v]) => [n, v, M(v), c]);
+  const kpi = (t, v, nota, clase = "") => `<div class="tarjeta kpi"><span class="gris">${t}</span><b class="${clase}">${v}</b><small class="gris">${nota}</small></div>`;
+  return `<div class="fila entre mes"><div class="fila"><button type="button" data-a="mes" data-id="-1" aria-label="Mes anterior">‹</button><b>${esc(nombreMes)}</b><button type="button" data-a="mes" data-id="1" aria-label="Mes siguiente"${actual ? " disabled" : ""}>›</button></div>${btn("+ Gasto", "gasto", "", "", "pri")}</div>
+  ${cajaLista ? "" : '<p class="gris">Cargando el mes…</p>'}
+  <section class="tarjeta heroe"><span class="gris">Ganancia del mes</span><b class="${neto < 0 ? "rojo" : ""}">${M(neto)}</b><small class="gris">${Bs(bs)}${ing > 0 ? ` · te queda ${Math.round(neto / ing * 100)}% de lo que entra` : ""}</small></section>
+  <div class="kpis tres">
+    ${kpi("Ingresos", M(ing), `${ingresos.filter(c => c.monto > 0).length} cobros`)}
+    ${kpi("Gastos", M(gas), `${gastos.length} ${gastos.length === 1 ? "gasto" : "gastos"}`)}
+    ${kpi("Por pagar", M(debe), debe ? `${deudas.length} ${deudas.length === 1 ? "compra" : "compras"} a proveedores` : "sin deudas ✓", debe ? "ambar" : "")}
+  </div>
+  <div class="tablero">
+    ${panelT("Ingresos y gastos por semana", D.caja.length ? comparar(semanas) + `<details><summary class="gris">Ver en tabla</summary>${tabla(["Días", "Ingresos", "Gastos", "Queda"], semanas.map(s => [esc(s.nombre), M(s.ing), M(s.gas), M(s.ing - s.gas)]))}</details>` : '<p class="gris">Aún no hay dinero anotado este mes. Los ingresos entran solos al aprobar un pago.</p>', "ancho")}
+    ${panelT("En qué se gasta", barras(dinero(agrupar(gastos, "categoria"), "gas"), "Sin gastos este mes."))}
+    ${panelT("Cómo te pagan", barras(dinero(agrupar(ingresos, "metodo")), "Sin cobros este mes."))}
+    ${panelT("Lo más vendido", barras(pz(top(Object.values(vendidos))), "Sin ventas este mes."))}
+    ${panelT("Ventas por colección", barras(pz(top(Object.entries(grupos))), "Sin ventas este mes."))}
+    ${panelT("Últimos movimientos", D.caja.length ? D.caja.slice(0, 8).map(filaCaja).join("") + (D.caja.length > 8 ? `<details><summary class="gris">Ver los ${D.caja.length}</summary>${D.caja.slice(8).map(filaCaja).join("")}</details>` : "") : '<p class="gris">Nada por aquí.</p>', "todo")}
+  </div>`;
+}
+const filaCaja = c => { const v = c.tipo === "gasto" ? -c.monto : c.monto; return `<div class="fila entre ultimo mov"><span>${esc(c.categoria)}<small class="gris">${esc([c.fecha.slice(8) + "/" + c.fecha.slice(5, 7), c.metodo, c.nota, c.ref && "#" + c.ref].filter(Boolean).join(" · "))}</small></span><b class="${v < 0 ? "rojo" : "verde"}">${v > 0 ? "+" : ""}${M(v)}</b></div>`; };
+
 const VISTAS = {
   inicio: ["Inicio", tablero],
   catalogo: ["Catálogo", () => "", true],
@@ -530,34 +560,17 @@ const VISTAS = {
   movimientos: ["Movimientos", () => `<h2>Últimos movimientos</h2>${buscador}<div id="filtrable">${tabla(["Fecha", "Tipo", "Producto", "Variante", "Cant.", "Ref. / nota", "Por"], D.movimientos.filter(m => coincide(m.tipo, m.nombre, m.ref, m.nota)).map(m => [fecha(m.fecha), esc(m.tipo), esc(m.nombre), esc(m.variante), `<b class="${m.cant < 0 ? "rojo" : "verde"}">${m.cant > 0 ? "+" : ""}${m.cant}</b>`, esc([m.ref, m.nota].filter(Boolean).join(" · ")), esc(m.por.split("@")[0])]))}</div>`],
   compras: ["Compras", () => `<div class="fila">${btn("+ Registrar compra", "compra", "", "", "pri")}</div><h2>Compras · se debe ${M(D.compras.reduce((s, c) => s + c.total - c.pagado, 0))}</h2>
     ${tabla(["Fecha", "Proveedor", "Factura", "Piezas", "Total", "Debe", ""], D.compras.map(c => [esc(c.fecha), esc(c.proveedor), esc(c.factura), c.items.reduce((s, x) => s + x.cant, 0), M(c.total), M(c.total - c.pagado), c.total - c.pagado > 0.004 ? btn("Abonar", "abonar", c.id) : "✓"]))}`, true],
-  caja: ["Contabilidad", () => {
-    const ing = suma(D.caja, "ingreso"), gas = suma(D.caja, "gasto"), bs = D.caja.reduce((s, c) => s + (c.tipo === "gasto" ? -c.bs : c.bs), 0);
-    return `<div class="fila">${btn("Gasto", "asientoManual", "gasto", "", "pri")}${btn("Otro ingreso", "asientoManual", "ingreso")}${mes === hoy().slice(0, 7) ? btn("Cierre de caja", "cierre") : ""}${btn("Excel", "exportar", "caja")}</div>
-    <label>Mes<input id="mes" type="month" value="${esc(mes)}"></label><h2>Resumen del mes</h2>
-    <div class="num"><div class="tarjeta"><span class="gris">Ingresos</span><b class="verde">${M(ing)}</b></div><div class="tarjeta"><span class="gris">Gastos</span><b class="rojo">${M(gas)}</b></div><div class="tarjeta"><span class="gris">Resultado</span><b>${M(ing - gas)}</b><small class="gris">${Bs(bs)}</small></div></div>
-    <h2>Movimientos de dinero</h2>${tabla(["Fecha", "Categoría", "Monto", "Método", "Nota / ref."], D.caja.map(c => [esc(c.fecha), esc(c.categoria), `<span class="${c.tipo === "gasto" || c.monto < 0 ? "rojo" : "verde"}">${M(c.tipo === "gasto" ? -c.monto : c.monto)}</span>`, esc(c.metodo), esc([c.nota, c.ref].filter(Boolean).join(" · "))]))}
-    <h2>Cierres</h2>${tabla(["Fecha", "Neto", "Contado", "Diferencia"], D.cierres.map(c => [esc(c.fecha), M(c.ingresos - c.gastos), M(c.contado), `<span class="${c.diferencia ? "rojo" : "verde"}">${M(c.diferencia)}</span>`]))}`;
-  }, true],
+  caja: ["Resumen", negocio, true],
   clientes: ["Clientes", () => {
     const cl = {};
     D.pedidos.filter(p => p.estado !== "cancelado").forEach(p => { const k = (p.cedula || "").replace(/\D/g, "") || String(p.nombre).toLowerCase().trim(); const c = cl[k] ||= {nombre: p.nombre, cedula: p.cedula, envio: p.direccion || p.envio, pedidos: 0, piezas: 0, total: 0}; c.pedidos++; c.piezas += p.piezas || 0; c.total += p.cobrado || 0; });
     return `<h2>Clientes</h2>${buscador}<div id="filtrable">${tabla(["Nombre", "Cédula", "Pedidos", "Piezas", "Comprado", "Envío"], Object.values(cl).filter(c => coincide(c.nombre, c.cedula)).sort((a, b) => b.total - a.total).map(c => [esc(c.nombre) + (c.piezas >= 6 ? ' <span class="est">mayor</span>' : ""), esc(c.cedula), c.pedidos, c.piezas, M(c.total), esc(c.envio)]))}</div>`;
   }],
-  reportes: ["Reportes", () => {
-    const porProd = {}, porGrupo = {}, inv = existencias();
-    D.pedidos.filter(p => p.cobrado > 0).forEach(p => (p.descontados || []).forEach(x => {
-      const pr = porProd[x.prod] ||= {nombre: x.nombre, n: 0, costo: 0}; pr.n += x.cant; pr.costo += x.cant * (inv[x.sku]?.costo || 0);
-      const g = productos().find(q => q.id === x.prod)?.grupo || "Otros"; porGrupo[g] = (porGrupo[g] || 0) + x.cant;
-    }));
-    return `<div class="fila">${btn("Pedidos a Excel", "exportar", "pedidos")}${btn("Inventario a Excel", "exportar", "inventario")}</div>
-    <h2>Lo más vendido</h2>${tabla(["Producto", "Piezas", "Costo de lo vendido"], Object.values(porProd).sort((a, b) => b.n - a.n).slice(0, 20).map(p => [esc(p.nombre), p.n, M(p.costo)]))}
-    <h2>Ventas por colección o línea</h2>${tabla(["Colección", "Piezas"], Object.entries(porGrupo).sort((a, b) => b[1] - a[1]).map(([g, n]) => [esc(g), n]))}`;
-  }, true],
   usuarios: ["Usuarios", () => `<div class="fila">${btn("+ Dar acceso", "usuario", "", "", "pri")}</div><h2>Equipo</h2>${tabla(["Correo", "Nombre", "Permiso", ""], [...DUENOS.map(d => [esc(d), "Dueño", "admin", ""]), ...D.usuarios.map(u => [esc(u.id), esc(u.nombre), esc(u.rol), btn("Quitar", "quitarUsuario", u.id, "", "no")])])}`, true]
 };
 
 const GRUPOS = {inicio: ["⌂", "Inicio", ["inicio"]], ventas: ["$", "Ventas", ["pedidos", "pagos", "clientes"]], stock: ["▦", "Inventario", ["inventario", "movimientos", "compras"]],
-  catalogo: ["✎", "Catálogo", ["catalogo"]], negocio: ["≡", "Negocio", ["caja", "reportes", "usuarios"]]};
+  catalogo: ["✎", "Catálogo", ["catalogo"]], negocio: ["≡", "Negocio", ["caja", "usuarios"]]};
 const visibles = g => GRUPOS[g][2].filter(v => !VISTAS[v][2] || admin());
 
 // Abre el editor del catálogo al día (y en un producto concreto, si se pide)
@@ -579,17 +592,16 @@ function pintar() {
   if (enCat && !marco.getAttribute("src")) marco.src = "catalogo.html";
   marco.hidden = !enCat; $("#main").hidden = enCat; document.body.classList.toggle("encat", enCat);
   const foco = document.activeElement?.id === "buscar";
-  $("#main").classList.toggle("amplio", ["inicio", "pedidos"].includes(vista));
+  $("#main").classList.toggle("amplio", ["inicio", "pedidos", "caja"].includes(vista));
   // si nada cambió no se redibuja: evita parpadeos y recargar las fotos
   const html = VISTAS[vista][1](), main = $("#main");
   if (main.pintado !== html || !main.firstChild) { main.innerHTML = html; main.pintado = html; }
   const b = $("#buscar");
   if (b) { b.value = busca; b.oninput = () => { busca = b.value.toLowerCase(); pintar(); }; if (foco) { b.focus(); b.setSelectionRange(b.value.length, b.value.length); } }
-  const m = $("#mes"); if (m) m.onchange = () => { if (m.value) { mes = m.value; escucharCaja(); } };
 }
 
 // ---------- Datos en vivo ----------
-const escuchar = (nombre, q) => onSnapshot(q, s => { D[nombre] = s.docs.map(d => ({id: d.id, ...d.data()})); pintar(); if (nombre === "inventario") { invListo = !s.metadata.fromCache; programarSync(); } }, e => toast(`No se pudo leer ${nombre}: ${mensaje(e)}`));
+const escuchar = (nombre, q) => onSnapshot(q, s => { D[nombre] = s.docs.map(d => ({id: d.id, ...d.data()})); if (nombre === "caja") cajaLista = true; pintar(); if (nombre === "inventario") { invListo = !s.metadata.fromCache; programarSync(); } }, e => toast(`No se pudo leer ${nombre}: ${mensaje(e)}`));
 function escucharCaja() {
   subCaja?.();
   subCaja = escuchar("caja", query(collection(db, "caja"), where("fecha", ">=", mes + "-01"), where("fecha", "<=", mes + "-31"), orderBy("fecha", "desc")));
@@ -608,7 +620,7 @@ $("#fLogin").addEventListener("submit", async e => {
 
 onAuthStateChanged(auth, async u => {
   subs.forEach(f => f()); subs = []; subCaja?.(); subCaja = null; rol = null; $("#dlg").close(); $("#main").innerHTML = ""; $("#nav").innerHTML = ""; $("#sub").innerHTML = ""; filtro = {pedidos: "nuevo", pagos: "por verificar", inventario: "todos"};
-  catListo = invListo = false; clearTimeout(programarSync.t); delete $("#cat").dataset.listo;
+  catListo = invListo = cajaLista = false; clearTimeout(programarSync.t); delete $("#cat").dataset.listo;
   vista = "inicio"; $("#cat").removeAttribute("src"); $("#cat").hidden = true; $("#main").hidden = false; document.body.classList.remove("encat");
   for (const k in D) D[k] = [];
   $("#vLogin").hidden = !!u; $("#vApp").hidden = !u;
@@ -619,7 +631,7 @@ onAuthStateChanged(auth, async u => {
   if (!rol) { $("#main").innerHTML = `<p class="ambar">La cuenta ${esc(yo)} no tiene acceso. Pide al administrador que te agregue en «Usuarios».</p>`; return; }
   await escucharCatalogo();
   subs.push(escuchar("pedidos", reciente("pedidos", "creado", 500)), escuchar("pagos", reciente("pagos", "creado", 300)), escuchar("inventario", collection(db, "inventario")), escuchar("movimientos", reciente("movimientos", "fecha", 300)));
-  if (admin()) { escucharCaja(); subs.push(escuchar("compras", reciente("compras", "creado", 200)), escuchar("cierres", reciente("cierres", "fecha", 31)), escuchar("usuarios", collection(db, "usuarios"))); }
+  if (admin()) { escucharCaja(); subs.push(escuchar("compras", reciente("compras", "creado", 200)), escuchar("usuarios", collection(db, "usuarios"))); }
   pintar();
 });
 

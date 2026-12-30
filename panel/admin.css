@@ -81,3 +81,12 @@ dialog{max-height:92vh;max-height:92dvh}
 .inv{display:grid;grid-template-columns:auto 1fr;gap:.8rem;align-items:start;cursor:pointer;padding:.8rem}.inv .stock{margin:.25rem 0 .45rem}.inv .stock div{min-width:2.9rem;padding:.25rem .4rem}.inv .stock b{font-size:1.05rem}
 h2 small{font-weight:400}
 .inv,.pedido{content-visibility:auto;contain-intrinsic-size:auto 110px}
+/* negocio */
+.mes,.mes .fila{flex-wrap:nowrap}.mes b{min-width:8.5rem;text-align:center}.mes b::first-letter{text-transform:uppercase}.mes b{display:block}.mes button[aria-label]{font-size:1.2rem;line-height:1;width:2.7rem;height:2.7rem;padding:0}
+.heroe{margin:.8rem 0 .6rem;padding:1.3rem 1.2rem;background:linear-gradient(135deg,#17233a,#0b0b0b 65%);border-color:#263247}
+.heroe>b{display:block;font-size:clamp(2.4rem,11vw,3.4rem);line-height:1.1;margin:.15rem 0 .3rem;letter-spacing:-.02em}
+.kpis.tres{grid-template-columns:repeat(3,1fr)}.kpis.tres .kpi{padding:.8rem}.kpis.tres .kpi b{font-size:clamp(1.1rem,5vw,1.7rem)}
+.barra.gas{fill:#d95926}.leyenda{display:flex;gap:1rem;font-size:.8rem;color:#bbb}.leyenda span{display:flex;align-items:center;gap:.4rem}.leyenda i{width:.7rem;height:.7rem;border-radius:.2rem;background:#3987e5}.leyenda i.gas{background:#d95926}
+.mov{flex-wrap:nowrap}.mov small{display:block;overflow-wrap:anywhere}.mov b{white-space:nowrap}
+#ticket img{width:100%;border-radius:.8rem;display:block}
+@media(min-width:900px){.tablero .todo{grid-column:1/-1}}
