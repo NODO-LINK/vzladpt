@@ -101,6 +101,7 @@
   #modalBox.arrastrando{transition:none}
 
   /* Carrusel 3D */
+  #showFondo{-webkit-mask-image:linear-gradient(transparent,#000 18%,#000 78%,transparent);mask-image:linear-gradient(transparent,#000 18%,#000 78%,transparent)}
   #show{perspective:1400px;touch-action:pan-y}
   .carta{position:absolute;left:50%;top:50%;width:var(--cw);aspect-ratio:1;margin-left:calc(var(--cw)/-2);margin-top:calc(var(--cw)/-2);
     transform-style:preserve-3d;transition:transform .6s var(--ease-out),opacity .3s;cursor:pointer}
@@ -406,6 +407,7 @@ const MAYOR = [
   </div>
   <div data-r style="--d:.3s" class="relative -mx-4 sm:mx-0 lg:col-start-2 lg:row-start-1 lg:row-span-3">
     <img src="assets/flor.png" alt="" class="absolute left-1/2 top-1/2 w-[85%] max-w-[480px] -translate-x-1/2 -translate-y-1/2 opacity-[.06] gira pointer-events-none">
+    <img id="showFondo" alt="" aria-hidden="true" class="hidden absolute inset-x-0 top-0 w-full h-[330px] sm:h-[520px] object-cover opacity-25 pointer-events-none select-none">
     <div id="show" class="relative h-[330px] sm:h-[520px]" style="--cw:min(68vw,300px)"></div>
     <div class="text-center -mt-2 sm:-mt-6 relative z-10">
       <p id="showNombre" class="cond text-2xl font-black transition-all"></p>
@@ -2070,13 +2072,17 @@ async function resolverFotos(d) {
   const vistas = {}, ver = u => u?.startsWith("fs:") ? (vistas[u] ||= fotoFirebase(u)) : u;
   await Promise.all([
     ...[...(d.prendas || []), ...(d.lineas || [])].map(async x => { x.fotos = await Promise.all((x.fotos || []).map(ver)); }),
-    ...(d.colecciones || []).map(async c => { c.foto = await ver(c.foto); })
+    ...(d.colecciones || []).map(async c => { c.foto = await ver(c.foto); }),
+    (async () => { d.fondo = await ver(d.fondo); })()
   ]);
   return d;
 }
 // tallas agotadas a mano en el panel, más las del drop que llegaron a 0
 const disponibles = p => T.filter(t => p.quedan?.[t] === 0 || (p.agotadas || []).includes(t) && !(p.contadas || []).includes(t));
 function aplicarCatalogo(d) {
+  // Fondo del carrusel subido desde el panel; si hay, reemplaza a la flor que gira
+  const fondo = $("#showFondo");
+  if (d.fondo) { fondo.src = d.fondo; fondo.classList.remove("hidden"); fondo.parentElement.querySelector('img[src="assets/flor.png"]')?.classList.add("hidden"); }
   (d.cortes || []).forEach(c => { const k = CORTES.find(x => x.id === c.id); if (k) Object.assign(k, {nombre: c.nombre || k.nombre, precio: +c.precio, mayor: c.mayor === "" || c.mayor == null ? null : +c.mayor}); });
   TIENDA.precioMayor = CORTES[0].mayor ?? TIENDA.precioMayor;
   if (d.perso?.precio) PERSO.precio = +d.perso.precio;

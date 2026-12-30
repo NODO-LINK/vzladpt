@@ -117,7 +117,7 @@ async function cargar() {
   [...D.prendas, ...D.lineas].forEach(p => { if (p.contadas) p.agotadas = (p.agotadas || []).filter(t => !p.contadas.includes(t)); delete p.contadas; delete p.sinStock; });
   QUEDABAN = fotoQuedan();
   pintar();
-  const ids = [...new Set([...D.prendas, ...D.lineas].flatMap(x => x.fotos || []).concat(D.colecciones.map(c => c.foto)).filter(u => u?.startsWith("fs:")))];
+  const ids = [...new Set([...D.prendas, ...D.lineas].flatMap(x => x.fotos || []).concat(D.colecciones.map(c => c.foto), D.fondo).filter(u => u?.startsWith("fs:")))];
   if (!ids.length) return;
   await Promise.all(ids.map(async u => {
     try { const r = await fetch(urlFoto(u.slice(3))); if (r.ok) FOTOS[u] = (await r.json()).fields.data.stringValue; } catch (e) {}
@@ -283,7 +283,11 @@ function tarjetaPrenda(p) {
 }
 
 function vistaVol() {
-  return `<div class="flex items-center justify-between gap-3 mb-3">
+  return `<div class="tarjeta p-3 grid grid-cols-[6rem_1fr] gap-3 items-center mb-3">
+      ${cajaFoto(D.fondo, "fondo", "Fondo", "quitaFondo")}
+      <div><div class="font-bold">Fondo del carrusel</div><p class="text-xs text-white/50 mt-1">Imagen opcional detrás de las franelas. Se ve tenue para no tapar el diseño.</p></div>
+    </div>
+    <div class="flex items-center justify-between gap-3 mb-3">
       <p class="text-sm text-white/60">Toca un volumen para ver y editar sus prendas.</p>
       <button class="btn btn-w text-xs shrink-0" data-acc="nuevoVol">＋ Nuevo volumen</button>
     </div>
@@ -509,6 +513,11 @@ $("#vista").addEventListener("click", async e => {
     const n = prompt("Nuevo nombre de la línea:", g); if (!n?.trim() || n.trim() === g) return;
     D.lineas.filter(x => x.linea === g).forEach(x => x.linea = n.trim()); abiertos.add("gr:" + n.trim());
   }
+  else if (acc === "fondo") {
+    const url = await subirFoto("carrusel", b); if (!url) return;
+    D.fondo = url; aviso("Fondo listo. Toca Guardar para publicarlo.");
+  }
+  else if (acc === "quitaFondo") delete D.fondo;
   else if (["portada", "fotoFr", "fotoEs", "agregaLf", "cambiaLf"].includes(acc)) {
     const obj = acc === "portada" ? D.colecciones.find(x => x.id === a1) : acc.endsWith("Lf") ? D.lineas.find(x => x.id === a1) : D.prendas.find(x => x.id === a1);
     const url = await subirFoto(obj.nombre + (acc === "fotoFr" ? " frente" : acc === "fotoEs" ? " detras" : ""), b); if (!url) return;
