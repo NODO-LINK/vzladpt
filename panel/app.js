@@ -186,7 +186,8 @@ const ACCIONES = {
   filtrar: (v, f) => { filtro[v] = f; pintar(); },
   grupo: g => ACCIONES.ir(visibles(g)[0]),
   dia: (d, v) => toast(`${d}: ${M(+v)}`),
-  async estado(id, nuevo) { await cambiar("pedidos", id, {estado: nuevo}); toast("Pedido actualizado"); },
+  verPedido: id => detallePedido(id),
+  async estado(id, nuevo) { await cambiar("pedidos", id, {estado: nuevo}); $("#dlg").close(); toast("Pedido actualizado"); },
   cancelar(id) {
     const p = D.pedidos.find(x => x.id === id);
     ventana(`Cancelar pedido #${p.nro}`, `${p.cobrado ? `<p class="ambar">Se devuelven las piezas al inventario y se anula el ingreso de ${M(p.cobrado)}.</p>` : ""}${campo("Motivo", "motivo", 'required maxlength="200"')}`, "Cancelar pedido", v => cancelar(id, v.motivo));
@@ -300,22 +301,65 @@ document.addEventListener("click", async e => {
 
 // ---------- Vistas ----------
 const suma = (l, tipo) => r2(l.filter(c => c.tipo === tipo).reduce((s, c) => s + c.monto, 0));
-const btn = (texto, a, id = "", x = "", clase = "") => `<button class="${clase}" data-a="${a}" data-id="${esc(id)}" data-x="${esc(x)}">${esc(texto)}</button>`;
+const btn = (texto, a, id = "", x = "", clase = "") => `<button type="button" class="${clase}" data-a="${a}" data-id="${esc(id)}" data-x="${esc(x)}">${esc(texto)}</button>`;
 const etiqueta = e => `<span class="est ${esc(String(e).replace(/ /g, ""))}">${esc(e)}</span>`;
 const tabla = (cab, filas, vacio = "Sin datos todavía.") => filas.length ? `<div class="tabla"><table><tr>${cab.map(c => `<th>${c}</th>`).join("")}</tr>${filas.map(f => `<tr>${f.map(c => `<td>${c}</td>`).join("")}</tr>`).join("")}</table></div>` : `<p class="gris">${vacio}</p>`;
 const enlaceTicket = u => /pedido\.html\?id=[0-9a-f]{32}$/.test(u || "") && u.startsWith(location.origin) ? `<a href="${esc(u)}" target="_blank" rel="noopener noreferrer">Ver imagen</a>` : "";
 const coincide = (...v) => !busca || v.join(" ").toLowerCase().includes(busca);
 const buscador = `<input id="buscar" type="search" placeholder="Buscar…">`;
 
+// Fotos del catálogo: del repositorio o de Firestore ("fs:..."), que se piden una sola vez.
+const FOTOS = {};
+function miniatura(prodId, clase = "mini") {
+  const p = (CAT.prendas || []).find(x => x.id === prodId) || (CAT.lineas || []).find(x => x.id === prodId);
+  const u = p?.fotos?.filter(Boolean).at(-1); let src = "";
+  if (u?.startsWith("fs:")) {
+    if (FOTOS[u] === undefined) { FOTOS[u] = ""; getDoc(doc(db, "catalogo", u.slice(3))).then(s => { if (s.exists()) { FOTOS[u] = s.data().data; clearTimeout(miniatura.t); miniatura.t = setTimeout(pintar, 200); } }).catch(() => {}); }
+    src = FOTOS[u];
+  } else if (u) src = /^https?:/.test(u) ? u : "../" + u;
+  return src ? `<img class="${clase}" src="${esc(src)}" alt="" loading="lazy">` : `<span class="${clase}"></span>`;
+}
+const renglones = p => [...(p.descontados?.length ? p.descontados : piezas(p.items)),
+  ...(p.items || []).filter(i => i.tipo === "x").map(i => ({nombre: "★ Personalizada", corte: i.corte || "", color: i.color || "", talla: i.talla, cant: i.cant}))];
+const pagosDe = p => D.pagos.filter(g => g.pedidoId === p.id || (!g.pedidoId && String(g.pedido || "").toUpperCase() === p.nro));
+const pagoPendiente = p => p.estado === "nuevo" && pagosDe(p).find(g => g.estado === "por verificar");
+const telefono = p => { const t = (String(p.direccion || "").match(/Teléfono:\s*([\d+\-\s()]{7,20})/) || [])[1]?.replace(/\D/g, "") || ""; return t.startsWith("0") ? "58" + t.slice(1) : t; };
+function enlaceWA(p) {
+  const tel = telefono(p); if (tel.length < 10) return "";
+  const que = {nuevo: "recibimos tu pedido y estamos pendientes de tu pago", pagado: "confirmamos tu pago", preparando: "estamos preparando tu pedido", entregado: "tu pedido fue entregado, ¡gracias por tu compra!", cancelado: "tu pedido fue cancelado"}[p.estado] || "";
+  return `<a class="boton" target="_blank" rel="noopener noreferrer" href="https://api.whatsapp.com/send?phone=${tel}&text=${encodeURIComponent(`Hola ${p.nombre}, ${que} (#${p.nro}). VenezuelaDept`)}">WhatsApp</a>`;
+}
+const accionPrincipal = p => { const g = pagoPendiente(p); return g ? btn("Aprobar pago", "cobrar", p.id, g.id, "pri") : p.estado === "nuevo" ? btn("Cobrar", "cobrar", p.id, "", "pri")
+  : p.estado === "pagado" ? btn("Preparando", "estado", p.id, "preparando", "pri") : p.estado === "preparando" ? btn("Entregado", "estado", p.id, "entregado", "pri") : ""; };
+const hora = t => t?.toDate ? t.toDate().toLocaleTimeString("es-VE", {hour: "numeric", minute: "2-digit", timeZone: "America/Caracas"}) : "";
+
 function tarjetaPedido(p) {
-  const ls = p.descontados?.length ? p.descontados : piezas(p.items), perso = (p.items || []).filter(i => i.tipo === "x");
-  return `<div class="tarjeta"><div class="fila entre"><b>#${esc(p.nro)} · ${esc(p.nombre)}</b>${etiqueta(p.estado)}</div>
-    <p class="gris">${fecha(p.creado)} · ${esc(p.canal || "catálogo")}${p.cedula ? " · C.I. " + esc(p.cedula) : ""}${p.direccion ? "<br>" + esc(p.envio) + " · " + esc(p.direccion) : ""}${p.nota ? "<br>Nota: " + esc(p.nota) : ""}</p>
-    ${ls.map(x => `<div>${x.cant} × ${esc(x.nombre)} <span class="gris">${esc(variante(x))}</span></div>`).join("")}
-    ${perso.map(i => `<div>★ Personalizada · ${esc(i.color)} · ${esc(i.talla)}</div>`).join("")}
-    <div class="fila entre"><b>${M(p.total)}</b><span class="gris">${p.cobrado ? "cobrado " + M(p.cobrado) : esc(p.pago)}</span></div>
-    ${p.estado === "nuevo" && p.canal !== "tienda" ? `<p class="${vence(p) > Date.now() ? "gris" : "ambar"}">${vence(p) > Date.now() ? "Piezas apartadas" : "Apartado vencido"}</p>` : ""}
-    <div class="fila">${p.estado === "nuevo" ? btn("Cobrar", "cobrar", p.id, "", "pri") : ""}${p.estado === "pagado" ? btn("Preparando", "estado", p.id, "preparando", "pri") : ""}${["pagado", "preparando"].includes(p.estado) ? btn("Entregado", "estado", p.id, "entregado") : ""}${p.estado !== "cancelado" ? btn("Cancelar", "cancelar", p.id, "", "no") : ""}${enlaceTicket(p.url)}</div></div>`;
+  const r = renglones(p), aviso = pagoPendiente(p) ? '<span class="ambar">● Pago por revisar</span>' : p.estado === "nuevo" && p.canal !== "tienda" && vence(p) <= Date.now() ? '<span class="ambar">● Apartado vencido</span>' : "";
+  return `<article class="tarjeta pedido ${esc(p.estado)}">
+    <div class="abrir" data-a="verPedido" data-id="${esc(p.id)}" tabindex="0" role="button">
+      <div class="fila entre"><b class="cliente">${esc(p.nombre)}</b>${etiqueta(p.estado)}</div>
+      <small class="gris">#${esc(p.nro)} · ${hora(p.creado)} · ${esc(p.canal === "tienda" ? "Tienda" : p.envio || "Catálogo")}</small>
+      ${r.slice(0, 3).map(x => `<div class="renglon">${miniatura(x.prod)}<div><span>${esc(x.nombre)}</span><small class="gris">${esc(variante(x))}</small></div><b>×${esc(x.cant)}</b></div>`).join("")}
+      ${r.length > 3 ? `<small class="gris">+ ${r.length - 3} más</small>` : ""}
+    </div>
+    <div class="fila entre pie"><div><b class="total">${M(p.total)}</b><small class="gris"> ${p.cobrado ? "cobrado" : esc(p.pago)}</small><br><small>${aviso}</small></div>${accionPrincipal(p)}</div></article>`;
+}
+function porDia(l) {
+  const grupos = new Map();
+  l.forEach(p => { const d = p.creado?.toDate ? hoy(p.creado.toDate()) : hoy(); if (!grupos.has(d)) grupos.set(d, []); grupos.get(d).push(p); });
+  return [...grupos].map(([d, ps]) => {
+    const titulo = d === hoy() ? "Hoy" : d === hoy(new Date(Date.now() - 864e5)) ? "Ayer" : new Date(d + "T12:00:00Z").toLocaleDateString("es-VE", {weekday: "long", day: "numeric", month: "long", timeZone: "UTC"});
+    return `<div class="fila entre dia"><h2>${esc(titulo)}</h2><small class="gris">${ps.length} · ${M(ps.reduce((s, p) => s + p.total, 0))}</small></div><div class="rejilla">${ps.map(tarjetaPedido).join("")}</div>`;
+  }).join("");
+}
+function detallePedido(id) {
+  const p = D.pedidos.find(x => x.id === id); if (!p) return;
+  const dato = (t, v) => v ? `<div class="fila entre dato"><span class="gris">${t}</span><span>${v}</span></div>` : "";
+  ventana(`Pedido #${p.nro}`, `<div class="fila entre"><b class="cliente">${esc(p.nombre)}</b>${etiqueta(p.estado)}</div>
+    ${renglones(p).map(x => `<div class="renglon">${miniatura(x.prod, "mini grande")}<div><b>${esc(x.nombre)}</b><small class="gris">${esc(variante(x))}</small></div><b>×${esc(x.cant)}</b></div>`).join("")}
+    <div>${dato("Total", `<b class="total">${M(p.total)}</b>`)}${dato("Cobrado", p.cobrado ? `${M(p.cobrado)} · ${esc(p.metodoCobro)}` : "")}${dato("Fecha", fecha(p.creado))}${dato("Cédula", esc(p.cedula))}${dato("Entrega", esc(p.envio))}${dato("Dirección", esc(p.direccion))}${dato("Forma de pago", esc(p.pago))}${dato("Nota", esc(p.nota))}${dato("Motivo", esc(p.motivo))}</div>
+    ${pagosDe(p).map(g => `<div class="tarjeta"><div class="fila entre"><b>Pago reportado · ${esc(g.monto)}</b>${etiqueta(g.estado)}</div><small class="gris">${esc(g.metodo)} · ref. <b>${esc(g.referencia)}</b></small>${g.estado === "por verificar" && p.estado === "nuevo" ? `<div class="fila">${btn("Rechazar", "rechazar", g.id, "", "no")}</div>` : ""}</div>`).join("")}
+    <div class="fila">${accionPrincipal(p)}${p.estado === "pagado" ? btn("Entregado", "estado", p.id, "entregado") : ""}${enlaceWA(p)}${enlaceTicket(p.url)}${p.estado !== "cancelado" ? btn("Cancelar pedido", "cancelar", p.id, "", "no") : ""}</div>`, "");
 }
 
 const PEDIDOS_F = [["nuevo", "Por cobrar"], ["preparar", "Por entregar"], ["entregado", "Entregados"], ["cancelado", "Cancelados"], ["todos", "Todos"]];
@@ -387,7 +431,7 @@ function tablero() {
 const VISTAS = {
   inicio: ["Inicio", tablero],
   catalogo: ["Catálogo", () => "", true],
-  pedidos: ["Pedidos", () => `${buscador}${chips("pedidos", PEDIDOS_F, D.pedidos)}<div class="lista">${listado(D.pedidos, filtro.pedidos, p => [p.nro, p.nombre, p.cedula, p.estado]).map(tarjetaPedido).join("") || '<p class="gris">No hay pedidos aquí.</p>'}</div>
+  pedidos: ["Pedidos", () => `${buscador}${chips("pedidos", PEDIDOS_F, D.pedidos)}${porDia(listado(D.pedidos, filtro.pedidos, p => [p.nro, p.nombre, p.cedula, p.estado])) || '<p class="gris">No hay pedidos aquí.</p>'}
     <div class="acciones abajo">${btn("+ Venta en tienda", "venta", "", "", "pri")}</div>`],
   pagos: ["Pagos", () => `${buscador}${chips("pagos", PAGOS_F, D.pagos)}<div class="lista">${listado(D.pagos, filtro.pagos, g => [g.nombre, g.referencia, g.pedido, g.estado]).map(g => `<div class="tarjeta"><div class="fila entre"><b>${esc(g.nombre)} · ${esc(g.monto)}</b>${etiqueta(g.estado)}</div>
     <p class="gris">${fecha(g.creado)} · ${esc(g.metodo)}<br>Ref. <b>${esc(g.referencia)}</b>${g.pedido ? " · pedido #" + esc(g.pedido) : ""}${g.motivo ? "<br>Motivo: " + esc(g.motivo) : ""}</p>
@@ -439,7 +483,7 @@ function pintar() {
   if (enCat && !marco.getAttribute("src")) marco.src = "catalogo.html";
   marco.hidden = !enCat; $("#main").hidden = enCat; document.body.classList.toggle("encat", enCat);
   const foco = document.activeElement?.id === "buscar";
-  $("#main").classList.toggle("amplio", vista === "inicio");
+  $("#main").classList.toggle("amplio", ["inicio", "pedidos"].includes(vista));
   $("#main").innerHTML = VISTAS[vista][1]();
   const b = $("#buscar");
   if (b) { b.value = busca; b.oninput = () => { busca = b.value.toLowerCase(); pintar(); }; if (foco) { b.focus(); b.setSelectionRange(b.value.length, b.value.length); } }

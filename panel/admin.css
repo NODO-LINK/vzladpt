@@ -66,3 +66,14 @@ details summary{cursor:pointer;margin-top:.5rem;font-size:.8rem}
   .encat #vApp:not([hidden]){display:flex;padding-left:210px}.encat #nav{position:fixed}
 }
 .graf text.izq{text-anchor:start}.kpi .link{padding-left:0}
+/* pedidos */
+.rejilla{display:grid;gap:.6rem;align-items:start}.dia h2{margin:1rem 0 .5rem;text-transform:capitalize}
+.pedido{display:grid;gap:.6rem;border-left:4px solid #333}.pedido.nuevo{border-left-color:#fff}.pedido.pagado{border-left-color:#0ca30c}.pedido.preparando{border-left-color:#3987e5}.pedido.cancelado{border-left-color:#d03b3b;opacity:.65}
+.abrir{cursor:pointer;display:grid;gap:.35rem}.cliente{font-size:1.1rem}.total{font-size:1.35rem}
+.renglon{display:grid;grid-template-columns:auto 1fr auto;gap:.7rem;align-items:center}.renglon small{display:block}
+.mini{width:52px;height:60px;border-radius:.6rem;object-fit:cover;background:#1c1c1c;display:block}.mini.grande{width:88px;height:104px}
+.pie{border-top:1px solid #1c1c1c;padding-top:.6rem}.pie button{padding:.65rem 1.2rem}
+.dato{padding:.35rem 0;border-bottom:1px solid #1c1c1c;flex-wrap:nowrap;align-items:flex-start}.dato>span:last-child{text-align:right}
+a.boton{font-weight:700;text-decoration:none;border:1px solid #333;border-radius:999px;padding:.45rem .9rem}
+dialog{max-height:92vh;max-height:92dvh}
+@media(min-width:900px){.rejilla{grid-template-columns:repeat(auto-fill,minmax(310px,1fr))}}
