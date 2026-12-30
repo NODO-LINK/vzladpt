@@ -115,7 +115,7 @@ async function cargar() {
   D.colecciones ||= []; D.prendas ||= []; D.lineas ||= []; D.cortes ||= []; D.perso ||= {precio: 24};
   // restos del inventario anterior: lo que él agotó vuelve a estar disponible
   [...D.prendas, ...D.lineas].forEach(p => { if (p.contadas) p.agotadas = (p.agotadas || []).filter(t => !p.contadas.includes(t)); delete p.contadas; delete p.sinStock; });
-  QUEDABAN = Object.fromEntries([...D.prendas, ...D.lineas].map(p => [p.id, p.quedan]));
+  QUEDABAN = fotoQuedan();
   pintar();
   const ids = [...new Set([...D.prendas, ...D.lineas].flatMap(x => x.fotos || []).concat(D.colecciones.map(c => c.foto)).filter(u => u?.startsWith("fs:")))];
   if (!ids.length) return;
@@ -127,10 +127,11 @@ async function cargar() {
 
 // Las ventas descuentan «quedan» mientras el editor está abierto: si aquí no se cambió ese número, manda el de Firebase.
 let QUEDABAN = {};
+const fotoQuedan = () => Object.fromEntries([...D.prendas, ...D.lineas].map(p => [p.id, {...p.quedan}]));
 async function respetarVentas() {
   const r = await fetch(DOC, {cache: "no-store"}); if (r.status === 404) return; if (!r.ok) throw new Error("Firebase " + r.status);
   const s = JSON.parse((await r.json()).fields.json.stringValue), ahora = Object.fromEntries([...(s.prendas || []), ...(s.lineas || [])].map(p => [p.id, p.quedan]));
-  [...D.prendas, ...D.lineas].forEach(p => { if (p.quedan != null && p.quedan === QUEDABAN[p.id] && ahora[p.id] != null) p.quedan = ahora[p.id]; });
+  [...D.prendas, ...D.lineas].forEach(p => TALLAS.forEach(t => { if (p.quedan?.[t] != null && p.quedan[t] === QUEDABAN[p.id]?.[t] && ahora[p.id]?.[t] != null) p.quedan[t] = ahora[p.id][t]; }));
 }
 
 // ---------- Guardar ----------
@@ -147,7 +148,7 @@ $("#btnGuardar").onclick = async () => {
     });
     if (!r.ok) throw new Error((await r.json().catch(() => ({}))).error?.status || r.status);
     sucio = 0;
-    QUEDABAN = Object.fromEntries([...D.prendas, ...D.lineas].map(p => [p.id, p.quedan])); pintar();
+    QUEDABAN = fotoQuedan(); pintar();
     $("#cambios").textContent = "Guardado ✓ · ya está en el catálogo";
     $("#estado").textContent = "Conectado ✓";
     aviso(sinFoto ? `Guardado. Ojo: ${sinFoto} prenda(s) sin foto no salen en el catálogo.` : "Guardado. Ya está en el catálogo.");
@@ -199,18 +200,24 @@ const cajaFoto = (u, accion, tag, quitar) => `<div class="foto" data-acc="${acci
       : `<div class="text-xs text-white/50 font-bold px-2">＋ Subir<br>${esc(tag)}</div>`}
 </div>`;
 
-const estadoTallas = x => x.quedan === 0 ? '<span class="text-red-400 font-bold">Drop vendido</span>'
-  : (TALLAS.every(t => (x.agotadas || []).includes(t)) ? '<span class="text-red-400 font-bold">Agotado</span>'
-  : (x.agotadas || []).length ? "Agotado en " + x.agotadas.join(", ") : "Disponible") + (x.quedan != null ? ` · quedan ${x.quedan}` : "");
+const sinTalla = (x, t) => (x.agotadas || []).includes(t) || x.quedan?.[t] === 0;
+const estadoTallas = x => {
+  const ago = TALLAS.filter(t => sinTalla(x, t)), lim = TALLAS.filter(t => x.quedan?.[t] > 0).map(t => `${t} ${x.quedan[t]}`);
+  return (ago.length === TALLAS.length ? '<span class="text-red-400 font-bold">Agotado</span>' : ago.length ? "Agotado en " + ago.join(", ") : "Disponible")
+    + (lim.length ? " · quedan " + lim.join(", ") : "");
+};
 
 const chipsTallas = (tipo, x) => `<div>
   <span class="lbl">Tallas · toca una para agotarla</span>
-  <div class="flex flex-wrap gap-1.5">
-    ${TALLAS.map(t => `<button class="chip ${(x.agotadas || []).includes(t) ? "ago" : "on"}" data-acc="talla" data-tipo="${tipo}" data-id="${x.id}" data-t="${t}">${t}</button>`).join("")}
-    <button class="chip" data-acc="agotarTodo" data-tipo="${tipo}" data-id="${x.id}">${TALLAS.every(t => (x.agotadas || []).includes(t)) ? "Hay de todo" : "Agotar todo"}</button>
+  <div class="grid grid-cols-5 gap-1.5">
+    ${TALLAS.map(t => `<div class="flex flex-col gap-1 min-w-0">
+      <button class="chip justify-center ${sinTalla(x, t) ? "ago" : "on"}" data-acc="talla" data-tipo="${tipo}" data-id="${x.id}" data-t="${t}">${t}</button>
+      <input class="campo text-center !px-1" inputmode="numeric" maxlength="5" aria-label="Unidades talla ${t}" placeholder="∞" data-tipo="${tipo}" data-id="${x.id}" data-f="quedan" data-t="${t}" value="${x.quedan?.[t] ?? ""}">
+    </div>`).join("")}
   </div>
-</div>
-<label class="block"><span class="lbl">Unidades del drop limitado (vacío = sin límite)</span><input class="campo" inputmode="numeric" data-tipo="${tipo}" data-id="${x.id}" data-f="quedan" value="${x.quedan ?? ""}" placeholder="Sin límite"></label>`;
+  <p class="text-xs text-white/50 mt-1.5">Debajo de cada talla: unidades del drop. Vacío (∞) = ilimitada.</p>
+  <button class="chip mt-2" data-acc="agotarTodo" data-tipo="${tipo}" data-id="${x.id}">${TALLAS.every(t => sinTalla(x, t)) ? "Hay de todo" : "Agotar todo"}</button>
+</div>`;
 
 const botonesFin = (tipo, x) => `
   <button class="btn text-xs" data-acc="ocultar" data-tipo="${tipo}" data-id="${x.id}">${x.oculto ? "👁 Mostrar" : "🚫 Ocultar"}</button>
@@ -412,7 +419,11 @@ $("#vista").addEventListener("input", e => {
     const t = el.value.trim(), malo = t !== "" && !/^\d{1,5}$/.test(t);
     el.style.borderColor = malo ? "#dc2626" : "";
     if (malo) return;
-    if (t === "") delete o.quedan; else o.quedan = +t;
+    const q = {...o.quedan};
+    if (t === "") delete q[el.dataset.t]; else q[el.dataset.t] = +t;
+    if (Object.keys(q).length) o.quedan = q; else delete o.quedan;
+    const chip = el.previousElementSibling;
+    chip.classList.toggle("ago", sinTalla(o, el.dataset.t)); chip.classList.toggle("on", !sinTalla(o, el.dataset.t));
   } else if (f === "precio" || f === "mayor") {
     const v = num(el.value), malo = Number.isNaN(v) || (v === null && f === "precio" && tipo !== "li");
     el.style.borderColor = malo ? "#dc2626" : "";
@@ -434,8 +445,14 @@ $("#vista").addEventListener("click", async e => {
   const [acc, a1, a2] = b.dataset.acc.split("|"), {tipo, id, g} = b.dataset;
   const o = tipo ? buscar(tipo, id) : null;
 
-  if (acc === "talla") { const s = new Set(o.agotadas || []); s.has(b.dataset.t) ? s.delete(b.dataset.t) : s.add(b.dataset.t); o.agotadas = TALLAS.filter(t => s.has(t)); }
-  else if (acc === "agotarTodo") o.agotadas = TALLAS.every(t => (o.agotadas || []).includes(t)) ? [] : [...TALLAS];
+  if (acc === "talla" || acc === "agotarTodo") {
+    // una talla en 0 que se reactiva vuelve a ser ilimitada
+    const tallas = acc === "talla" ? [b.dataset.t] : TALLAS, activar = tallas.every(t => sinTalla(o, t));
+    const s = new Set(o.agotadas || []), q = {...o.quedan};
+    tallas.forEach(t => { if (activar) { s.delete(t); if (q[t] === 0) delete q[t]; } else s.add(t); });
+    o.agotadas = TALLAS.filter(t => s.has(t));
+    if (Object.keys(q).length) o.quedan = q; else delete o.quedan;
+  }
   else if (acc === "ocultar") o.oculto = !o.oculto;
   else if (acc === "borrar") {
     if (tipo === "col") {

@@ -1005,12 +1005,15 @@ function todasCorte(id, k) {
   COLECCIONES.find(x => x.id === id).prendas.forEach((_, i) => { const b = document.querySelector(`[data-g="k${i}"][data-t="${k}"]`); if (b) { $$(`[data-g="k${i}"]`).forEach(x => x.classList.remove("on")); b.classList.add("on"); } });
   recalcCol(id); vibrar(8);
 }
-// drops limitados: «quedan» viene del catálogo; lo demás se vende sin límite
+// drops limitados: «quedan» = unidades por talla, del catálogo; las tallas sin número se venden sin límite
 function pasaDelDrop() {
-  const n = {};
-  carrito.forEach(i => (i.tipo === "c" ? COLECCIONES.find(c => c.id === i.id)?.prendas || [] : [i.id]).forEach(id => n[id] = (n[id] || 0) + i.cant));
-  const p = Object.keys(n).map(id => P(id) || LIN(id)).find(p => p?.quedan != null && n[p.id] > p.quedan);
-  return p ? (p.quedan ? `Drop limitado: solo quedan ${p.quedan} de ${p.nombre}` : `${p.nombre} ya se vendió completo`) : "";
+  const n = {}, sumar = (id, t, c) => { const k = id + "|" + t; n[k] = (n[k] || 0) + c; };
+  carrito.forEach(i => i.tipo === "c" ? (COLECCIONES.find(c => c.id === i.id)?.prendas || []).forEach((id, k) => sumar(id, i.tallas?.[k], i.cant)) : sumar(i.id, i.talla, i.cant));
+  for (const [k, c] of Object.entries(n)) {
+    const [id, t] = k.split("|"), p = P(id) || LIN(id), q = p?.quedan?.[t];
+    if (q != null && c > q) return q ? `Drop limitado: solo quedan ${q} de ${p.nombre} en ${t}` : `${p.nombre} en ${t} ya se agotó`;
+  }
+  return "";
 }
 function agregarColeccion(id) {
   const c = COLECCIONES.find(x => x.id === id);
@@ -2069,8 +2072,8 @@ async function resolverFotos(d) {
   ]);
   return d;
 }
-// tallas agotadas a mano en el panel; con el drop en 0 salen todas
-const disponibles = p => p.quedan === 0 ? T : (p.agotadas || []).filter(t => !(p.contadas || []).includes(t));
+// tallas agotadas a mano en el panel, más las del drop que llegaron a 0
+const disponibles = p => T.filter(t => p.quedan?.[t] === 0 || (p.agotadas || []).includes(t) && !(p.contadas || []).includes(t));
 function aplicarCatalogo(d) {
   (d.cortes || []).forEach(c => { const k = CORTES.find(x => x.id === c.id); if (k) Object.assign(k, {nombre: c.nombre || k.nombre, precio: +c.precio, mayor: c.mayor === "" || c.mayor == null ? null : +c.mayor}); });
   TIENDA.precioMayor = CORTES[0].mayor ?? TIENDA.precioMayor;

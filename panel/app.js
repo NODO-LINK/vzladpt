@@ -68,11 +68,13 @@ function piezas(items = []) {
   return Object.values(out);
 }
 // ---------- Drops limitados ----------
-// Todo se vende sin límite (se produce por encargo), salvo lo que en Catálogo tenga «Unidades del drop» (quedan).
+// Todo se vende sin límite (se produce por encargo), salvo las tallas que en Catálogo tengan unidades: quedan = {M: 5}.
 const delCatalogo = (cat, id) => (cat.prendas || []).find(p => p.id === id) || (cat.lineas || []).find(p => p.id === id);
+const textoQuedan = p => TALLAS.filter(t => p.quedan?.[t] != null).map(t => `${t} ${p.quedan[t]}`).join(" · ");
 function pasanDelDrop(lista) {
-  const n = {}; lista.forEach(x => n[x.prod] = (n[x.prod] || 0) + x.cant);
-  return Object.entries(n).map(([id, c]) => [delCatalogo(CAT, id), c]).filter(([p, c]) => p?.quedan != null && c > p.quedan).map(([p]) => `${p.nombre} (quedan ${p.quedan})`);
+  const n = {}; lista.forEach(x => (n[x.prod] ||= {})[x.talla] = (n[x.prod]?.[x.talla] || 0) + x.cant);
+  return Object.entries(n).flatMap(([id, tallas]) => { const p = delCatalogo(CAT, id);
+    return Object.entries(tallas).filter(([t, c]) => p?.quedan?.[t] != null && c > p.quedan[t]).map(([t]) => `${p.nombre} ${t} (quedan ${p.quedan[t]})`); });
 }
 // Lee el catálogo dentro de la transacción y devuelve una función que descuenta (-1) o devuelve (+1) las unidades.
 // «drop» guarda cuánto salió de cada línea del pedido, para devolver exactamente eso si se cancela.
@@ -81,9 +83,9 @@ async function leerDrops(tx) {
   return (signo, lista) => {
     let cambio = false;
     const out = lista.map(x => {
-      const p = cat && delCatalogo(cat, x.prod); if (p?.quedan == null) return x;
-      const n = signo < 0 ? Math.min(p.quedan, x.cant) : x.drop || 0; if (!n) return x;
-      p.quedan += signo * n; cambio = true;
+      const q = cat && delCatalogo(cat, x.prod)?.quedan; if (q?.[x.talla] == null) return x;
+      const n = signo < 0 ? Math.min(q[x.talla], x.cant) : x.drop || 0; if (!n) return x;
+      q[x.talla] += signo * n; cambio = true;
       return signo < 0 ? {...x, drop: n} : x;
     });
     if (cambio) tx.set(REF_CAT, {json: JSON.stringify(cat), actualizado: serverTimestamp()});
@@ -370,7 +372,7 @@ function tablero() {
   const top = {}; delMes.forEach(p => (p.descontados || []).forEach(x => (top[x.prod] ||= [x.nombre, 0])[1] += x.cant));
   const tareas = [[D.pagos.filter(g => g.estado === "por verificar").length, "pagos por revisar", "pagos", "por verificar"], [n("nuevo"), "pedidos por cobrar", "pedidos", "nuevo"],
     [n("preparar"), "pedidos por entregar", "pedidos", "preparar"]].filter(t => t[0]);
-  const drops = [...(CAT.prendas || []), ...(CAT.lineas || [])].filter(p => p.quedan != null && !p.oculto);
+  const drops = [...(CAT.prendas || []), ...(CAT.lineas || [])].filter(p => textoQuedan(p) && !p.oculto);
   return `<div class="acciones">${btn("+ Venta en tienda", "venta", "", "", "pri")}</div>
   <div class="kpis">
     ${kpi("Vendido hoy", M(sumaCobrado(cob.filter(p => p.dia === dHoy))), (c => `${c} ${c === 1 ? "venta" : "ventas"}`)(cob.filter(p => p.dia === dHoy).length))}
@@ -383,7 +385,7 @@ function tablero() {
     ${panelT("Por hacer", `<div class="lista">${tareas.map(([c, t, v, f]) => `<button class="tarea" data-a="ir" data-id="${v}" data-x="${f}"><b>${c}</b><span>${t}</span><span class="gris">→</span></button>`).join("") || '<p class="gris">Todo al día ✓</p>'}</div>`)}
     ${panelT("Pedidos por estado", barras(D.pedidos.length ? [["Por cobrar", n("nuevo"), null, "aviso"], ["Por entregar", n("preparar")], ["Entregados", n("entregado"), null, "bien"], ["Cancelados", n("cancelado"), null, "mal"]] : [], "Aún no hay pedidos."))}
     ${panelT("Más vendidos del mes", barras(Object.values(top).sort((a, b) => b[1] - a[1]).slice(0, 5), "Aún no hay ventas este mes."))}
-    ${drops.length ? panelT("Drops limitados", drops.map(p => `<div class="fila entre ultimo"><span>${esc(p.nombre)}</span><b class="${p.quedan ? "" : "rojo"}">${p.quedan ? `quedan ${p.quedan}` : "vendido"}</b></div>`).join("")) : ""}
+    ${drops.length ? panelT("Drops limitados", drops.map(p => `<div class="fila entre ultimo"><span>${esc(p.nombre)}</span><b class="${Object.values(p.quedan).some(n => !n) ? "rojo" : ""}">${textoQuedan(p)}</b></div>`).join("")) : ""}
     ${panelT("Últimos pedidos", D.pedidos.slice(0, 5).map(p => `<div class="fila entre ultimo"><span>#${esc(p.nro)} · ${esc(p.nombre)}</span><span class="fila"><b>${M(p.total)}</b>${etiqueta(p.estado)}</span></div>`).join("") || '<p class="gris">Aún no hay pedidos.</p>', "ancho")}
   </div>`;
 }
