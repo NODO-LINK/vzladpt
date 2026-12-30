@@ -1657,8 +1657,8 @@ function armarTitular() {
 
 // ---------- Carrusel 3D de franelas ----------
 let sIdx = 0, sAuto, sTocado = 0;
-// Carrusel: si hay colecciones con estrella en el panel, solo esas; si no, todas
-const enCarrusel = () => { const d = COLECCIONES.filter(c => c.destacada); return (d.length ? d : COLECCIONES).flatMap(c => c.prendas.slice(0, 2)).map(P).filter(Boolean); };
+// Carrusel: con estrella en el panel salen todas las prendas de esas colecciones; sin ninguna, 2 de cada una
+const enCarrusel = () => { const d = COLECCIONES.filter(c => c.destacada); return (d.length ? d.flatMap(c => c.prendas) : COLECCIONES.flatMap(c => c.prendas.slice(0, 2))).map(P).filter(Boolean); };
 const SHOW = enCarrusel();
 function armarShow() {
   const sh = $("#show");
