@@ -297,6 +297,7 @@ function vistaVol() {
             <div class="cond text-2xl leading-none truncate">${esc(c.nombre)}</div>
             <div class="text-xs text-white/50 mt-1">${ps.length} prendas${c.oculto ? " · oculto" : ""}${ps.filter(p => TALLAS.every(t => (p.agotadas || []).includes(t))).length ? " · " + ps.filter(p => TALLAS.every(t => (p.agotadas || []).includes(t))).length + " agotadas" : ""}</div>
           </div>
+          <button type="button" data-acc="destacar" data-tipo="col" data-id="${c.id}" aria-pressed="${!!c.destacada}" title="Mostrar en el carrusel del catálogo" class="text-2xl leading-none px-1 ${c.destacada ? "text-amber-400" : "text-white/25"}">★</button>
           <span class="flecha text-white/40 text-xl">›</span>
         </summary>
         <div class="px-3 pb-3 space-y-3">
@@ -454,6 +455,7 @@ $("#vista").addEventListener("click", async e => {
     if (Object.keys(q).length) o.quedan = q; else delete o.quedan;
   }
   else if (acc === "ocultar") o.oculto = !o.oculto;
+  else if (acc === "destacar") { o.destacada = !o.destacada; if (!o.destacada) delete o.destacada; }
   else if (acc === "borrar") {
     if (tipo === "col") {
       const n = D.prendas.filter(p => p.col === id).length;

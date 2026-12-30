@@ -1655,7 +1655,9 @@ function armarTitular() {
 
 // ---------- Carrusel 3D de franelas ----------
 let sIdx = 0, sAuto, sTocado = 0;
-const SHOW = COLECCIONES.flatMap(c => c.prendas.slice(0, 2)).map(P).filter(Boolean);
+// Carrusel: si hay colecciones con estrella en el panel, solo esas; si no, todas
+const enCarrusel = () => { const d = COLECCIONES.filter(c => c.destacada); return (d.length ? d : COLECCIONES).flatMap(c => c.prendas.slice(0, 2)).map(P).filter(Boolean); };
+const SHOW = enCarrusel();
 function armarShow() {
   const sh = $("#show");
   sh.innerHTML = SHOW.map((p, k) => `<div class="carta" data-k="${k}">
@@ -2087,14 +2089,14 @@ function aplicarCatalogo(d) {
   PRENDAS.splice(0, PRENDAS.length, ...prs);
   COLECCIONES.splice(0, COLECCIONES.length, ...cols.map(c => {
     const ps = prs.filter(p => p.vol === c.nombre);
-    return {id: c.id, nombre: c.nombre, prendas: ps.map(p => p.id), descuento: 0, foto: c.foto || ps[0]?.fotos.at(-1) || "",
+    return {id: c.id, nombre: c.nombre, destacada: !!c.destacada, prendas: ps.map(p => p.id), descuento: 0, foto: c.foto || ps[0]?.fotos.at(-1) || "",
       desc: c.desc || `${ps.length} diseños: ${ps.map(p => p.nombre.split(" · ")[0]).join(", ").replace(/, ([^,]*)$/, " y $1")}. Tú eliges el corte.`};
   }).filter(c => c.prendas.length));
   const lin = (d.lineas || []).filter(x => !x.oculto && (x.fotos || []).filter(Boolean).length).map(x => ({id: x.id, linea: x.linea, nombre: x.nombre, desc: x.desc || "",
     precio: x.precio === "" || x.precio == null ? null : +x.precio, mayor: x.mayor === "" || x.mayor == null ? null : +x.mayor, tallas: T, agotadas: disponibles(x), quedan: x.quedan, fotos: x.fotos.filter(Boolean)}));
   LINEAS.splice(0, LINEAS.length, ...lin);
   LINEA_TABS.splice(0, LINEA_TABS.length, ...new Set(lin.map(x => x.linea)));
-  SHOW.splice(0, SHOW.length, ...COLECCIONES.flatMap(c => c.prendas.slice(0, 2)).map(P).filter(Boolean));
+  SHOW.splice(0, SHOW.length, ...enCarrusel());
 }
 (async () => {
   try {
