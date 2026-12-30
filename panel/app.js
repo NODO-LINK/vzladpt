@@ -226,6 +226,15 @@ const ACCIONES = {
   dia: (d, v) => toast(`${d}: ${M(+v)}`),
   semana: (d, v) => { const [i, g] = v.split("|"); toast(`${d}: entró ${M(+i)} · salió ${M(+g)}`); },
   verPedido: id => detallePedido(id),
+  async copiarEnvio(id) {
+    const texto = datosDeEnvio(D.pedidos.find(x => x.id === id));
+    try {
+      await navigator.clipboard.writeText(texto);
+      // con el detalle abierto, el aviso de abajo queda tapado: se dice dentro de la ventana
+      if ($("#dlg").open) { $("#dErr").className = "verde"; $("#dErr").textContent = "Datos de envío copiados ✓"; } else toast("Datos de envío copiados ✓");
+    }
+    catch (e) { ventana("Datos de envío", `<p class="gris">Mantén presionado para copiar.</p><textarea rows="10" readonly>${esc(texto)}</textarea>`, ""); }
+  },
   async estado(id, nuevo) { await cambiar("pedidos", id, {estado: nuevo}); $("#dlg").close(); toast("Pedido actualizado"); },
   cancelar(id) {
     const p = D.pedidos.find(x => x.id === id);
@@ -353,6 +362,20 @@ function enlaceWA(p) {
 }
 const accionPrincipal = p => { const g = pagoPendiente(p); return g ? btn("Aprobar pago", "cobrar", p.id, g.id, "pri") : p.estado === "nuevo" ? btn(p.referencia ? "Aprobar pago" : "Cobrar", "cobrar", p.id, "", "pri")
   : p.estado === "pagado" ? btn("Preparando", "estado", p.id, "preparando", "pri") : p.estado === "preparando" ? btn("Entregado", "estado", p.id, "entregado", "pri") : ""; };
+// Lo que se necesita para despachar: sale del texto "Etiqueta: valor · …" que guarda el catálogo
+function datosDeEnvio(p) {
+  const d = {}; let ultima = "";
+  String(p.direccion || "").split(" · ").forEach(t => {
+    const m = t.match(/^(Teléfono|Empresa|Destino|Agencia|Recibe|Zona|Dirección|Referencia): (.*)$/);
+    if (m) d[ultima = m[1]] = m[2];
+    else if (/^C\.I\. /.test(t)) d.ci = t.slice(5);
+    else if (ultima) d[ultima] += " · " + t;
+    else if (t) d["Dirección"] = t;
+  });
+  return [["Entrega", p.envio], ["Empresa", d.Empresa], ["Agencia", d.Agencia], ["Destino", d.Destino], ["Zona", d.Zona], ["Dirección", d["Dirección"]], ["Punto de referencia", d.Referencia],
+    ["Recibe", d.Recibe || p.nombre], ["C.I.", d.ci || p.cedula], ["Teléfono", d["Teléfono"]]].filter(x => x[1]).map(([a, b]) => `${a}: ${b}`).join("\n");
+}
+const conEnvio = p => p.canal !== "tienda" && (p.envio || p.direccion);
 const hora = t => t?.toDate ? t.toDate().toLocaleTimeString("es-VE", {hour: "numeric", minute: "2-digit", timeZone: "America/Caracas"}) : "";
 
 function tarjetaPedido(p) {
@@ -364,7 +387,7 @@ function tarjetaPedido(p) {
       ${r.slice(0, 3).map(x => `<div class="renglon">${miniatura(x.prod)}<div><span>${esc(x.nombre)}</span><small class="gris">${esc(variante(x))}</small></div><b>×${esc(x.cant)}</b></div>`).join("")}
       ${r.length > 3 ? `<small class="gris">+ ${r.length - 3} más</small>` : ""}
     </div>
-    <div class="fila entre pie"><div><b class="total">${M(p.total)}</b><small class="gris"> ${p.cobrado ? "cobrado" : esc(p.pago)}</small><br><small>${aviso}</small></div>${accionPrincipal(p)}</div></article>`;
+    <div class="fila entre pie"><div><b class="total">${M(p.total)}</b><small class="gris"> ${p.cobrado ? "cobrado" : esc(p.pago)}</small><br><small>${aviso}</small></div><div class="fila">${["pagado", "preparando"].includes(p.estado) && conEnvio(p) ? btn("Copiar envío", "copiarEnvio", p.id) : ""}${accionPrincipal(p)}</div></div></article>`;
 }
 function porDia(l) {
   const grupos = new Map();
@@ -381,7 +404,7 @@ function detallePedido(id) {
     ${renglones(p).map(x => `<div class="renglon">${miniatura(x.prod, "mini grande")}<div><b>${esc(x.nombre)}</b><small class="gris">${esc(variante(x))}</small></div><b>×${esc(x.cant)}</b></div>`).join("")}
     <div>${dato("Total", `<b class="total">${M(p.total)}</b>`)}${dato("Cobrado", p.cobrado ? `${M(p.cobrado)} · ${esc(p.metodoCobro)}` : "")}${dato("Fecha", fecha(p.creado))}${dato("Cédula", esc(p.cedula))}${dato("Entrega", esc(p.envio))}${dato("Dirección", esc(p.direccion))}${dato("Forma de pago", esc(p.pago))}${dato("Referencia", p.referencia ? `<b>${esc(p.referencia)}</b>` : "")}${dato("Nota", esc(p.nota))}${dato("Motivo", esc(p.motivo))}</div>
     ${pagosDe(p).map(g => `<div class="tarjeta"><div class="fila entre"><b>Pago reportado · ${esc(g.monto)}</b>${etiqueta(g.estado)}</div><small class="gris">${esc(g.metodo)} · ref. <b>${esc(g.referencia)}</b></small>${g.estado === "por verificar" && p.estado === "nuevo" ? `<div class="fila">${btn("Rechazar", "rechazar", g.id, "", "no")}</div>` : ""}</div>`).join("")}
-    <div class="fila">${accionPrincipal(p)}${p.estado === "pagado" ? btn("Entregado", "estado", p.id, "entregado") : ""}${enlaceWA(p)}${enlaceTicket(p.url)}${p.estado !== "cancelado" ? btn("Cancelar pedido", "cancelar", p.id, "", "no") : ""}</div><div id="ticket"></div>`, "");
+    <div class="fila">${conEnvio(p) ? btn("Copiar datos de envío", "copiarEnvio", p.id) : ""}${accionPrincipal(p)}${p.estado === "pagado" ? btn("Entregado", "estado", p.id, "entregado") : ""}${enlaceWA(p)}${enlaceTicket(p.url)}${p.estado !== "cancelado" ? btn("Cancelar pedido", "cancelar", p.id, "", "no") : ""}</div><div id="ticket"></div>`, "");
   // la imagen del pedido trae el capture del pago al final
   const t = enlaceTicket(p.url) && p.url.slice(-32), hueco = $("#ticket");
   if (t) getDoc(doc(db, "tickets", t)).then(s => {
